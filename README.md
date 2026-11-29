@@ -57,6 +57,8 @@ node tests/e2e/serve.mjs dist 4173 & node tests/e2e/browser-donecheck.mjs http:/
 
 `tests/e2e/android-donecheck.mjs` is the phone done-check run on an Android emulator in CI: airplane mode, the real Android file picker, emulator GNSS, waypoint, profile, route, then `adb reboot` and a check that the waypoint survived.
 
+`tools/checks/` holds the scripts used to check each new region file: views and routes in the real app, edge joins with neighbours, named places, heights, and checks against the OSM extract (see its README).
+
 Test APKs are signed with a committed **test-only** key (`android/app/test-signing.keystore`) so that newer test builds install over older ones without losing data. Do not use it for store releases.
 
 ## Credits

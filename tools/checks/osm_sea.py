@@ -1,0 +1,63 @@
+"""Sea from the OSM coastline, checked against places known to be land or sea.
+
+Builds each cell's sea the way the pipeline does (prepare_vectors.sea_polygon / sea_areas) and reports its
+area, how many pieces and points it is stored as, and whether each known place lands on the right side.
+A cell with no known places still gets its area and pieces reported. Add places to KNOWN as regions are built.
+
+usage: python3 tools/checks/osm_sea.py <extract.osm.pbf> [CELL ...]   (default: every cell in KNOWN)
+"""
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'pipeline'))
+import osmium  # noqa: E402
+from shapely.geometry import Point  # noqa: E402
+from prepare_vectors import sea_areas, sea_polygon  # noqa: E402
+
+KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
+    'S39E142': {'Warrnambool Liebig St': (142.4817, -38.3818, 'land'), 'Flagstaff Hill': (142.4870, -38.3860, 'land'),
+                'Lady Bay': (142.4900, -38.4000, 'sea'), 'Port Campbell town': (142.9946, -38.6197, 'land'),
+                'off London Bridge': (142.9300, -38.6300, 'sea'), 'Griffiths Is lighthouse': (142.25388, -38.39090, 'land'),
+                'Port Fairy bay': (142.2700, -38.4000, 'sea'), 'Tower Hill': (142.3600, -38.3200, 'land'),
+                'open ocean': (142.5, -38.9, 'sea')},
+    'S38E144': {'Melbourne CBD': (144.9631, -37.8136, 'land'), 'St Kilda pier head': (144.9600, -37.8670, 'sea'),
+                'Port Phillip north': (144.9000, -37.9000, 'sea'), 'Williamstown': (144.8980, -37.8610, 'land'),
+                'Werribee South': (144.6900, -37.9500, 'land'), 'Port Phillip west': (144.7500, -37.9800, 'sea'),
+                'Macedon': (144.5600, -37.4200, 'land')},
+    'S38E145': {'Mentone': (145.0700, -37.9800, 'land'), 'bay off Mentone': (145.0400, -37.9900, 'sea'),
+                'Dandenongs': (145.3500, -37.8600, 'land')},
+}
+
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+cells = sys.argv[2:] or list(KNOWN)
+coast = []
+t0 = time.time()
+fp = osmium.FileProcessor(sys.argv[1]).with_locations().with_filter(osmium.filter.TagFilter(('natural', 'coastline')))
+for o in fp:
+    if o.is_way():
+        try:
+            coast.append([(n.location.lon, n.location.lat) for n in o.nodes])
+        except osmium.InvalidLocationError:
+            pass
+print(f'{len(coast)} coastline ways in the extract ({time.time() - t0:.0f} s)')
+bad = 0
+for cell in cells:
+    m = re.fullmatch(r'S(\d\d)E(\d\d\d)', cell)
+    if not m:
+        sys.exit(f'not a cell name: {cell} (expected e.g. S39E142)')
+    S, W = -int(m[1]), int(m[2])
+    E, N = W + 1, S + 1
+    t0 = time.time()
+    lat0 = (S + N) / 2
+    sea = sea_polygon(coast, W, S, E, N, lat0)
+    recs = sea_areas(coast, W, S, E, N, lat0)
+    npts = sum(len(r) for rec in recs for r in rec['r'])
+    print(f'{cell}: sea {sea.area if sea else 0:.3f} deg^2 of 1; {len(recs)} pieces, {npts} points ({time.time() - t0:.1f} s)')
+    for name, (x, y, want) in KNOWN.get(cell, {}).items():
+        got = 'sea' if sea is not None and sea.contains(Point(x, y)) else 'land'
+        bad += got != want
+        print(f"   {'ok ' if got == want else 'BAD'} {name}: {got}")
+sys.exit(1 if bad else 0)
