@@ -211,40 +211,51 @@ export function contourTile(world: World, z: number, x: number, y: number): Uint
 const ROAD_MINZ = [6, 6, 7, 8, 9, 11, 13, 10, 12, 12, 12, 12, 13];
 const POI_MINZ: Record<number, number> = { [PT.PEAK]: 11, [PT.SADDLE]: 13, [PT.CAVE]: 13, [PT.HUT]: 11, [PT.SHELTER]: 13, [PT.CAMP]: 12, [PT.WATER]: 13, [PT.VIEWPOINT]: 13, [PT.TOILETS]: 14, [PT.WATERFALL]: 12, [PT.RAPID]: 14, [PT.SPRING]: 13 };
 
-/** From this zoom every toilet is shown; below it they are thinned where they crowd. */
-export const TOILETS_ALL_FROM_Z = 16;
-/** screen pixels per thinning cell at each thinned display zoom (about 600 m at 14, 200 m at 15) */
-const TOILET_CELL_PX: Record<number, number> = { 14: 128, 15: 85 };
+/** From this zoom every thinned point (toilets, drinking fountains) is shown. */
+export const THIN_ALL_FROM_Z = 16;
+/**
+ * Point types thinned where they crowd, with the screen size of a thinning cell at each display
+ * zoom below THIN_ALL_FROM_Z (128 px is about 1.2 km at zoom 13 and 600 m at 14; 85 px about
+ * 200 m at 15).  Within 1 km of Melbourne's CBD there are 51 mapped toilets, and a zoom-13 view
+ * of it holds 217 drinking fountains.
+ */
+export const THINNING: Partial<Record<number, Record<number, number>>> = {
+  [PT.TOILETS]: { 14: 128, 15: 85 }, // shown from zoom 14
+  [PT.WATER]: { 13: 128, 14: 128, 15: 85 }, // drinking fountains, shown from zoom 13
+};
 
 /**
- * Toilets crowd town centres (51 within 1 km of Melbourne's CBD).  Vector tiles are made up to
- * zoom 14 and enlarged beyond it, so every toilet stays in its tile and gets the display zoom from
- * which it shows ("tz", filtered on in the style): the first toilet in each cell of the zoom-14
- * grid shows from 14, the first of the rest in each cell of the zoom-15 grid from 15, and every
- * other toilet from TOILETS_ALL_FROM_Z.  The grids follow the tile edges (no cell is split between
- * tiles; zoom-15 cells nest in zoom-14 cells), so an isolated toilet always shows from zoom 14.
+ * Thinning of one point type in one tile.  Vector tiles are made up to zoom 14 and enlarged
+ * beyond it, so every point stays in its tile and gets the display zoom from which it shows ("tz",
+ * filtered on in the style): the first point in each cell of the first zoom's grid shows from that
+ * zoom, the first of the rest in each cell of the next zoom's grid from the next, and so on; every
+ * other point from THIN_ALL_FROM_Z.  The grids follow the tile edges (no cell is split between
+ * tiles), and an isolated point always shows from the type's first zoom.
  */
-export class ToiletThinning {
+export class PoiThinning {
   private readonly used = new Set<number>();
-  /** z: the zoom the tile is made at */
-  constructor(private readonly z: number) {}
+  private readonly firstZ: number;
+  /** z: the zoom the tile is made at; cellPx: THINNING[type] */
+  constructor(private readonly z: number, private readonly cellPx: Record<number, number>) {
+    this.firstZ = Math.min(...Object.keys(cellPx).map(Number));
+  }
 
   private cell(Z: number, ex: number, ey: number): number {
-    const k = Math.max(1, Math.round((512 * 2 ** (Z - this.z)) / TOILET_CELL_PX[Z]));
+    const k = Math.max(1, Math.round((512 * 2 ** (Z - this.z)) / this.cellPx[Z]));
     const cx = Math.min(k - 1, Math.max(0, Math.floor((ex * k) / EXTENT)));
     const cy = Math.min(k - 1, Math.max(0, Math.floor((ey * k) / EXTENT)));
     return (Z * 4096 + cy) * 4096 + cx;
   }
 
-  /** Display zoom from which the toilet at tile coordinates ex, ey (0..EXTENT) is shown. */
+  /** Display zoom from which the point at tile coordinates ex, ey (0..EXTENT) is shown. */
   minZoom(ex: number, ey: number): number {
-    for (let Z = Math.max(this.z, 14); Z < TOILETS_ALL_FROM_Z; Z++) {
+    for (let Z = Math.max(this.z, this.firstZ); Z < THIN_ALL_FROM_Z; Z++) {
       if (this.used.has(this.cell(Z, ex, ey))) continue;
       // shown from Z, so it also takes its cell at every higher thinned zoom
-      for (let Z2 = Z; Z2 < TOILETS_ALL_FROM_Z; Z2++) this.used.add(this.cell(Z2, ex, ey));
+      for (let Z2 = Z; Z2 < THIN_ALL_FROM_Z; Z2++) this.used.add(this.cell(Z2, ex, ey));
       return Z;
     }
-    return TOILETS_ALL_FROM_Z;
+    return THIN_ALL_FROM_Z;
   }
 }
 
@@ -265,7 +276,7 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
   const kx = EXTENT / (b.e - b.w), ky = EXTENT / (ty1 - ty0);
   const tol = z >= 15 ? 1 : z >= 13 ? 3 : 6;
   const roads: MvtFeature[] = [], water: MvtFeature[] = [], areas: MvtFeature[] = [], pois: MvtFeature[] = [];
-  const toilets = new ToiletThinning(z);
+  const thinning = new Map<number, PoiThinning>(); // per point type, see PoiThinning
   const minArea = z >= 13 ? 0 : (EXTENT / 256) ** 2 * (z >= 11 ? 4 : 16); // in extent units^2
   for (const reg of regs) {
     const sc = reg.meta.vec.scale;
@@ -345,7 +356,12 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         if (lon < b.w || lon > b.e || lat < b.s || lat > b.n) continue;
         const ex = (lon - b.w) * kx, ey = (mercY(lat) - ty0) * ky;
         const props: Record<string, string | number | boolean> = { t };
-        if (t === PT.TOILETS) props.tz = toilets.minZoom(ex, ey);
+        const cells = THINNING[t];
+        if (cells) {
+          let th = thinning.get(t);
+          if (!th) thinning.set(t, (th = new PoiThinning(z, cells)));
+          props.tz = th.minZoom(ex, ey);
+        }
         // toilet names ("Toilet 146", "Public Toilets") add clutter, not information: the symbol only
         if (P.name[i] >= 0 && t !== PT.TOILETS) props.name = names[P.name[i]];
         if (P.ele[i] === P.ele[i]) props.ele = P.ele[i];

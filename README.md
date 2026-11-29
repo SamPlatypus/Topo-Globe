@@ -40,6 +40,7 @@ python pipeline/build_region.py --id S38E145 --osm australia-latest.osm.pbf --ou
 - **Profiles** – geodesic legs sampled every ≤ 15 m; ascent/descent on a 45 m moving average with a 3 m hysteresis (rejects DEM noise).
 - **Walking routes** – A* on mapped tracks, paths and roads (private and no-foot ways excluded); edge time from Tobler's hiking function with elevations sampled every ≤ 30 m; admissible straight-line heuristic at 6 km/h. Taps are snapped to the nearest start and end on one connected network (within 1.5 km), so a tap beside a dead-end path still plans; the route panel says when a tap was moved 40 m or more.
 - **Toilets** – shown as a plain "WC" (no names) on a layer that gives way to street names; where they crowd, one per ~600 m cell shows from zoom 14, one more per ~200 m cell from 15, and all from 16.
+- **Drinking fountains** – thinned the same way where they crowd: one per ~1.2 km cell from zoom 13, ~600 m at 14, ~200 m at 15, all from 16 (an isolated fountain always shows from 13). Every point stays in the map data, tagged with the zoom it shows from; the map style shows or hides it.
 - **GPS** – raw GNSS (Android GPS provider, no network location), accuracy circle, satellites-in-view/used while waiting for a slow first fix with no phone signal.
 - **Waypoints** – written to app storage with fsync + atomic rename (survive crashes and reboots).
 - **Budget phones** – a frame-rate governor steps render resolution, labels, slope shading, pitch and finally 3D down when frames get slow, and back up when they are fast.

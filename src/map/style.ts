@@ -106,7 +106,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       }, paint: { 'text-color': '#124f99', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
       // toilets: their own layer below the street names, which win where the two overlap, drawn in blue
       // apart from the landscape symbols; "WC" only, and thinned where they crowd: each shows from its
-      // zoom "tz" (tiles.ts ToiletThinning; filters on zoom are evaluated at whole zoom levels)
+      // zoom "tz" (tiles.ts PoiThinning; filters on zoom are evaluated at whole zoom levels)
       { id: 'poi-toilets', type: 'symbol', source: 'vec', 'source-layer': 'pois',
         filter: ['all', ['==', ['get', 't'], 9], ['>=', ['zoom'], ['number', ['get', 'tz'], 14]]], layout: {
         'text-field': 'WC', 'text-font': FONT_BOLD, 'text-size': z([[14, 11], [17, 13]]), 'text-padding': 6,
@@ -115,7 +115,9 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': z([[13, 11], [17, 14]]),
         'symbol-spacing': 350, 'text-max-angle': 30,
       }, paint: { 'text-color': '#1d1d1d', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
-      { id: 'poi', type: 'symbol', source: 'vec', 'source-layer': 'pois', filter: ['!=', ['get', 't'], 9], layout: {
+      // drinking fountains (7) are thinned where they crowd like the toilets: each from its zoom "tz"
+      { id: 'poi', type: 'symbol', source: 'vec', 'source-layer': 'pois',
+        filter: ['all', ['!=', ['get', 't'], 9], ['any', ['!=', ['get', 't'], 7], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]]], layout: {
         'text-field': ['concat',
           ['match', ['get', 't'], 1, '▲', 2, '⋈', 3, '◖', 4, '⌂', 5, '⌂', 6, '△', 7, '◉', 8, '✱', 10, '≋', 11, '≈', 12, '◍', '•'],
           ['case', ['has', 'name'], ['concat', ' ', ['get', 'name']], ''],
