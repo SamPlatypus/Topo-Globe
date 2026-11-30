@@ -62,6 +62,12 @@ export function pinQuality(page, level = 2) {
   return page.evaluate((l) => window.__gov.pin(l), level);
 }
 
+/** Save a screenshot. The browser here draws the map in software (no GPU), which on a busy machine can take
+ *  tens of seconds for one frame of a full view, so allow far more than Playwright's default 30 s. */
+export function screenshot(page, path) {
+  return page.screenshot({ path, timeout: 180000 });
+}
+
 /** Jump to a view { lon, lat, z, pitch?, bearing? } and wait until it is drawn. */
 export async function showView(page, v) {
   await pinQuality(page);

@@ -9,7 +9,7 @@
 // result: length, time, ascent/descent, height range, the main legs, and the note if a tap was moved onto
 // the connected network. Ends with the number of requests that tried to leave the machine, which must be 0.
 // Needs the built app served on 127.0.0.1:4173 (see README.md). DSF=2 gives sharper screenshots.
-import { openApp, loadRegions, waitIdle, pinQuality, showView } from './lib/app.mjs';
+import { openApp, loadRegions, waitIdle, pinQuality, showView, screenshot } from './lib/app.mjs';
 import { readSpec } from './lib/spec.mjs';
 
 const [prefix, specArg] = process.argv.slice(2);
@@ -28,7 +28,7 @@ const describe = () => page.evaluate(() => {
 
 for (const v of spec.views ?? []) {
   await showView(page, v);
-  await page.screenshot({ path: `${prefix}-${v.name}.png` });
+  await screenshot(page, `${prefix}-${v.name}.png`);
   console.log(v.name, JSON.stringify(await describe()));
 }
 
@@ -58,7 +58,7 @@ for (const r of spec.routes ?? []) {
       legs: res.legs.filter((l) => l.metres >= 30).slice(0, 10).map((l) => `${l.name || 'cls' + l.cls} ${Math.round(l.metres)} m`),
     };
   });
-  await page.screenshot({ path: `${prefix}-${r.name}.png` });
+  await screenshot(page, `${prefix}-${r.name}.png`);
   console.log(r.name, JSON.stringify(out));
   await page.click('[data-action="r-done"]').catch(() => {});
   await page.waitForTimeout(500);

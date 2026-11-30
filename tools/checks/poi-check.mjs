@@ -6,7 +6,7 @@
 // them from the data, and from zoom 16 it hides none (a label can still give way where it would overlap
 // another). Saves a screenshot (<out-prefix>-<name>.png) unless the prefix is '-'. Needs the built app
 // served on 127.0.0.1:4173 (see README.md).
-import { openApp, loadRegions, showView } from './lib/app.mjs';
+import { openApp, loadRegions, showView, screenshot } from './lib/app.mjs';
 import { readSpec } from './lib/spec.mjs';
 
 const TOILETS = 9, WATER = 7; // PT.TOILETS and PT.WATER in src/shared/vectorcodec.ts
@@ -18,7 +18,7 @@ console.log('loaded', (await loadRegions(page, spec.files)).join(' | '));
 
 for (const v of spec.views) {
   await showView(page, { ...v, pitch: 0, bearing: 0 });
-  if (prefix !== '-') await page.screenshot({ path: `${prefix}-${v.name}.png` });
+  if (prefix !== '-') await screenshot(page, `${prefix}-${v.name}.png`);
   const n = await page.evaluate(([T, W]) => {
     const m = window.__map, bb = m.getBounds();
     const inView = (f) => { const [x, y] = f.geometry.coordinates; return x >= bb.getWest() && x <= bb.getEast() && y >= bb.getSouth() && y <= bb.getNorth(); };
