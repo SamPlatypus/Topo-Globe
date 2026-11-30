@@ -17,7 +17,13 @@ from shapely.geometry import Point  # noqa: E402
 from prepare_vectors import sea_areas, sea_polygon  # noqa: E402
 
 KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
-    'S39E142': {'Warrnambool Liebig St': (142.4817, -38.3818, 'land'), 'Flagstaff Hill': (142.4870, -38.3860, 'land'),
+    'S39E141': {'Portland town centre': (141.5950, -38.3450, 'land'), 'Portland Bay': (141.7000, -38.3500, 'sea'),
+                'Cape Bridgewater headland': (141.3900, -38.3700, 'land'), 'Bridgewater Bay': (141.4700, -38.3800, 'sea'),
+                'Discovery Bay offshore': (141.1500, -38.3000, 'sea'), 'Nelson': (141.0094, -38.0469, 'land'),
+                'Swan Lake Campground': (141.31112, -38.21362, 'land'), 'Mount Richmond': (141.41806, -38.26752, 'land'),
+                'off Cape Nelson': (141.5500, -38.4700, 'sea'), 'Laurence Rocks': (141.67083, -38.40797, 'land'),
+                'Deen Maar (west of 142E)': (141.99809, -38.41960, 'land'), 'open ocean': (141.5, -38.8, 'sea')},
+    'S39E142': {'Deen Maar (east of 142E)': (142.00169, -38.41874, 'land'),'Warrnambool Liebig St': (142.4817, -38.3818, 'land'), 'Flagstaff Hill': (142.4870, -38.3860, 'land'),
                 'Lady Bay': (142.4900, -38.4000, 'sea'), 'Port Campbell town': (142.9946, -38.6197, 'land'),
                 'off London Bridge': (142.9300, -38.6300, 'sea'), 'Griffiths Is lighthouse': (142.25388, -38.39090, 'land'),
                 'Port Fairy bay': (142.2700, -38.4000, 'sea'), 'Tower Hill': (142.3600, -38.3200, 'land'),
