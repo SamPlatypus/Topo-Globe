@@ -17,7 +17,7 @@ from shapely.geometry import Point  # noqa: E402
 from prepare_vectors import sea_areas, sea_polygon  # noqa: E402
 
 KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
-    'S39E141': {'Portland town centre': (141.5950, -38.3450, 'land'), 'Portland Bay': (141.7000, -38.3500, 'sea'),
+    'S39E141': {'Portland, Percy Street': (141.6010, -38.3390, 'land'), 'Portland Bay': (141.7000, -38.3500, 'sea'),
                 'Cape Bridgewater headland': (141.3900, -38.3700, 'land'), 'Bridgewater Bay': (141.4700, -38.3800, 'sea'),
                 'Discovery Bay offshore': (141.1500, -38.3000, 'sea'), 'Nelson': (141.0094, -38.0469, 'land'),
                 'Swan Lake Campground': (141.31112, -38.21362, 'land'), 'Mount Richmond': (141.41806, -38.26752, 'land'),
