@@ -97,7 +97,7 @@ if __name__ == '__main__':
 
 
 # ---------------------------------------------------------------- link ways that join networks
-from prepare_vectors import bridge_links, classify_way, classify_link, F_NOFOOT  # noqa: E402
+from prepare_vectors import bridge_links, classify_way, classify_link, link_kind, shortcut_links, F_NOFOOT  # noqa: E402
 
 ROAD = (5, 0, 'Road', 0)
 TRAIL = (8, 0, 'Trail', 0)
@@ -145,6 +145,11 @@ class LinkBridgeTest(unittest.TestCase):
         aisle = (AISLE, [nd(3, 0.01, 0), nd(70, 0.0107, 0.001)])
         self.assertEqual(bridge_links([self.road, motorway], [aisle], LAT), [])
 
+    def test_links_with_their_kind(self):
+        # load_osm gives link pieces a third element, their kind; bridging works the same with it
+        aisle = (AISLE, [nd(3, 0.01, 0), nd(20, 0.0103, -0.0002), nd(21, 0.0106, -0.0002), nd(10, 0.0107, 0)], 'driveway')
+        self.assertEqual(ids(bridge_links([self.road, self.trail], [aisle], LAT)), [[3, 20, 21, 10]])
+
     def test_classification(self):
         self.assertIsNone(classify_way({'highway': 'service', 'service': 'parking_aisle'}))
         self.assertIsNotNone(classify_link({'highway': 'service', 'service': 'parking_aisle'}))
@@ -153,6 +158,56 @@ class LinkBridgeTest(unittest.TestCase):
         self.assertIsNone(classify_link({'highway': 'service', 'service': 'driveway', 'access': 'private'}))
         self.assertIsNone(classify_link({'highway': 'service', 'service': 'drive-through'}))
         self.assertIsNone(classify_link({'highway': 'residential'}))  # a road: kept anyway, not a link
+        self.assertEqual(link_kind({'highway': 'service', 'service': 'driveway'}), 'driveway')
+        self.assertEqual(link_kind({'highway': 'service', 'service': 'parking_aisle'}), 'parking_aisle')
+        self.assertEqual(link_kind({'highway': 'footway', 'footway': 'crossing'}), 'crossing')
+        self.assertEqual(link_kind({'highway': 'pedestrian', 'area': 'yes'}), 'pedestrian area')
+
+
+class LinkShortcutTest(unittest.TestCase):
+    """A campground whose roads meet the entrance road only through the car park, while a long loop
+    walk (about 3.6 km round) also reaches it: the car-park aisle is a short cut worth keeping."""
+
+    def setUp(self):
+        self.road = (ROAD, [nd(1, 0, 0), nd(2, 0.005, 0), nd(3, 0.01, 0)])
+        self.camp = (ROAD, [nd(100, 0.0107, 0), nd(101, 0.0107, 0.002)])
+        self.loop = (TRAIL, [nd(101, 0.0107, 0.002), nd(102, 0.0107, 0.008), nd(103, 0, 0.008), nd(1, 0, 0)])
+        self.ways = [self.road, self.camp, self.loop]
+
+    def test_car_park_aisle_saves_the_loop(self):
+        aisle = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'parking_aisle')  # ~62 m
+        self.assertEqual(ids(shortcut_links(self.ways, [aisle], LAT)), [[3, 100]])
+        self.assertEqual(bridge_links(self.ways, [aisle], LAT), [])  # one network already: no bridge
+
+    def test_no_short_cut_when_the_way_round_is_short(self):
+        near = (TRAIL, [nd(101, 0.0107, 0.002), nd(3, 0.01, 0)])  # the campground is also ~230 m from the road
+        aisle = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'parking_aisle')
+        self.assertEqual(shortcut_links(self.ways + [near], [aisle], LAT), [])
+
+    def test_driveway_is_never_a_short_cut(self):
+        drive = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'driveway')
+        self.assertEqual(shortcut_links(self.ways, [drive], LAT), [])
+
+    def test_too_long_to_be_a_short_cut(self):
+        far = (AISLE, [nd(3, 0.01, 0), nd(110, 0.01, -0.003), nd(111, 0.0107, -0.003), nd(100, 0.0107, 0)], 'parking_aisle')  # ~730 m
+        self.assertEqual(shortcut_links(self.ways, [far], LAT), [])
+
+    def test_only_one_of_two_parallel_short_cuts(self):
+        a = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'parking_aisle')                                   # ~62 m
+        b = (AISLE, [nd(3, 0.01, 0), nd(120, 0.0103, 0.0006), nd(101, 0.0107, 0.002)], 'parking_aisle')     # ~230 m
+        self.assertEqual(ids(shortcut_links(self.ways, [b, a], LAT)), [[3, 100]])
+
+    def test_short_cut_through_several_link_pieces(self):
+        a = (AISLE, [nd(3, 0.01, 0), nd(130, 0.0103, -0.0002)], 'parking_aisle')
+        b = (WALK, [nd(130, 0.0103, -0.0002), nd(131, 0.0106, -0.0002), nd(100, 0.0107, 0)], 'sidewalk')
+        self.assertEqual(sorted(map(tuple, ids(shortcut_links(self.ways, [a, b], LAT)))), [(3, 130), (130, 131, 100)])
+
+    def test_a_bridge_is_not_kept_twice(self):
+        trail = (TRAIL, [nd(10, 0.0107, 0), nd(11, 0.015, 0.003)])  # a separate network: bridged, not a short cut
+        aisle = (AISLE, [nd(3, 0.01, 0), nd(10, 0.0107, 0)], 'parking_aisle')
+        bridges = bridge_links([self.road, trail], [aisle], LAT)
+        self.assertEqual(ids(bridges), [[3, 10]])
+        self.assertEqual(shortcut_links([self.road, trail] + bridges, [aisle], LAT), [])
 
 
 # ---------------------------------------------------------------- sea from the OSM coastline

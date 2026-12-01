@@ -83,10 +83,24 @@ def classify_way(t):
 # Ways left off the map to keep it small and uncluttered, but which walkers use: car-park aisles,
 # driveways, sidewalks, crossings and pedestrian areas (walked along their outline).  They are kept
 # only where they join walkable networks that are otherwise separate (bridge_links), e.g. a trail
-# that starts from a car-park aisle rather than from the road.
+# that starts from a car-park aisle rather than from the road, or where they save a long way round
+# (shortcut_links), e.g. a campground whose roads meet the entrance road only through the car park.
 LINK_SERVICE = {'parking_aisle', 'driveway'}
 LINK_AREA = {'pedestrian', 'footway', 'path'}
 LINK_MAX_M = 500.0     # how far a link may reach out from a network (a join is at most twice this)
+SHORTCUT_MAX_M = 500.0     # a short cut is at most this long between the two network points it joins
+SHORTCUT_SAVE_M = 1000.0   # ... and walking round without it is longer than that by more than this
+NO_SHORTCUT = {'driveway'}  # often private ground: kept only where it joins otherwise separate networks
+
+
+def link_kind(t):
+    """The kind of a link way: its service= or footway= value, or '<highway> area'."""
+    hw = t.get('highway')
+    if hw == 'service' and t.get('service') in LINK_SERVICE:
+        return t.get('service')
+    if hw == 'footway' and t.get('footway') in DROP_FOOTWAY:
+        return t.get('footway')
+    return f'{hw} area'
 
 
 def classify_link(t):
@@ -181,7 +195,8 @@ def q(v):
 
 def load_osm(path, W, S, E, N):
     ways = []        # (attrs, [(node_id, lon, lat), ...])
-    links = []       # walkable link ways left off the map unless they join networks (see bridge_links)
+    links = []       # (attrs, run, kind): walkable link ways left off the map unless they join
+                     # networks or save a long way round (bridge_links, shortcut_links)
     coast = []       # natural=coastline ways, [(lon, lat), ...] in way order (land on the left)
     pois = []
     fp = osmium.FileProcessor(path).with_locations().with_filter(osmium.filter.KeyFilter('highway', 'natural', 'tourism', 'amenity'))
@@ -228,18 +243,21 @@ def load_osm(path, W, S, E, N):
                     break
             continue
         c = classify_way(t)
-        target = ways
+        kind = None
         if c is None:
             c = classify_link(t)
-            target = links
             if c is None:
                 continue
+            kind = link_kind(t)
         try:
             nodes = [(n.ref, n.location.lon, n.location.lat) for n in o.nodes]
         except osmium.InvalidLocationError:
             continue
         for run in cut_runs(nodes, W, S, E, N):
-            target.append((c, run))
+            if kind is None:
+                ways.append((c, run))
+            else:
+                links.append((c, run, kind))
     return ways, pois, links, coast
 
 
@@ -309,7 +327,8 @@ def bridge_links(ways, links, lat0, max_m=LINK_MAX_M):
     networks = {n: find(n) for n in parent}
 
     adj = defaultdict(list)  # node -> [(other node, metres, link index, segment index)]
-    for li, (_, run) in enumerate(links):
+    for li, link in enumerate(links):
+        run = link[1]
         for k in range(1, len(run)):
             a, b = run[k - 1], run[k]
             L = metres(a, b)
@@ -331,7 +350,8 @@ def bridge_links(ways, links, lat0, max_m=LINK_MAX_M):
                 dist[m], label[m], pred[m] = nd, label[n], (n, li, k)
                 heapq.heappush(heap, (nd, m))
     joins = []
-    for li, (_, run) in enumerate(links):
+    for li, link in enumerate(links):
+        run = link[1]
         for k in range(1, len(run)):
             a, b = run[k - 1][0], run[k][0]
             if a in label and b in label and label[a] != label[b]:
@@ -357,8 +377,110 @@ def bridge_links(ways, links, lat0, max_m=LINK_MAX_M):
             while pred[n] is not None:
                 n, pli, pk = pred[n]
                 keep.add((pli, pk))
+    return kept_runs(links, keep)
+
+
+def shortcut_links(ways, links, lat0, max_m=SHORTCUT_MAX_M, save_m=SHORTCUT_SAVE_M):
+    """The pieces of link ways that are short cuts: where walking between two points of the
+    network without the link would be more than save_m longer than along it.  The typical case is a
+    campground whose own roads meet the entrance road only through the car park while a long loop
+    walk also reaches it; another is a footpath that meets the road only at a crossing.
+
+    `ways` already includes the bridges (bridge_links).  Candidates are the link paths of at most
+    max_m between two nodes of the walkable network, driveways excepted (often private ground):
+    a Dijkstra over the link ways from every network node they touch, stopping at the first network
+    nodes it reaches.  They are judged shortest first, and each one kept joins the network before
+    the next is judged, so of two parallel short cuts only one is kept.  Returns runs to add to ways.
+    """
+    kx, ky = m_per_deg(lat0)
+
+    def metres(a, b):
+        return math.hypot((a[1] - b[1]) * kx, (a[2] - b[2]) * ky)
+
+    net = defaultdict(list)  # walkable network: node -> [(other node, metres)]
+    pos = {}
+    for attr, run in ways:
+        if attr[1] & (F_NOFOOT | F_PRIVATE):
+            continue
+        for k in range(1, len(run)):
+            a, b = run[k - 1], run[k]
+            L = metres(a, b)
+            net[a[0]].append((b[0], L))
+            net[b[0]].append((a[0], L))
+            pos[a[0]], pos[b[0]] = a, b
+    ladj = defaultdict(list)  # link ways: node -> [(other node, metres, link index, segment index)]
+    for li, link in enumerate(links):
+        if len(link) > 2 and link[2] in NO_SHORTCUT:
+            continue
+        run = link[1]
+        for k in range(1, len(run)):
+            a, b = run[k - 1], run[k]
+            L = metres(a, b)
+            ladj[a[0]].append((b[0], L, li, k))
+            ladj[b[0]].append((a[0], L, li, k))
+
+    cands = []  # (metres along the links, network node, network node, [(link index, segment index)])
+    for s in sorted(n for n in ladj if n in net):
+        dist, pred, heap = {s: 0.0}, {s: None}, [(0.0, s)]
+        while heap:
+            d, n = heapq.heappop(heap)
+            if d > dist[n]:
+                continue
+            if n != s and n in net:
+                if s < n:  # each pair once
+                    segs, m = [], n
+                    while pred[m] is not None:
+                        m, li, k = pred[m]
+                        segs.append((li, k))
+                    cands.append((d, s, n, segs))
+                continue  # a path stops at the first network node it reaches
+            for m, L, li, k in ladj[n]:
+                nd = d + L
+                if nd <= max_m and nd < dist.get(m, math.inf):
+                    dist[m], pred[m] = nd, (n, li, k)
+                    heapq.heappush(heap, (nd, m))
+    cands.sort(key=lambda c: c[:3])
+
+    def walk_within(a, b, limit):
+        """Whether the network reaches b from a within `limit` metres (A* on straight-line distance)."""
+        pb = pos[b]
+        g = {a: 0.0}
+        heap = [(metres(pos[a], pb), 0.0, a)]
+        while heap:
+            _, d, n = heapq.heappop(heap)
+            if n == b:
+                return True
+            if d > g[n]:
+                continue
+            for m, L in net[n]:
+                nd = d + L
+                if nd < g.get(m, math.inf):
+                    f = nd + metres(pos[m], pb)
+                    if f <= limit:
+                        g[m] = nd
+                        heapq.heappush(heap, (f, nd, m))
+        return False
+
+    keep = set()
+    for L, a, b, segs in cands:
+        if walk_within(a, b, L + save_m):
+            continue
+        keep.update(segs)
+        for li, k in segs:  # the short cut is part of the network from now on
+            run = links[li][1]
+            p, q = run[k - 1], run[k]
+            d = metres(p, q)
+            net[p[0]].append((q[0], d))
+            net[q[0]].append((p[0], d))
+            pos[p[0]], pos[q[0]] = p, q
+    return kept_runs(links, keep)
+
+
+def kept_runs(links, keep):
+    """The kept segments {(link index, segment index)} of the link ways, as runs with their attributes."""
     out = []
-    for li, (attr, run) in enumerate(links):
+    for li, link in enumerate(links):
+        attr, run = link[0], link[1]
         cur = None
         for k in range(1, len(run)):
             if (li, k) in keep:
@@ -736,11 +858,16 @@ def main():
     lat0 = (S + N) / 2
     ways, osm_pois, links, coast = load_osm(a.osm, W, S, E, N)
     bridges = bridge_links(ways, links, lat0)
+    shortcuts = shortcut_links(ways + bridges, links, lat0)
     kx, ky = m_per_deg(lat0)
-    bridge_m = sum(math.hypot((r[k][1] - r[k - 1][1]) * kx, (r[k][2] - r[k - 1][2]) * ky) for _, r in bridges for k in range(1, len(r)))
+
+    def run_km(runs):
+        return sum(math.hypot((r[k][1] - r[k - 1][1]) * kx, (r[k][2] - r[k - 1][2]) * ky) for _, r in runs for k in range(1, len(r))) / 1000
+
     print(f'Links: {len(links)} car-park aisle / driveway / sidewalk / crossing pieces; {len(bridges)} pieces '
-          f'({bridge_m / 1000:.1f} km) kept where they join otherwise separate walkable networks', file=sys.stderr)
-    ways += bridges
+          f'({run_km(bridges):.1f} km) kept where they join otherwise separate walkable networks, {len(shortcuts)} '
+          f'({run_km(shortcuts):.1f} km) where they save a walk of over {SHORTCUT_SAVE_M / 1000:g} km', file=sys.stderr)
+    ways += bridges + shortcuts
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
           f'{sum(len(e["p"]) for e in chains)} points, {len(osm_pois)} POIs', file=sys.stderr)
