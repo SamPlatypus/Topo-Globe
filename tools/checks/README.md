@@ -46,6 +46,7 @@ Every script opens region files with the CRC check on, so a damaged file fails s
 | **Region files** (`npx tsx`, no browser) | |
 | `edge-joins.mts <A.topo> <B.topo>` | Roads, tracks and paths crossing the shared edge, and any that share no vertex with the neighbour (the router joins files by shared vertices). |
 | `routes.mts <spec>` | Plans the spec's routes with the app's own router over all its files: length (WGS84), Tobler time, how far each end was moved onto the connected network, named legs. Fast; use it to choose routes. |
+| `salt-lakes.mts <file> ...` | The salt lakes and salt pans each file's header lists, the named ones with the zoom they are labelled from and where; checks that the tile at each label carries it, marked salt, and draws the lake marked salt. Exits 1 on a BAD. |
 | `find-names.mts <file> <regex>` | Where named places, roads, tracks and waterways are (`DUMP=1` for every piece). |
 | `roads-near.mts <file> <lon> <lat> <metres>` | Every road/track/path chain near a point, with its vertices. |
 | `elevation.mts <file> lon,lat[,label] ...` | Height as the app computes it (bilinear, 30 m grid) and the highest value within ±1″. |
@@ -68,6 +69,8 @@ Cells are named by their south-west corner: `S38E142` is 38°S–37°S, 142°E�
 3. `region-check.mjs` with those views and routes (the neighbours loaded too): the external request count
    must be 0.
 4. Coastal regions: `osm_sea.py` with known land and sea places.
+   Regions with salt lakes: `salt-lakes.mts`, and a `region-check.mjs` view of one (its report lists the lake
+   names drawn and the salt areas on screen).
 5. Report the file's real size from the release.
 
 A spec, inline or as a `.json` file:

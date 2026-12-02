@@ -383,12 +383,12 @@ export function labelPoint(rings: ArrayLike<number>[], precision: number): [numb
 }
 
 /** A named water body's label: the display zoom it shows from, and where (found when first needed). */
-interface LakeLabel { lz: number; lon?: number; lat?: number }
+export interface LakeLabel { lz: number; lon?: number; lat?: number }
 /** per region: key chunk * 2^20 + area index; null = never labelled (too small) */
 const lakeLabels = new WeakMap<Region, Map<number, LakeLabel | null>>();
 
-/** The label of area i of chunk ci, if it may show at or below maxZ (worked out once per region). */
-function lakeLabel(reg: Region, ci: number, A: AreaSet, i: number, maxZ: number): LakeLabel | null {
+/** The label of area i of chunk ci, if it may show at or below maxZ (worked out once per region; also used by tools/checks). */
+export function lakeLabel(reg: Region, ci: number, A: AreaSet, i: number, maxZ: number): LakeLabel | null {
   let m = lakeLabels.get(reg);
   if (!m) lakeLabels.set(reg, (m = new Map()));
   const key = ci * 1048576 + i;

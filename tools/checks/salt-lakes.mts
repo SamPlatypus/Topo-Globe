@@ -1,0 +1,72 @@
+// usage: npx tsx tools/checks/salt-lakes.mts <file.topo> ...
+// For each region file: the salt lakes and salt pans its header lists (ChunkRef.salt) and how many are named;
+// each named one with the display zoom it is labelled from and where. Then, with the app's own tile code, the
+// zoom-14 tile at each label point must carry that label, marked salt, and draw the water body marked salt (for
+// one too small to label, the tile at the middle of its bounding box must draw it marked salt). Exits 1 on a BAD.
+import { readFileSync } from 'node:fs';
+import { VectorTile } from '@mapbox/vector-tile';
+import { PbfReader as Pbf } from 'pbf';
+import { Region } from '../../src/worker/region.ts';
+import { World, vectorTile, lakeLabel, LABEL_MAX_Z } from '../../src/worker/tiles.ts';
+
+const files = process.argv.slice(2);
+if (!files.length) throw new Error('usage: salt-lakes.mts <file.topo> ...');
+const Z = 14;
+const tileX = (lon: number) => Math.floor(((lon + 180) / 360) * 2 ** Z);
+const tileY = (lat: number) => {
+  const r = (lat * Math.PI) / 180;
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** Z);
+};
+let bad = 0;
+for (const file of files) {
+  const reg = new Region(file, new Uint8Array(readFileSync(file)), true);
+  const world = new World();
+  world.regions = [reg];
+  const names = reg.nameTable();
+  const sc = reg.meta.vec.scale;
+  const tiles = new Map<string, VectorTile | null>();
+  const tileAt = (lon: number, lat: number) => {
+    const x = tileX(lon), y = tileY(lat), k = `${x}/${y}`;
+    if (!tiles.has(k)) {
+      const b = vectorTile(world, Z, x, y);
+      tiles.set(k, b.length ? new VectorTile(new Pbf(b)) : null);
+    }
+    return tiles.get(k);
+  };
+  const feats = (vt: VectorTile | null | undefined, layer: string) => {
+    const l = vt?.layers[layer];
+    return l ? Array.from({ length: l.length }, (_, i) => l.feature(i).properties) : [];
+  };
+  let listed = 0, named = 0, labelled = 0, badHere = 0;
+  const lines: string[] = [];
+  reg.meta.vec.chunks.forEach((c, ci) => {
+    const A = reg.chunk(ci).areas;
+    for (const i of c.salt ?? []) {
+      listed++;
+      const nm = A.name[i] >= 0 ? names[A.name[i]] : '';
+      if (nm) named++;
+      const lab = lakeLabel(reg, ci, A, i, LABEL_MAX_Z);
+      const lon = lab ? lab.lon! : (A.bbox[4 * i] + A.bbox[4 * i + 2]) / 2 / sc;
+      const lat = lab ? lab.lat! : (A.bbox[4 * i + 1] + A.bbox[4 * i + 3]) / 2 / sc;
+      const vt = tileAt(lon, lat);
+      const drawnSalt = feats(vt, 'water_areas').some((p) => p.salt === true && (p.name ?? '') === nm);
+      const problems: string[] = [];
+      if (!drawnSalt) problems.push('not drawn marked salt');
+      if (nm && lab) {
+        labelled++;
+        const l = feats(vt, 'water_labels').filter((p) => p.name === nm);
+        if (l.length !== 1) problems.push(`${l.length} labels in its tile`);
+        else if (l[0].salt !== true || l[0].lz !== lab.lz) problems.push(`label salt=${l[0].salt} lz=${l[0].lz}`);
+      }
+      if (problems.length) { bad++; badHere++; }
+      if (nm || problems.length) {
+        const where = `${lon.toFixed(5)},${lat.toFixed(5)}`;
+        lines.push(`   ${problems.length ? 'BAD' : 'ok '} ${nm || '(no name)'}: ${lab ? `labelled from zoom ${lab.lz} at ${where}` : `not labelled (${nm ? 'too small' : 'no name'}), at ${where}`}${problems.length ? ' - ' + problems.join('; ') : ''}`);
+      }
+    }
+  });
+  console.log(`${reg.meta.id} ${reg.meta.name}: ${listed} salt lakes and pans, ${named} named, ${labelled} labelled${badHere ? `, ${badHere} BAD` : ''}`);
+  for (const l of lines) console.log(l);
+  reg.dispose();
+}
+process.exit(bad ? 1 : 0);
