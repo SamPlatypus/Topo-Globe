@@ -23,6 +23,7 @@ from shapely.geometry import shape, box, LineString, Point, Polygon, MultiPolygo
 from shapely.ops import linemerge, polygonize, unary_union
 from shapely.strtree import STRtree
 from shapely.validation import make_valid
+from shapely import wkb as shapely_wkb
 
 COORD_SCALE = 50000   # 2e-5 degree grid (~2 m; rounding <= 1.1 m)
 OSM_TOL_M = 2.0        # Douglas-Peucker tolerance for roads/tracks (OSM traces are +-5 m)
@@ -259,6 +260,35 @@ def load_osm(path, W, S, E, N):
             else:
                 links.append((c, run, kind))
     return ways, pois, links, coast
+
+
+def is_osm_salt(t):
+    """Is this OSM area salt water: a salt evaporation pond, or water or a wetland tagged salt=yes?"""
+    if t.get('landuse') == 'salt_pond':
+        return True
+    return t.get('salt') == 'yes' and (t.get('natural') in ('water', 'wetland') or 'water' in t)
+
+
+def load_osm_salt(path, W, S, E, N):
+    """OSM salt water areas reaching into the cell, as shapely geometries in degrees.  Multipolygons
+    (Lake Tyrrell, Lake Corangamite) are assembled from their member ways; one whose members are not all
+    in the extract is skipped."""
+    fab = osmium.geom.WKBFactory()
+    rect = box(W, S, E, N)
+    out = []
+    flt = osmium.filter.TagFilter(('salt', 'yes'), ('landuse', 'salt_pond'))
+    for o in osmium.FileProcessor(path).with_areas(flt).with_filter(flt):
+        if not o.is_area() or not is_osm_salt(o.tags):
+            continue
+        try:
+            g = shapely_wkb.loads(fab.create_multipolygon(o), hex=True)
+        except (RuntimeError, ValueError, osmium.InvalidLocationError):
+            continue
+        if not g.is_valid:
+            g = make_valid(g)
+        if not g.is_empty and g.intersects(rect):
+            out.append(g)
+    return out
 
 
 def cut_runs(nodes, W, S, E, N):
@@ -782,8 +812,94 @@ def area_class(feature_type_code):
     return None if cls is None else (cls, feature_type_code in SALT_AREAS)
 
 
-def load_vicmap(prefix, W, S, E, N, lat0):
+OSM_SALT_SHARE = 0.5  # a Vicmap lake is salt where at least this share of it lies in OSM salt water
+LAKE_INSET_M = 10.0   # a named watercourse loses its name where it runs more than this far inside a lake
+
+
+def salt_share(pg, salt_polys):
+    """Share of polygon pg inside the union of salt_polys (same units)."""
+    if not salt_polys or pg.area <= 0:
+        return 0.0
+    return unary_union(salt_polys).intersection(pg).area / pg.area
+
+
+def split_at_lakes(line, lakes):
+    """A line cut where it enters the lakes (polygons, same units): [(piece, inside a lake?), ...]."""
+    if not lakes:
+        return [(line, False)]
+    lk = unary_union(lakes)
+    if not line.intersects(lk):
+        return [(line, False)]
+    out = []
+    for g, inside in ((line.intersection(lk), True), (line.difference(lk), False)):
+        parts = [pt for pt in (getattr(g, 'geoms', None) or [g]) if pt.geom_type == 'LineString' and not pt.is_empty]
+        if len(parts) > 1:
+            m = linemerge(parts)
+            parts = [m] if m.geom_type == 'LineString' else list(m.geoms)
+        out.extend((pt, inside) for pt in parts)
+    return out
+
+
+def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=()):
+    """Vicmap watercourses, water areas and points in the cell.  A lake is salt where Vicmap types it so
+    (SALT_AREAS) or where OSM salt water (load_osm_salt) covers at least OSM_SALT_SHARE of it: Vicmap types
+    Lake Tyrrell and Lake Corangamite as plain lakes.  The app draws lakes over the watercourses, which
+    hides a river's course across a lake; its name is also left off there, so no label floats on a lake."""
     rect = box(W, S, E, N)
+    kx, ky = m_per_deg(lat0)
+    # water areas
+    areas = []
+    lakes = []  # class-0 pieces as drawn (shapely, degrees): watercourses lose their names inside them
+    salt_tree = STRtree(osm_salt) if osm_salt else None
+    from_osm = 0
+    with open(prefix + 'hy_water_area_polygon.geojson') as fh:
+        wa = json.load(fh)['features']
+    for f in wa:
+        p = f['properties']
+        ac = area_class(p.get('feature_type_code'))
+        if ac is None:
+            continue
+        cls, salt = ac
+        g = shape(f['geometry'])
+        if not g.is_valid:
+            g = g.buffer(0)
+        g = g.intersection(rect)
+        if g.is_empty:
+            continue
+        polys = [g] if g.geom_type == 'Polygon' else [gg for gg in getattr(g, 'geoms', []) if gg.geom_type == 'Polygon']
+        for pg in polys:
+            if pg.area * kx * ky < MIN_WATER_AREA_M2:
+                continue
+            tol_deg = AREA_TOL_M / ky
+            pg2 = pg.simplify(tol_deg, preserve_topology=True)
+            if pg2.is_empty or pg2.geom_type != 'Polygon':
+                continue
+            rings = [list(pg2.exterior.coords)] + [list(r.coords) for r in pg2.interiors]
+            rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
+            if not rings or len(rings[0]) < 3:
+                continue
+            piece_salt = salt
+            if cls == 0 and not salt and salt_tree is not None:
+                near = [osm_salt[i] for i in salt_tree.query(pg, predicate='intersects')]
+                if near and salt_share(pg, near) >= OSM_SALT_SHARE:
+                    piece_salt = True
+                    from_osm += 1
+            area = {'c': cls, 'n': title_case(p.get('name') or ''), 'r': rings}
+            if piece_salt:
+                area['s'] = 1
+            areas.append(area)
+            if cls == 0:
+                lakes.append(pg)
+    # watercourses
+    lake_tree = STRtree(lakes) if lakes else None
+    insets = {}
+
+    def inset(i):  # lake i shrunk by LAKE_INSET_M (may be empty for a narrow one)
+        if i not in insets:
+            insets[i] = lakes[i].buffer(-LAKE_INSET_M / ky)
+        return insets[i]
+
+    unnamed = 0
     lines_by_key = defaultdict(list)
     with open(prefix + 'hy_watercourse.geojson') as fh:
         wc = json.load(fh)['features']
@@ -813,43 +929,18 @@ def load_vicmap(prefix, W, S, E, N, lat0):
                 continue
             pieces = [clipped] if clipped.geom_type == 'LineString' else [gg for gg in getattr(clipped, 'geoms', []) if gg.geom_type == 'LineString']
             for pc in pieces:
-                pts = dp_simplify(list(pc.coords), HYDRO_TOL_M, lat0)
-                if len(pts) < 2:
-                    continue
-                lines.append({'c': cls, 'n': name, 'h': hier, 'p': [(q(x), q(y)) for x, y in pts]})
-    # water areas
-    areas = []
-    kx, ky = m_per_deg(lat0)
-    with open(prefix + 'hy_water_area_polygon.geojson') as fh:
-        wa = json.load(fh)['features']
-    for f in wa:
-        p = f['properties']
-        ac = area_class(p.get('feature_type_code'))
-        if ac is None:
-            continue
-        cls, salt = ac
-        g = shape(f['geometry'])
-        if not g.is_valid:
-            g = g.buffer(0)
-        g = g.intersection(rect)
-        if g.is_empty:
-            continue
-        polys = [g] if g.geom_type == 'Polygon' else [gg for gg in getattr(g, 'geoms', []) if gg.geom_type == 'Polygon']
-        for pg in polys:
-            if pg.area * kx * ky < MIN_WATER_AREA_M2:
-                continue
-            tol_deg = AREA_TOL_M / ky
-            pg2 = pg.simplify(tol_deg, preserve_topology=True)
-            if pg2.is_empty or pg2.geom_type != 'Polygon':
-                continue
-            rings = [list(pg2.exterior.coords)] + [list(r.coords) for r in pg2.interiors]
-            rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
-            if not rings or len(rings[0]) < 3:
-                continue
-            area = {'c': cls, 'n': title_case(p.get('name') or ''), 'r': rings}
-            if salt:
-                area['s'] = 1
-            areas.append(area)
+                cut = [(pc, False)]
+                if name and lake_tree is not None:
+                    near = [inset(i) for i in lake_tree.query(pc, predicate='intersects')]
+                    cut = split_at_lakes(pc, [lk for lk in near if not lk.is_empty])
+                for sub, inside in cut:
+                    pts = dp_simplify(list(sub.coords), HYDRO_TOL_M, lat0)
+                    if len(pts) < 2:
+                        continue
+                    unnamed += inside
+                    lines.append({'c': cls, 'n': '' if inside else name, 'h': hier, 'p': [(q(x), q(y)) for x, y in pts]})
+    print(f'Lakes: {len(lakes)} lake pieces, {sum(1 for a in areas if a.get("s"))} salt ({from_osm} of them from '
+          f'{len(osm_salt)} OSM salt areas); {unnamed} named watercourse pieces inside lakes left unnamed', file=sys.stderr)
     pois = []
     with open(prefix + 'hy_water_point.geojson') as fh:
         wp = json.load(fh)['features']
@@ -888,7 +979,8 @@ def main():
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
           f'{sum(len(e["p"]) for e in chains)} points, {len(osm_pois)} POIs', file=sys.stderr)
-    lines, areas, vic_pois = load_vicmap(a.vicmap_prefix, W, S, E, N, lat0)
+    osm_salt = load_osm_salt(a.osm, W, S, E, N)
+    lines, areas, vic_pois = load_vicmap(a.vicmap_prefix, W, S, E, N, lat0, osm_salt)
     sea = sea_areas(coast, W, S, E, N, lat0)
     print(f'Sea: {len(coast)} coastline ways -> {len(sea)} sea pieces '
           f'({sum(len(r) for s_ in sea for r in s_["r"])} pts)', file=sys.stderr)

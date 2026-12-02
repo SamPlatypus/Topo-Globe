@@ -297,3 +297,41 @@ class WaterAreaClassTest(unittest.TestCase):
     def test_other_areas_are_left_out(self):
         self.assertIsNone(area_class('flat_sti'))
         self.assertIsNone(area_class(None))
+
+
+from shapely.geometry import LineString, box as sbox  # noqa: E402
+from prepare_vectors import is_osm_salt, salt_share, split_at_lakes  # noqa: E402
+
+
+class OsmSaltTest(unittest.TestCase):
+    def test_salt_tags(self):
+        self.assertTrue(is_osm_salt({'landuse': 'salt_pond'}))
+        self.assertTrue(is_osm_salt({'natural': 'water', 'water': 'lake', 'salt': 'yes', 'intermittent': 'yes'}))  # Lake Tyrrell
+        self.assertTrue(is_osm_salt({'natural': 'wetland', 'wetland': 'saltmarsh', 'salt': 'yes'}))
+        self.assertFalse(is_osm_salt({'natural': 'water', 'water': 'lake'}))
+        self.assertFalse(is_osm_salt({'salt': 'yes'}))  # not water: e.g. a salt store
+
+    def test_share_of_a_lake_in_salt_water(self):
+        lake = sbox(0, 0, 2, 1)
+        self.assertAlmostEqual(salt_share(lake, [sbox(1, -1, 3, 2)]), 0.5)
+        self.assertAlmostEqual(salt_share(lake, [sbox(-1, -1, 0.5, 2), sbox(0.4, -1, 1, 2)]), 0.5)  # overlapping OSM areas count once
+        self.assertEqual(salt_share(lake, []), 0.0)
+
+
+class LakeCrossingTest(unittest.TestCase):
+    def test_a_river_across_a_lake_is_cut_at_its_shores(self):
+        river = LineString([(-5, 0.5), (5, 0.5)])
+        cut = split_at_lakes(river, [sbox(-1, 0, 1, 1)])
+        self.assertEqual(sorted((round(p.length, 6), inside) for p, inside in cut), [(2.0, True), (4.0, False), (4.0, False)])
+
+    def test_a_line_that_stays_out_of_the_lakes_is_kept_whole(self):
+        shore = LineString([(-5, 1.5), (5, 1.5)])
+        self.assertEqual(split_at_lakes(shore, [sbox(-1, 0, 1, 1)]), [(shore, False)])
+        self.assertEqual(split_at_lakes(shore, []), [(shore, False)])
+
+    def test_a_river_through_two_lakes(self):
+        river = LineString([(0, 0.5), (10, 0.5)])
+        cut = split_at_lakes(river, [sbox(1, 0, 2, 1), sbox(5, 0, 7, 1)])
+        self.assertEqual(round(sum(p.length for p, inside in cut if inside), 6), 3.0)
+        self.assertEqual(round(sum(p.length for p, inside in cut if not inside), 6), 7.0)
+        self.assertEqual(sum(1 for _, inside in cut if not inside), 3)

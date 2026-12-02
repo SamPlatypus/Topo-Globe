@@ -199,7 +199,7 @@ function applyLayerSettings(): void {
   vis(['contour-label'], s.contours && (lvl?.labels ?? true));
   vis(['road-casing', 'road-fill', 'track', 'path'], s.roads);
   vis(['road-label'], s.roads && (lvl?.labels ?? true));
-  vis(['water-area', 'water-line'], s.water);
+  vis(['water-area', 'water-line', 'lake-area'], s.water);
   vis(['water-label', 'lake-label'], s.water && (lvl?.labels ?? true));
 }
 

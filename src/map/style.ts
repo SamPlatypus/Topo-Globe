@@ -55,10 +55,10 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'hillshade-method': 'multidirectional',
       } },
       { id: 'slope', type: 'raster', source: 'slope', minzoom: 10, paint: { 'raster-opacity': z([[10, 0], [11, 0.85]]), 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
-      // lakes blue, wetlands pale blue, salt lakes and salt pans ("salt") pale grey with a grey-blue shore
-      { id: 'water-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['!=', ['get', 'cls'], 1], paint: {
-        'fill-color': ['case', ['has', 'salt'], '#dfe4e6', ['match', ['get', 'cls'], 3, '#b5dbe6', '#89c2ea']],
-        'fill-outline-color': ['case', ['has', 'salt'], '#7a95a8', '#2f7fc8'],
+      // river areas (2) and wetlands (3, pale blue), under the watercourses that run through them
+      { id: 'water-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['match', ['get', 'cls'], [2, 3], true, false], paint: {
+        'fill-color': ['match', ['get', 'cls'], 3, '#b5dbe6', '#89c2ea'],
+        'fill-outline-color': '#2f7fc8',
       } },
       { id: 'water-line', type: 'line', source: 'vec', 'source-layer': 'water_lines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
         'line-color': ['match', ['get', 'cls'], 2, '#4a90d9', '#1f73c8'],
@@ -68,6 +68,13 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
           14, ['match', ['get', 'cls'], 0, 3, 3, 3, 1.3],
           17, ['match', ['get', 'cls'], 0, 5, 3, 5, 2.4]],
         'line-dasharray': ['match', ['get', 'cls'], 2, ['literal', [3, 1.5]], ['literal', [1, 0]]],
+      } },
+      // lakes (0) over the watercourses, so a river's course across a lake is hidden wherever the lake is
+      // drawn (and shows where it is too small to draw yet); salt lakes and salt pans ("salt") pale grey
+      // with a grey-blue shore
+      { id: 'lake-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['==', ['get', 'cls'], 0], paint: {
+        'fill-color': ['case', ['has', 'salt'], '#dfe4e6', '#89c2ea'],
+        'fill-outline-color': ['case', ['has', 'salt'], '#7a95a8', '#2f7fc8'],
       } },
       { id: 'contour-minor', type: 'line', source: 'contours', 'source-layer': 'contours', filter: ['==', ['get', 'idx'], 0], paint: {
         'line-color': '#a8662e', 'line-opacity': 0.75, 'line-width': z([[10, 0.4], [14, 0.7], [17, 1.1]]),
