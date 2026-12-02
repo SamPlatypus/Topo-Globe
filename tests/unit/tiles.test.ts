@@ -78,46 +78,61 @@ test('a lake is named from the zoom at which it covers 3000 square pixels', () =
   assert.equal(labelMinZoom(0, -37), Infinity);
 });
 
-/** A 0.1° region with a flat DEM and three lakes, the first listed as salt in its header (if `salt`). */
-function lakeRegion(key: string, salt: boolean): Region {
-  const W = 143.5, N = -35.5, step = 0.1 / 36, n = 37;
+interface TestArea { cls: number; name: string; box: [number, number, number, number]; salt?: boolean }
+
+/** A 0.1° region (west edge W, north edge N) with a flat DEM and the given water areas, in one chunk. */
+function testRegion(key: string, id: string, W: number, N: number, areas: TestArea[]): Region {
+  const step = 0.1 / 36, n = 37;
   const res = encodeDem(new Float32Array(n * n).fill(70), n, n, { northLat: N, dLat: step, dLon: step, blockSize: 120 });
   const blockOffsets = [0];
   for (const b of res.blocks) blockOffsets.push(blockOffsets[blockOffsets.length - 1] + b.length);
   const dem = new Uint8Array(blockOffsets[blockOffsets.length - 1]);
   res.blocks.forEach((b, i) => dem.set(b, blockOffsets[i]));
   const g = (v: number) => Math.round(v * COORD_SCALE);
-  const box = (w: number, s: number, e: number, n: number) => [g(w), g(s), g(e), g(s), g(e), g(n), g(w), g(n)];
-  const vec = encodeChunk({ roads: [], water: [], pois: [], areas: [
-    { cls: AC.LAKE, name: 0, rings: [box(143.52, -35.58, 143.56, -35.54)] }, // Lake Salty, 3.6 x 4.5 km: named from zoom 10
-    { cls: AC.LAKE, name: 1, rings: [box(143.57, -35.58, 143.59, -35.56)] }, // Fresh Lake, 1.8 x 2.2 km: from zoom 11
-    { cls: AC.LAKE, name: -1, rings: [box(143.51, -35.52, 143.53, -35.51)] }, // no name
-  ] });
+  const names = [...new Set(areas.map((a) => a.name).filter(Boolean))];
+  const vec = encodeChunk({ roads: [], water: [], pois: [], areas: areas.map((a) => {
+    const [w, s, e, nn] = a.box;
+    return { cls: a.cls, name: a.name ? names.indexOf(a.name) : -1, rings: [[g(w), g(s), g(e), g(s), g(e), g(nn), g(w), g(nn)]] };
+  }) });
+  const salt = areas.flatMap((a, i) => (a.salt ? [i] : []));
+  const ext: [number, number, number, number] = [g(Math.min(...areas.map((a) => a.box[0]))), g(Math.min(...areas.map((a) => a.box[1]))),
+    g(Math.max(...areas.map((a) => a.box[2]))), g(Math.max(...areas.map((a) => a.box[3])))];
   const file = writeRegion({
-    format: 1, id: 'S36E143', name: 'Lakes', bounds: [W, N - 0.1, W + 0.1, N], created: '2026-12-02', sources: {}, credits: [],
+    format: 1, id, name: id, bounds: [W, N - 0.1, W + 0.1, N], created: '2026-12-02', sources: {}, credits: [],
     dem: { north: N, west: W, dLat: step, dLon: step, unit: DEM_UNIT_M, minElev: 70, maxElev: 70, params: res.params, blockOffsets, maxErrorM: res.maxErrorM },
-    vec: { scale: COORD_SCALE, chunksX: 1, chunksY: 1, nameCount: 2, counts: { roads: 0, water: 0, areas: 3, pois: 0, points: 12 },
-      chunks: [{ offset: 0, length: vec.length, ext: [g(143.51), g(-35.58), g(143.59), g(-35.51)], roads: 0, water: 0, areas: 3, pois: 0, ...(salt ? { salt: [0] } : {}) }] },
-  }, dem, deflateSync(new TextEncoder().encode('Lake Salty\nFresh Lake')), vec);
+    vec: { scale: COORD_SCALE, chunksX: 1, chunksY: 1, nameCount: names.length, counts: { roads: 0, water: 0, areas: areas.length, pois: 0, points: 4 * areas.length },
+      chunks: [{ offset: 0, length: vec.length, ext, roads: 0, water: 0, areas: areas.length, pois: 0, ...(salt.length ? { salt } : {}) }] },
+  }, dem, deflateSync(new TextEncoder().encode(names.join('\n'))), vec);
   return new Region(key, file, true);
 }
 
-/** Every feature of one layer in the tiles of zoom z over the 0.1° region, with its tile and properties. */
-function layerAt(world: World, z: number, layer: string) {
+const LAKES: TestArea[] = [
+  { cls: AC.LAKE, name: 'Lake Salty', box: [143.52, -35.58, 143.56, -35.54], salt: true }, // 3.6 x 4.5 km: named from zoom 10
+  { cls: AC.LAKE, name: 'Fresh Lake', box: [143.57, -35.58, 143.59, -35.56] }, // 1.8 x 2.2 km: from zoom 11
+  { cls: AC.LAKE, name: '', box: [143.51, -35.52, 143.53, -35.51] },
+];
+
+/** Every feature of one layer in the zoom-z tiles over a box, with its tile and properties. */
+function layerAt(world: World, z: number, layer: string, [w, s, e, n] = [143.5, -35.6, 143.6, -35.5]) {
   const tx = (lon: number) => Math.floor(((lon + 180) / 360) * 2 ** z);
   const ty = (lat: number) => { const r = (lat * Math.PI) / 180; return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z); };
-  const out: { x: number; y: number; props: Record<string, unknown>; geom: { x: number; y: number }[][] }[] = [];
-  for (let x = tx(143.5); x <= tx(143.6); x++) for (let y = ty(-35.5); y <= ty(-35.6); y++) {
+  const out: { x: number; y: number; props: Record<string, unknown>; lon: number; lat: number }[] = [];
+  for (let x = tx(w); x <= tx(e); x++) for (let y = ty(n); y <= ty(s); y++) {
     const bytes = vectorTile(world, z, x, y);
     const l = bytes.length ? new VectorTile(new Pbf(bytes)).layers[layer] : undefined;
-    for (let i = 0; l && i < l.length; i++) { const f = l.feature(i); out.push({ x, y, props: f.properties, geom: f.loadGeometry() }); }
+    for (let i = 0; l && i < l.length; i++) {
+      const f = l.feature(i), p = f.loadGeometry()[0][0];
+      const lon = ((x + p.x / EXTENT) / 2 ** z) * 360 - 180;
+      const lat = (Math.atan(Math.sinh(Math.PI - (2 * Math.PI * (y + p.y / EXTENT)) / 2 ** z)) * 180) / Math.PI;
+      out.push({ x, y, props: f.properties, lon, lat });
+    }
   }
   return out;
 }
 
 test('salt lakes are marked, and each named lake is labelled once, from the zoom it is big enough', () => {
   const world = new World();
-  world.regions = [lakeRegion('lakes-salt', true)];
+  world.regions = [testRegion('lakes-salt', 'S36E143', 143.5, -35.5, LAKES)];
   for (let z = LABEL_MIN_Z - 1; z <= 14; z++) {
     const labels = layerAt(world, z, 'water_labels');
     const want = [...(z >= 10 ? ['Lake Salty'] : []), ...(z >= 11 ? ['Fresh Lake'] : [])];
@@ -129,10 +144,7 @@ test('salt lakes are marked, and each named lake is labelled once, from the zoom
   }
   // at zoom 14 the salt lake's label is near its middle (lon 143.54, lat -35.58 to -35.54)
   const [lab] = layerAt(world, 14, 'water_labels').filter((l) => l.props.name === 'Lake Salty');
-  const p = lab.geom[0][0];
-  const lon = ((lab.x + p.x / EXTENT) / 2 ** 14) * 360 - 180;
-  const lat = (Math.atan(Math.sinh(Math.PI - (2 * Math.PI * (lab.y + p.y / EXTENT)) / 2 ** 14)) * 180) / Math.PI;
-  assert.ok(Math.abs(lon - 143.54) < 0.002 && lat > -35.575 && lat < -35.545, `label at ${lon}, ${lat}`);
+  assert.ok(Math.abs(lab.lon - 143.54) < 0.002 && lab.lat > -35.575 && lab.lat < -35.545, `label at ${lab.lon}, ${lab.lat}`);
   // the lakes themselves: the salt one marked in every tile it is drawn in, the others never
   const areas = layerAt(world, 14, 'water_areas');
   assert.ok(areas.length >= 3);
@@ -141,8 +153,33 @@ test('salt lakes are marked, and each named lake is labelled once, from the zoom
 
 test('region files without a salt list draw every lake fresh', () => {
   const world = new World();
-  world.regions = [lakeRegion('lakes-old', false)];
+  world.regions = [testRegion('lakes-old', 'S36E143', 143.5, -35.5, LAKES.map(({ salt: _salt, ...a }) => a))];
   const feats = [...layerAt(world, 14, 'water_areas'), ...layerAt(world, 14, 'water_labels')];
   assert.ok(feats.some((f) => f.props.name === 'Lake Salty'));
   assert.ok(feats.every((f) => f.props.salt === undefined));
+});
+
+test('the pieces of one lake share one label, also across a region edge', () => {
+  // west region: a salt lake with a small piece 90 m off it, two lakes 8 km apart that share a name, and
+  // the west piece of a lake that the region edge (143.6) cuts; east region: that lake's bigger east piece
+  const west = testRegion('pieces-w', 'S36E143', 143.5, -35.5, [
+    { cls: AC.LAKE, name: 'Lake Salty', box: [143.52, -35.58, 143.56, -35.54], salt: true },
+    { cls: AC.LAKE, name: 'Lake Salty', box: [143.561, -35.57, 143.565, -35.56], salt: true },
+    { cls: AC.LAKE, name: 'Twin Lake', box: [143.505, -35.595, 143.51, -35.59] },
+    { cls: AC.LAKE, name: 'Twin Lake', box: [143.505, -35.52, 143.51, -35.515] },
+    { cls: AC.WETLAND, name: 'Edge Lake', box: [143.58, -35.58, 143.6, -35.57] }, // 2.0 km²: alone, from zoom 12
+  ]);
+  const east = testRegion('pieces-e', 'S36E144', 143.6, -35.5, [
+    { cls: AC.LAKE, name: 'Edge Lake', box: [143.6, -35.58, 143.625, -35.57] }, // 2.5 km²; together 4.5 km²: from zoom 11
+  ]);
+  const both: [number, number, number, number] = [143.5, -35.6, 143.7, -35.5];
+  const named = (world: World, z: number) => layerAt(world, z, 'water_labels', both).map((l) => `${l.props.name} ${l.props.lz} ${l.lon > 143.6 ? 'east' : 'west'}`).sort();
+  const world = new World();
+  world.regions = [west];
+  assert.deepEqual(named(world, 14), ['Edge Lake 12 west', 'Lake Salty 10 west', 'Twin Lake 13 west', 'Twin Lake 13 west']);
+  world.regions = [west, east];
+  assert.deepEqual(named(world, 14), ['Edge Lake 11 east', 'Lake Salty 10 west', 'Twin Lake 13 west', 'Twin Lake 13 west']);
+  assert.deepEqual(named(world, 11), ['Edge Lake 11 east', 'Lake Salty 10 west']);
+  world.regions = [west];
+  assert.deepEqual(named(world, 14), ['Edge Lake 12 west', 'Lake Salty 10 west', 'Twin Lake 13 west', 'Twin Lake 13 west'], 'east region removed');
 });

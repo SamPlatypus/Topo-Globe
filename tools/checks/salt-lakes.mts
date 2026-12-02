@@ -1,8 +1,10 @@
 // usage: npx tsx tools/checks/salt-lakes.mts <file.topo> ...
-// For each region file: the salt lakes and salt pans its header lists (ChunkRef.salt) and how many are named;
-// each named one with the display zoom it is labelled from and where. Then, with the app's own tile code, the
-// zoom-14 tile at each label point must carry that label, marked salt, and draw the water body marked salt (for
-// one too small to label, the tile at the middle of its bounding box must draw it marked salt). Exits 1 on a BAD.
+// Loads the files together, as the app would. For each: the salt lakes and salt pans its header lists
+// (ChunkRef.salt) and how many are named; each named piece with the display zoom its label shows from and
+// where, or why it has none (the pieces of one lake share a label, on the biggest; tiny ones get none). Then,
+// with the app's own tile code, the zoom-14 tile at each label point must carry that one label, marked salt,
+// and draw the water body marked salt (for an unlabelled piece, the tile at the middle of its bounding box
+// must draw it marked salt). Exits 1 on a BAD.
 import { readFileSync } from 'node:fs';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader as Pbf } from 'pbf';
@@ -18,10 +20,9 @@ const tileY = (lat: number) => {
   return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** Z);
 };
 let bad = 0;
-for (const file of files) {
-  const reg = new Region(file, new Uint8Array(readFileSync(file)), true);
-  const world = new World();
-  world.regions = [reg];
+const world = new World();
+world.regions = files.map((file) => new Region(file, new Uint8Array(readFileSync(file)), true));
+for (const reg of world.regions) {
   const names = reg.nameTable();
   const sc = reg.meta.vec.scale;
   const tiles = new Map<string, VectorTile | null>();
@@ -45,7 +46,7 @@ for (const file of files) {
       listed++;
       const nm = A.name[i] >= 0 ? names[A.name[i]] : '';
       if (nm) named++;
-      const lab = lakeLabel(reg, ci, A, i, LABEL_MAX_Z);
+      const lab = nm ? lakeLabel(world, reg, ci, A, i, LABEL_MAX_Z) : null;
       const lon = lab ? lab.lon! : (A.bbox[4 * i] + A.bbox[4 * i + 2]) / 2 / sc;
       const lat = lab ? lab.lat! : (A.bbox[4 * i + 1] + A.bbox[4 * i + 3]) / 2 / sc;
       const vt = tileAt(lon, lat);
@@ -61,12 +62,11 @@ for (const file of files) {
       if (problems.length) { bad++; badHere++; }
       if (nm || problems.length) {
         const where = `${lon.toFixed(5)},${lat.toFixed(5)}`;
-        lines.push(`   ${problems.length ? 'BAD' : 'ok '} ${nm || '(no name)'}: ${lab ? `labelled from zoom ${lab.lz} at ${where}` : `not labelled (${nm ? 'too small' : 'no name'}), at ${where}`}${problems.length ? ' - ' + problems.join('; ') : ''}`);
+        lines.push(`   ${problems.length ? 'BAD' : 'ok '} ${nm || '(no name)'}: ${lab ? `labelled from zoom ${lab.lz} at ${where}` : `no label of its own (${nm ? 'shares one with a bigger piece, or too small' : 'no name'}), at ${where}`}${problems.length ? ' - ' + problems.join('; ') : ''}`);
       }
     }
   });
   console.log(`${reg.meta.id} ${reg.meta.name}: ${listed} salt lakes and pans, ${named} named, ${labelled} labelled${badHere ? `, ${badHere} BAD` : ''}`);
   for (const l of lines) console.log(l);
-  reg.dispose();
 }
 process.exit(bad ? 1 : 0);

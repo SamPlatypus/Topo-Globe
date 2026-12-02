@@ -382,47 +382,121 @@ export function labelPoint(rings: ArrayLike<number>[], precision: number): [numb
   return [best.x, best.y, best.d];
 }
 
-/** A named water body's label: the display zoom it shows from, and where (found when first needed). */
-export interface LakeLabel { lz: number; lon?: number; lat?: number }
-/** per region: key chunk * 2^20 + area index; null = never labelled (too small) */
-const lakeLabels = new WeakMap<Region, Map<number, LakeLabel | null>>();
+/** Pieces of one water body (the same name, within this distance of each other) share one label. */
+export const LABEL_GROUP_M = 2000;
 
-/** The label of area i of chunk ci, if it may show at or below maxZ (worked out once per region; also used by tools/checks). */
-export function lakeLabel(reg: Region, ci: number, A: AreaSet, i: number, maxZ: number): LakeLabel | null {
-  let m = lakeLabels.get(reg);
-  if (!m) lakeLabels.set(reg, (m = new Map()));
-  const key = ci * 1048576 + i;
-  let lab = m.get(key);
-  if (lab === null || (lab && lab.lz > maxZ)) return null;
-  if (lab && lab.lon !== undefined) return lab;
-  // planar coordinates: grid units from the area's corner, east-west shrunk by cos(latitude)
-  const sc = reg.meta.vec.scale;
-  const bx = A.bbox[4 * i], by = A.bbox[4 * i + 1];
-  const lat0 = (by + A.bbox[4 * i + 3]) / 2 / sc;
-  const kx = Math.cos((lat0 * Math.PI) / 180);
+/** A label: the display zoom it shows from, and where (worked out when first needed). */
+export interface LakeLabel { lz: number; lon?: number; lat?: number }
+
+/** Label bookkeeping for one region's named lakes and wetlands; pieces keyed chunk * 2^20 + area index. */
+interface RegionLabels {
+  /** the regions loaded when the labels were worked out: a label can go to a piece in a neighbouring region */
+  loaded: string;
+  /** null: no label (too small, or a bigger piece nearby carries it) */
+  labels: Map<number, LakeLabel | null>;
+  /** water area in m² */
+  areas: Map<number, number>;
+  /** name -> index in the region's name table, when another region asks */
+  nameIndex: Map<string, number> | null;
+}
+const regionLabels = new WeakMap<Region, RegionLabels>();
+
+function labelsOf(world: World, reg: Region): RegionLabels {
+  const loaded = world.regions.map((r) => r.meta.id).join(' ');
+  let st = regionLabels.get(reg);
+  if (!st) regionLabels.set(reg, (st = { loaded, labels: new Map(), areas: new Map(), nameIndex: null }));
+  else if (st.loaded !== loaded) {
+    st.loaded = loaded;
+    st.labels.clear();
+  }
+  return st;
+}
+
+/** Area i's outline in planar coordinates: grid units from its bounding box's corner, east-west shrunk by cos(latitude). */
+function planarRings(reg: Region, A: AreaSet, i: number): { rings: number[][]; x0: number; y0: number; kx: number } {
+  const x0 = A.bbox[4 * i], y0 = A.bbox[4 * i + 1];
+  const kx = Math.cos((((y0 + A.bbox[4 * i + 3]) / 2 / reg.meta.vec.scale) * Math.PI) / 180);
   const rings: number[][] = [];
   for (let rr = A.featRings[i]; rr < A.featRings[i + 1]; rr++) {
     const from = A.ringOffsets[rr], to = A.ringOffsets[rr + 1];
     const ring = new Array<number>((to - from) * 2);
     for (let k = from, o = 0; k < to; k++) {
-      ring[o++] = (A.coords[2 * k] - bx) * kx;
-      ring[o++] = A.coords[2 * k + 1] - by;
+      ring[o++] = (A.coords[2 * k] - x0) * kx;
+      ring[o++] = A.coords[2 * k + 1] - y0;
     }
     rings.push(ring);
   }
-  if (!lab) {
-    const unitM = (EARTH_CIRCUMFERENCE_M / 360) / sc; // metres per grid unit (north-south)
-    let area = 0;
-    rings.forEach((r, k) => { area += (k ? -1 : 1) * Math.abs(ringArea(r)); });
-    const lz = labelMinZoom(area * unitM * unitM, lat0);
-    lab = lz <= LABEL_MAX_Z ? { lz } : null;
-    m.set(key, lab);
-    if (!lab || lab.lz > maxZ) return null;
+  return { rings, x0, y0, kx };
+}
+
+/** Water area of piece i of chunk ci in m² (islands taken off). */
+function pieceArea(st: RegionLabels, reg: Region, ci: number, A: AreaSet, i: number): number {
+  const key = ci * 1048576 + i;
+  let a = st.areas.get(key);
+  if (a === undefined) {
+    const unitM = EARTH_CIRCUMFERENCE_M / 360 / reg.meta.vec.scale; // metres per grid unit (north-south)
+    let sum = 0;
+    planarRings(reg, A, i).rings.forEach((r, k) => { sum += (k ? -1 : 1) * Math.abs(ringArea(r)); });
+    a = Math.max(0, sum) * unitM * unitM;
+    st.areas.set(key, a);
   }
-  const size = Math.max((A.bbox[4 * i + 2] - bx) * kx, A.bbox[4 * i + 3] - by);
-  const [x, y] = labelPoint(rings, Math.max(1, size / 100));
-  lab.lon = (x / kx + bx) / sc;
-  lab.lat = (y + by) / sc;
+  return a;
+}
+
+/**
+ * The label of piece i of chunk ci, a named lake or wetland, if it shows at or below display zoom maxZ.
+ * The pieces of one water body - the same name, within LABEL_GROUP_M of each other, in this region or a
+ * neighbouring one - share one label, on the biggest piece, from the zoom at which they are big enough
+ * together; the other pieces get none.  Worked out once (again if the loaded regions change); also used
+ * by tools/checks.
+ */
+export function lakeLabel(world: World, reg: Region, ci: number, A: AreaSet, i: number, maxZ: number): LakeLabel | null {
+  const st = labelsOf(world, reg);
+  const key = ci * 1048576 + i;
+  let lab = st.labels.get(key);
+  if (lab === undefined) {
+    const sc = reg.meta.vec.scale;
+    const name = reg.nameTable()[A.name[i]];
+    const own = pieceArea(st, reg, ci, A, i);
+    const lat = (A.bbox[4 * i + 1] + A.bbox[4 * i + 3]) / 2 / sc;
+    const dLat = LABEL_GROUP_M / (EARTH_CIRCUMFERENCE_M / 360), dLon = dLat / Math.cos((lat * Math.PI) / 180);
+    const w = A.bbox[4 * i] / sc - dLon, s = A.bbox[4 * i + 1] / sc - dLat, e = A.bbox[4 * i + 2] / sc + dLon, n = A.bbox[4 * i + 3] / sc + dLat;
+    let total = own, biggest = true;
+    for (const r of world.intersecting(w, s, e, n)) {
+      const rst = r === reg ? st : labelsOf(world, r);
+      let nameIdx: number | undefined = A.name[i];
+      if (r !== reg) {
+        if (!rst.nameIndex) rst.nameIndex = new Map(r.nameTable().map((nm, k) => [nm, k]));
+        nameIdx = rst.nameIndex.get(name);
+        if (nameIdx === undefined) continue;
+      }
+      const rsc = r.meta.vec.scale;
+      const bx0 = w * rsc, bx1 = e * rsc, by0 = s * rsc, by1 = n * rsc;
+      for (const cj of r.chunksIn(w, s, e, n)) {
+        const B = r.chunk(cj).areas;
+        for (let k = 0; k < B.n; k++) {
+          if (B.name[k] !== nameIdx || (B.cls[k] !== AC.LAKE && B.cls[k] !== AC.WETLAND) || (r === reg && cj === ci && k === i)) continue;
+          if (B.bbox[4 * k + 2] < bx0 || B.bbox[4 * k] > bx1 || B.bbox[4 * k + 3] < by0 || B.bbox[4 * k + 1] > by1) continue;
+          const a = pieceArea(rst, r, cj, B, k);
+          total += a;
+          // the biggest piece carries the label; equal ones go by region, chunk and index
+          if (a > own || (a === own && (r.meta.id < reg.meta.id || (r === reg && (cj < ci || (cj === ci && k < i)))))) biggest = false;
+        }
+      }
+    }
+    const lz = labelMinZoom(total, lat);
+    lab = biggest && lz <= LABEL_MAX_Z ? { lz } : null;
+    st.labels.set(key, lab);
+  }
+  if (!lab || lab.lz > maxZ) return null;
+  if (lab.lon === undefined) {
+    const { rings, x0, y0, kx } = planarRings(reg, A, i);
+    const sc = reg.meta.vec.scale;
+    const size = Math.max((A.bbox[4 * i + 2] - x0) * kx, A.bbox[4 * i + 3] - y0);
+    const [x, y] = labelPoint(rings, Math.max(1, size / 100));
+    lab.lon = (x / kx + x0) / sc;
+    lab.lat = (y + y0) / sc;
+  }
   return lab;
 }
 
@@ -491,9 +565,9 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         // class 1 is the sea only in files that carry their own coastline; earlier it was a pondage
         const cls = A.cls[i] === AC.SEA && !reg.meta.vec.sea ? AC.LAKE : A.cls[i];
         const isSalt = !!salt?.has(i);
-        // the name of a lake or wetland: once, in the tile that holds its label point
+        // the name of a lake or wetland: once, in the tile that holds its label point (lakeLabel)
         if (A.name[i] >= 0 && (cls === AC.LAKE || cls === AC.WETLAND) && z >= LABEL_MIN_Z) {
-          const lab = lakeLabel(reg, ci, A, i, labelMaxZ);
+          const lab = lakeLabel(world, reg, ci, A, i, labelMaxZ);
           if (lab && lab.lon! >= b.w && lab.lon! < b.e && lab.lat! > b.s && lab.lat! <= b.n) {
             const props: Record<string, string | number | boolean> = { name: names[A.name[i]], lz: lab.lz, cls };
             if (isSalt) props.salt = true;
