@@ -27,6 +27,8 @@ export interface ChunkRef extends SectionRef {
   water: number;
   areas: number;
   pois: number;
+  /** indices, among this chunk's water areas, of salt lakes and salt pans (absent in older files) */
+  salt?: number[];
 }
 
 export interface RegionMeta {

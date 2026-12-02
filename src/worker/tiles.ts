@@ -2,7 +2,7 @@
 import type { Region } from './region';
 import { marchingSquares, simplifyLine, contourIntervals } from '../shared/calc/contours';
 import { encodeTile, clipLine, clipRing, ringArea, EXTENT, type MvtFeature, type MvtLayer } from '../shared/mvt';
-import { RC, WC, PT, AC } from '../shared/vectorcodec';
+import { RC, WC, PT, AC, type AreaSet } from '../shared/vectorcodec';
 
 export const TILE = 256;
 const BUF = 64; // tile buffer in extent units
@@ -266,6 +266,166 @@ function waterMinZ(cls: number, hier: number): number {
   return hier >= 2 ? 9 : hier === 1 ? 10 : 12; // streams
 }
 
+// ---------------------------------------------------------------- lake labels
+/** Lakes and wetlands are named from this display zoom at the earliest... */
+export const LABEL_MIN_Z = 8;
+/** ...and only up to this one: anything smaller is a pond too small to name. */
+export const LABEL_MAX_Z = 18;
+/** A lake is named from the zoom at which it covers this many square pixels (about 55 x 55). */
+export const LABEL_MIN_PX2 = 3000;
+const EARTH_CIRCUMFERENCE_M = 40075016.686;
+
+/** Display zoom (512 px tiles) from which a water body of this area (m²) at this latitude is named. */
+export function labelMinZoom(areaM2: number, lat: number): number {
+  if (!(areaM2 > 0)) return Infinity;
+  const metresPerPxAtZ0 = (EARTH_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / 512;
+  const z = Math.log2(metresPerPxAtZ0 * Math.sqrt(LABEL_MIN_PX2 / areaM2));
+  return Math.max(LABEL_MIN_Z, Math.ceil(z - 1e-9));
+}
+
+/** Signed distance from a point to a polygon's edges: positive inside, negative outside (even-odd rule). */
+function edgeDistance(x: number, y: number, rings: ArrayLike<number>[]): number {
+  let inside = false;
+  let min = Infinity;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const ax = r[i], ay = r[i + 1], bx = r[j], by = r[j + 1];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+      let dx = bx - ax, dy = by - ay, px = ax, py = ay;
+      const len2 = dx * dx + dy * dy;
+      if (len2 > 0) {
+        const t = ((x - ax) * dx + (y - ay) * dy) / len2;
+        if (t >= 1) { px = bx; py = by; } else if (t > 0) { px += dx * t; py += dy * t; }
+      }
+      dx = x - px; dy = y - py;
+      const d = dx * dx + dy * dy;
+      if (d < min) min = d;
+    }
+  }
+  return (inside ? 1 : -1) * Math.sqrt(min);
+}
+
+interface LabelCell { x: number; y: number; h: number; d: number; max: number }
+
+/**
+ * Where to put a water body's name: the point inside it farthest from its shores (the pole of
+ * inaccessibility, found to within `precision` by repeatedly splitting the most promising square),
+ * so a U-shaped or ring-shaped lake is not named over dry land.  Rings are flat x,y arrays in
+ * planar coordinates, the outline first and then its islands.  Returns [x, y, distance to shore].
+ */
+export function labelPoint(rings: ArrayLike<number>[], precision: number): [number, number, number] {
+  const outer = rings[0];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < outer.length; k += 2) {
+    const x = outer[k], y = outer[k + 1];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  const size = Math.min(x1 - x0, y1 - y0);
+  if (!(size > 0)) return [x0, y0, 0];
+  const cell = (x: number, y: number, h: number): LabelCell => {
+    const d = edgeDistance(x, y, rings);
+    return { x, y, h, d, max: d + h * Math.SQRT2 };
+  };
+  // max-heap on the best distance a cell could still hold
+  const heap: LabelCell[] = [];
+  const push = (c: LabelCell) => {
+    let i = heap.push(c) - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p].max >= c.max) break;
+      heap[i] = heap[p];
+      i = p;
+    }
+    heap[i] = c;
+  };
+  const pop = (): LabelCell => {
+    const top = heap[0], last = heap.pop()!;
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        if (l >= heap.length) break;
+        const c = l + 1 < heap.length && heap[l + 1].max > heap[l].max ? l + 1 : l;
+        if (heap[c].max <= last.max) break;
+        heap[i] = heap[c];
+        i = c;
+      }
+      heap[i] = last;
+    }
+    return top;
+  };
+  // first guesses: the outline's centroid and the middle of its bounding box
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0, j = outer.length - 2; i < outer.length; j = i, i += 2) {
+    const f = outer[i] * outer[j + 1] - outer[j] * outer[i + 1];
+    cx += (outer[i] + outer[j]) * f;
+    cy += (outer[i + 1] + outer[j + 1]) * f;
+    a += 3 * f;
+  }
+  let best = a ? cell(cx / a, cy / a, 0) : cell(outer[0], outer[1], 0);
+  const mid = cell((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  if (mid.d > best.d) best = mid;
+  for (let x = x0; x < x1; x += size) for (let y = y0; y < y1; y += size) push(cell(x + size / 2, y + size / 2, size / 2));
+  while (heap.length) {
+    const c = pop();
+    if (c.d > best.d) best = c;
+    if (c.max - best.d <= precision) break; // no cell left can beat the best by more than the precision
+    const h = c.h / 2;
+    push(cell(c.x - h, c.y - h, h));
+    push(cell(c.x + h, c.y - h, h));
+    push(cell(c.x - h, c.y + h, h));
+    push(cell(c.x + h, c.y + h, h));
+  }
+  return [best.x, best.y, best.d];
+}
+
+/** A named water body's label: the display zoom it shows from, and where (found when first needed). */
+interface LakeLabel { lz: number; lon?: number; lat?: number }
+/** per region: key chunk * 2^20 + area index; null = never labelled (too small) */
+const lakeLabels = new WeakMap<Region, Map<number, LakeLabel | null>>();
+
+/** The label of area i of chunk ci, if it may show at or below maxZ (worked out once per region). */
+function lakeLabel(reg: Region, ci: number, A: AreaSet, i: number, maxZ: number): LakeLabel | null {
+  let m = lakeLabels.get(reg);
+  if (!m) lakeLabels.set(reg, (m = new Map()));
+  const key = ci * 1048576 + i;
+  let lab = m.get(key);
+  if (lab === null || (lab && lab.lz > maxZ)) return null;
+  if (lab && lab.lon !== undefined) return lab;
+  // planar coordinates: grid units from the area's corner, east-west shrunk by cos(latitude)
+  const sc = reg.meta.vec.scale;
+  const bx = A.bbox[4 * i], by = A.bbox[4 * i + 1];
+  const lat0 = (by + A.bbox[4 * i + 3]) / 2 / sc;
+  const kx = Math.cos((lat0 * Math.PI) / 180);
+  const rings: number[][] = [];
+  for (let rr = A.featRings[i]; rr < A.featRings[i + 1]; rr++) {
+    const from = A.ringOffsets[rr], to = A.ringOffsets[rr + 1];
+    const ring = new Array<number>((to - from) * 2);
+    for (let k = from, o = 0; k < to; k++) {
+      ring[o++] = (A.coords[2 * k] - bx) * kx;
+      ring[o++] = A.coords[2 * k + 1] - by;
+    }
+    rings.push(ring);
+  }
+  if (!lab) {
+    const unitM = (EARTH_CIRCUMFERENCE_M / 360) / sc; // metres per grid unit (north-south)
+    let area = 0;
+    rings.forEach((r, k) => { area += (k ? -1 : 1) * Math.abs(ringArea(r)); });
+    const lz = labelMinZoom(area * unitM * unitM, lat0);
+    lab = lz <= LABEL_MAX_Z ? { lz } : null;
+    m.set(key, lab);
+    if (!lab || lab.lz > maxZ) return null;
+  }
+  const size = Math.max((A.bbox[4 * i + 2] - bx) * kx, A.bbox[4 * i + 3] - by);
+  const [x, y] = labelPoint(rings, Math.max(1, size / 100));
+  lab.lon = (x / kx + bx) / sc;
+  lab.lat = (y + by) / sc;
+  return lab;
+}
+
 export function vectorTile(world: World, z: number, x: number, y: number): Uint8Array {
   if (z < 6) return new Uint8Array(0);
   const b = tileBounds(z, x, y);
@@ -275,7 +435,10 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
   const ty0 = mercY(b.n), ty1 = mercY(b.s);
   const kx = EXTENT / (b.e - b.w), ky = EXTENT / (ty1 - ty0);
   const tol = z >= 15 ? 1 : z >= 13 ? 3 : 6;
-  const roads: MvtFeature[] = [], water: MvtFeature[] = [], areas: MvtFeature[] = [], pois: MvtFeature[] = [];
+  const roads: MvtFeature[] = [], water: MvtFeature[] = [], areas: MvtFeature[] = [], pois: MvtFeature[] = [], labels: MvtFeature[] = [];
+  // a tile is shown from its own zoom up to the next, except the last (14), enlarged up to the map's
+  // highest zoom; so it carries the names that show from its zoom ("lz"), the last one every name
+  const labelMaxZ = z >= 14 ? LABEL_MAX_Z : z;
   const thinning = new Map<number, PoiThinning>(); // per point type, see PoiThinning
   const minArea = z >= 13 ? 0 : (EXTENT / 256) ** 2 * (z >= 11 ? 4 : 16); // in extent units^2
   for (const reg of regs) {
@@ -320,11 +483,23 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         water.push({ type: 2, geom: parts, props });
       }
       const A = ch.areas;
+      const saltList = reg.meta.vec.chunks[ci].salt; // salt lakes and pans (not listed in older files)
+      const salt = saltList ? new Set(saltList) : null;
       for (let i = 0; i < A.n; i++) {
         const bb = i * 4;
         if (A.bbox[bb + 2] < bx0 || A.bbox[bb] > bx1 || A.bbox[bb + 3] < by0 || A.bbox[bb + 1] > by1) continue;
         // class 1 is the sea only in files that carry their own coastline; earlier it was a pondage
         const cls = A.cls[i] === AC.SEA && !reg.meta.vec.sea ? AC.LAKE : A.cls[i];
+        const isSalt = !!salt?.has(i);
+        // the name of a lake or wetland: once, in the tile that holds its label point
+        if (A.name[i] >= 0 && (cls === AC.LAKE || cls === AC.WETLAND) && z >= LABEL_MIN_Z) {
+          const lab = lakeLabel(reg, ci, A, i, labelMaxZ);
+          if (lab && lab.lon! >= b.w && lab.lon! < b.e && lab.lat! > b.s && lab.lat! <= b.n) {
+            const props: Record<string, string | number | boolean> = { name: names[A.name[i]], lz: lab.lz, cls };
+            if (isSalt) props.salt = true;
+            labels.push({ type: 1, geom: [[(lab.lon! - b.w) * kx, (mercY(lab.lat!) - ty0) * ky]], props });
+          }
+        }
         const rings: number[][] = [];
         for (let rr = A.featRings[i]; rr < A.featRings[i + 1]; rr++) {
           let ring = project(A.coords, A.ringOffsets[rr], A.ringOffsets[rr + 1]);
@@ -345,6 +520,7 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         if (!rings.length) continue;
         const props: Record<string, string | number | boolean> = { cls };
         if (A.name[i] >= 0) props.name = names[A.name[i]];
+        if (isSalt) props.salt = true;
         areas.push({ type: 3, geom: rings, props });
       }
       const P = ch.pois;
@@ -374,6 +550,7 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
     { name: 'water_lines', features: water },
     { name: 'roads', features: roads },
     { name: 'pois', features: pois },
+    { name: 'water_labels', features: labels },
   ];
   void RC;
   return encodeTile(layers);

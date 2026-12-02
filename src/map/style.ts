@@ -55,9 +55,10 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'hillshade-method': 'multidirectional',
       } },
       { id: 'slope', type: 'raster', source: 'slope', minzoom: 10, paint: { 'raster-opacity': z([[10, 0], [11, 0.85]]), 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
+      // lakes blue, wetlands pale blue, salt lakes and salt pans ("salt") pale grey with a grey-blue shore
       { id: 'water-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['!=', ['get', 'cls'], 1], paint: {
-        'fill-color': ['match', ['get', 'cls'], 3, '#b5dbe6', '#89c2ea'],
-        'fill-outline-color': '#2f7fc8',
+        'fill-color': ['case', ['has', 'salt'], '#dfe4e6', ['match', ['get', 'cls'], 3, '#b5dbe6', '#89c2ea']],
+        'fill-outline-color': ['case', ['has', 'salt'], '#7a95a8', '#2f7fc8'],
       } },
       { id: 'water-line', type: 'line', source: 'vec', 'source-layer': 'water_lines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
         'line-color': ['match', ['get', 'cls'], 2, '#4a90d9', '#1f73c8'],
@@ -115,6 +116,13 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': z([[13, 11], [17, 14]]),
         'symbol-spacing': 350, 'text-max-angle': 30,
       }, paint: { 'text-color': '#1d1d1d', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
+      // names of lakes and wetlands, salt ones marked: one per water body, at a point well inside it, from the
+      // zoom at which it is big enough to hold its name ("lz", tiles.ts labelMinZoom); bigger ones placed first
+      { id: 'lake-label', type: 'symbol', source: 'vec', 'source-layer': 'water_labels', filter: ['>=', ['zoom'], ['number', ['get', 'lz'], 99]], layout: {
+        'text-field': ['case', ['has', 'salt'], ['concat', ['get', 'name'], ' (salt)'], ['get', 'name']],
+        'text-font': FONT_ITALIC, 'text-size': z([[8, 11], [12, 12], [16, 14]]), 'text-max-width': 8, 'text-padding': 4,
+        'symbol-sort-key': ['number', ['get', 'lz'], 99],
+      }, paint: { 'text-color': ['case', ['has', 'salt'], '#4f6f80', '#124f99'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
       // drinking fountains (7) are thinned where they crowd like the toilets: each from its zoom "tz"
       { id: 'poi', type: 'symbol', source: 'vec', 'source-layer': 'pois',
         filter: ['all', ['!=', ['get', 't'], 9], ['any', ['!=', ['get', 't'], 7], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]]], layout: {

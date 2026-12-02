@@ -23,7 +23,10 @@ const describe = () => page.evaluate(() => {
   const roads = m.querySourceFeatures('vec', { sourceLayer: 'roads' });
   const water = m.querySourceFeatures('vec', { sourceLayer: 'water_lines' }).map((f) => f.properties.name).filter(Boolean);
   const pois = m.querySourceFeatures('vec', { sourceLayer: 'pois' }).map((f) => f.properties.name + (f.properties.ele ? ` ${f.properties.ele} m` : '')).filter((s) => !s.startsWith('undefined'));
-  return { contours: c.length, roads: roads.length, roadNames: [...new Set(roads.map((f) => f.properties.name).filter(Boolean))].slice(0, 6), water: [...new Set(water)].slice(0, 5), pois: [...new Set(pois)].slice(0, 6), terrain: !!m.getTerrain() };
+  // lake and wetland names placed on screen (after collisions), and the salt lakes and pans drawn
+  const lakes = m.queryRenderedFeatures({ layers: ['lake-label'] }).map((f) => f.properties.name + (f.properties.salt ? ' (salt)' : ''));
+  const salt = m.queryRenderedFeatures({ layers: ['water-area'] }).filter((f) => f.properties.salt).map((f) => f.properties.name || '(no name)');
+  return { contours: c.length, roads: roads.length, roadNames: [...new Set(roads.map((f) => f.properties.name).filter(Boolean))].slice(0, 6), water: [...new Set(water)].slice(0, 5), lakes: [...new Set(lakes)].slice(0, 8), saltAreas: [...new Set(salt)].slice(0, 8), pois: [...new Set(pois)].slice(0, 6), terrain: !!m.getTerrain() };
 });
 
 for (const v of spec.views ?? []) {

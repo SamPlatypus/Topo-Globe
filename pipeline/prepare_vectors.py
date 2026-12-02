@@ -765,6 +765,23 @@ W_RIVER, W_STREAM, W_CHANNEL, W_CONNECTOR = 0, 1, 2, 3
 HIER = {'H': 2, 'M': 1, 'L': 0, None: 0}
 
 
+# Vicmap water-area types -> water-area class (src/shared/vectorcodec.ts AC).  Class 1 is the sea, from
+# the OSM coastline (see sea_areas); pondages are drawn like lakes.  Salt lakes and salt pans are lakes
+# that are also marked salt: the region header lists them per chunk (encode_region.ts, ChunkRef.salt),
+# so the app can draw and label them apart while older app versions still draw them as lakes.
+# 'flat_sti' (flats subject to inundation) is left out.
+AREA_CLS = {'wb_lake': 0, 'wb_lake_salt': 0, 'reservoir': 0, 'pondage': 0, 'pondage_sewerage': 0, 'pondage_saltpan': 0,
+            'watercourse_area_river': 2, 'watercourse_area_channel_drain': 2, 'watercourse_area_drain': 2,
+            'watercourse_area_channel': 2, 'wetland_swamp': 3}
+SALT_AREAS = {'wb_lake_salt', 'pondage_saltpan'}
+
+
+def area_class(feature_type_code):
+    """(water-area class, salt?) for a Vicmap water-area type, or None for a type left off the map."""
+    cls = AREA_CLS.get(feature_type_code)
+    return None if cls is None else (cls, feature_type_code in SALT_AREAS)
+
+
 def load_vicmap(prefix, W, S, E, N, lat0):
     rect = box(W, S, E, N)
     lines_by_key = defaultdict(list)
@@ -803,17 +820,14 @@ def load_vicmap(prefix, W, S, E, N, lat0):
     # water areas
     areas = []
     kx, ky = m_per_deg(lat0)
-    # class 1 is the sea (from the OSM coastline, see sea_areas); pondages are drawn like lakes
-    AREA_CLS = {'wb_lake': 0, 'reservoir': 0, 'pondage': 0, 'pondage_sewerage': 0, 'pondage_saltpan': 0,
-                'watercourse_area_river': 2, 'watercourse_area_channel_drain': 2, 'watercourse_area_drain': 2,
-                'watercourse_area_channel': 2, 'wetland_swamp': 3}
     with open(prefix + 'hy_water_area_polygon.geojson') as fh:
         wa = json.load(fh)['features']
     for f in wa:
         p = f['properties']
-        cls = AREA_CLS.get(p.get('feature_type_code'))
-        if cls is None:
+        ac = area_class(p.get('feature_type_code'))
+        if ac is None:
             continue
+        cls, salt = ac
         g = shape(f['geometry'])
         if not g.is_valid:
             g = g.buffer(0)
@@ -832,7 +846,10 @@ def load_vicmap(prefix, W, S, E, N, lat0):
             rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
             if not rings or len(rings[0]) < 3:
                 continue
-            areas.append({'c': cls, 'n': title_case(p.get('name') or ''), 'r': rings})
+            area = {'c': cls, 'n': title_case(p.get('name') or ''), 'r': rings}
+            if salt:
+                area['s'] = 1
+            areas.append(area)
     pois = []
     with open(prefix + 'hy_water_point.geojson') as fh:
         wp = json.load(fh)['features']

@@ -200,7 +200,7 @@ function applyLayerSettings(): void {
   vis(['road-casing', 'road-fill', 'track', 'path'], s.roads);
   vis(['road-label'], s.roads && (lvl?.labels ?? true));
   vis(['water-area', 'water-line'], s.water);
-  vis(['water-label'], s.water && (lvl?.labels ?? true));
+  vis(['water-label', 'lake-label'], s.water && (lvl?.labels ?? true));
 }
 
 function setData(src: string, fc: GeoJSON.FeatureCollection): void {

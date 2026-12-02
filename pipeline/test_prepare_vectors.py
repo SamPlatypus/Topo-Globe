@@ -278,3 +278,22 @@ class SeaTest(unittest.TestCase):
         ya = sorted({y for r in a for ring in r['r'] for x, y in ring if x == edge})
         yb = sorted({y for r in b for ring in r['r'] for x, y in ring if x == edge})
         self.assertTrue(ya and ya == yb, (ya, yb))
+
+
+from prepare_vectors import area_class  # noqa: E402
+
+
+class WaterAreaClassTest(unittest.TestCase):
+    def test_salt_lakes_are_kept_and_marked(self):
+        self.assertEqual(area_class('wb_lake_salt'), (0, True))
+        self.assertEqual(area_class('pondage_saltpan'), (0, True))
+
+    def test_fresh_water_is_not_salt(self):
+        self.assertEqual(area_class('wb_lake'), (0, False))
+        self.assertEqual(area_class('reservoir'), (0, False))
+        self.assertEqual(area_class('wetland_swamp'), (3, False))
+        self.assertEqual(area_class('watercourse_area_river'), (2, False))
+
+    def test_other_areas_are_left_out(self):
+        self.assertIsNone(area_class('flat_sti'))
+        self.assertIsNone(area_class(None))
