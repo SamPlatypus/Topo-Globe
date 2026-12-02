@@ -50,7 +50,7 @@ KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
                 'Port Phillip north': (144.9000, -37.9000, 'sea'), 'Williamstown': (144.8980, -37.8610, 'land'),
                 'Werribee South': (144.6900, -37.9500, 'land'), 'Port Phillip west': (144.7500, -37.9800, 'sea'),
                 'Macedon': (144.5600, -37.4200, 'land')},
-    'S38E145': {'Mentone': (145.0700, -37.9800, 'land'), 'bay off Mentone': (145.0400, -37.9900, 'sea'),
+    'S38E145': {'Mentone': (145.0700, -37.9800, 'land'), 'bay off Beaumaris': (145.0100, -37.9900, 'sea'), 'bay off Sandringham': (145.0050, -37.9600, 'sea'),
                 'Dandenongs': (145.3500, -37.8600, 'land')},
 }
 
