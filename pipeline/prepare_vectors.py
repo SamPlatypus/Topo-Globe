@@ -269,16 +269,26 @@ def is_osm_salt(t):
     return t.get('salt') == 'yes' and (t.get('natural') in ('water', 'wetland') or 'water' in t)
 
 
-def load_osm_salt(path, W, S, E, N):
-    """OSM salt water areas reaching into the cell, as shapely geometries in degrees.  Multipolygons
-    (Lake Tyrrell, Lake Corangamite) are assembled from their member ways; one whose members are not all
-    in the extract is skipped."""
+RIVER_WATER = {'river', 'canal', 'stream', 'ditch', 'drain', 'rapids'}  # OSM water=* kinds Vicmap draws as lines
+
+
+def load_osm_water(path, W, S, E, N):
+    """OSM water areas reaching into the cell, in one pass: (salt, lakes).  salt: salt water (is_osm_salt) as
+    shapely geometries in degrees, for marking salt lakes.  lakes: lakes, lagoons and ponds (natural=water that
+    is not a river or canal), as {'g': geometry, 'n': name, 's': salt?}, for the water bodies Vicmap does not
+    map (osm_only_lakes).  Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose
+    members are not all in the extract is skipped."""
     fab = osmium.geom.WKBFactory()
     rect = box(W, S, E, N)
-    out = []
-    flt = osmium.filter.TagFilter(('salt', 'yes'), ('landuse', 'salt_pond'))
+    salt, lakes = [], []
+    flt = osmium.filter.TagFilter(('salt', 'yes'), ('landuse', 'salt_pond'), ('natural', 'water'))
     for o in osmium.FileProcessor(path).with_areas(flt).with_filter(flt):
-        if not o.is_area() or not is_osm_salt(o.tags):
+        if not o.is_area():
+            continue
+        t = o.tags
+        is_salt = is_osm_salt(t)
+        is_lake = t.get('natural') == 'water' and t.get('water') not in RIVER_WATER
+        if not (is_salt or is_lake):
             continue
         try:
             g = shapely_wkb.loads(fab.create_multipolygon(o), hex=True)
@@ -286,9 +296,13 @@ def load_osm_salt(path, W, S, E, N):
             continue
         if not g.is_valid:
             g = make_valid(g)
-        if not g.is_empty and g.intersects(rect):
-            out.append(g)
-    return out
+        if g.is_empty or not g.intersects(rect):
+            continue
+        if is_salt:
+            salt.append(g)
+        if is_lake:
+            lakes.append({'g': g, 'n': t.get('name') or '', 's': is_salt})
+    return salt, lakes
 
 
 def cut_runs(nodes, W, S, E, N):
@@ -840,16 +854,48 @@ def split_at_lakes(line, lakes):
     return out
 
 
-def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=()):
+OSM_LAKE_MIN_M2 = 10000.0     # OSM lakes from 1 ha up can fill a gap in Vicmap
+OSM_LAKE_VICMAP_SHARE = 0.2   # ... when Vicmap water covers less than this share of one
+
+
+def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area):
+    """The OSM lakes Vicmap leaves out, such as coastal lagoons (Mallacoota Inlet, Sydenham Inlet): [(polygon,
+    name, salt?), ...].  Within the cell, an OSM lake is left out when Vicmap water covers less than
+    OSM_LAKE_VICMAP_SHARE of it; what the coastline already makes sea is cut off.  Bigger lakes go first and
+    count as covered for the rest, so a lagoon mapped both whole and in parts is not drawn twice.  min_area
+    is in the units of the geometries (square degrees)."""
+    cover = list(vic_polys)
+    tree = STRtree(cover) if cover else None
+    added = []
+    for lk in sorted(osm_lakes, key=lambda lk: -lk['g'].area):
+        g = lk['g'].intersection(rect)
+        if g.is_empty or g.area < min_area:
+            continue
+        near = [cover[i] for i in tree.query(g, predicate='intersects')] if tree is not None else []
+        near += [a for a, _, _ in added if a.intersects(g)]
+        if near and unary_union(near).intersection(g).area >= OSM_LAKE_VICMAP_SHARE * g.area:
+            continue
+        if sea is not None and not sea.is_empty:
+            g = g.difference(sea)
+        for pg in (getattr(g, 'geoms', None) or [g]):
+            if pg.geom_type == 'Polygon' and pg.area >= min_area:
+                added.append((pg, lk['n'], lk['s']))
+    return added
+
+
+def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None):
     """Vicmap watercourses, water areas and points in the cell.  A lake is salt where Vicmap types it so
-    (SALT_AREAS) or where OSM salt water (load_osm_salt) covers at least OSM_SALT_SHARE of it: Vicmap types
-    Lake Tyrrell and Lake Corangamite as plain lakes.  The app draws lakes over the watercourses, which
-    hides a river's course across a lake; its name is also left off there, so no label floats on a lake."""
+    (SALT_AREAS) or where OSM salt water (load_osm_water) covers at least OSM_SALT_SHARE of it: Vicmap types
+    Lake Tyrrell and Lake Corangamite as plain lakes.  Lakes Vicmap does not map at all, such as the coastal
+    lagoons it leaves to the sea, come from OSM (osm_only_lakes; sea: the cell's sea from sea_polygon).  The
+    app draws lakes over the watercourses, which hides a river's course across a lake; its name is also left
+    off there, so no label floats on a lake."""
     rect = box(W, S, E, N)
     kx, ky = m_per_deg(lat0)
     # water areas
     areas = []
     lakes = []  # class-0 pieces as drawn (shapely, degrees): watercourses lose their names inside them
+    vic_polys = []  # every Vicmap piece drawn, whatever its class
     salt_tree = STRtree(osm_salt) if osm_salt else None
     from_osm = 0
     with open(prefix + 'hy_water_area_polygon.geojson') as fh:
@@ -888,8 +934,28 @@ def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=()):
             if piece_salt:
                 area['s'] = 1
             areas.append(area)
+            vic_polys.append(pg)
             if cls == 0:
                 lakes.append(pg)
+    # lakes Vicmap leaves out, from OSM
+    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky))
+    for pg, name, salt_osm in from_osm_lakes:
+        pg2 = pg.simplify(AREA_TOL_M / ky, preserve_topology=True)
+        if pg2.is_empty or pg2.geom_type != 'Polygon':
+            continue
+        rings = [list(pg2.exterior.coords)] + [list(r.coords) for r in pg2.interiors]
+        rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
+        if not rings or len(rings[0]) < 3:
+            continue
+        area = {'c': 0, 'n': name, 'r': rings}
+        if salt_osm:
+            area['s'] = 1
+        areas.append(area)
+        lakes.append(pg)
+    if from_osm_lakes:
+        named = sorted({n for _, n, _ in from_osm_lakes if n})
+        print(f'OSM lakes: {len(from_osm_lakes)} pieces ({sum(pg.area for pg, _, _ in from_osm_lakes) * kx * ky / 1e6:.1f} km2) '
+              f'that Vicmap does not map, added{": " + ", ".join(named[:12]) if named else ""}', file=sys.stderr)
     # watercourses
     lake_tree = STRtree(lakes) if lakes else None
     insets = {}
@@ -979,8 +1045,9 @@ def main():
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
           f'{sum(len(e["p"]) for e in chains)} points, {len(osm_pois)} POIs', file=sys.stderr)
-    osm_salt = load_osm_salt(a.osm, W, S, E, N)
-    lines, areas, vic_pois = load_vicmap(a.vicmap_prefix, W, S, E, N, lat0, osm_salt)
+    osm_salt, osm_lakes = load_osm_water(a.osm, W, S, E, N)
+    lines, areas, vic_pois = load_vicmap(a.vicmap_prefix, W, S, E, N, lat0, osm_salt, osm_lakes,
+                                         sea_polygon(coast, W, S, E, N, lat0))
     sea = sea_areas(coast, W, S, E, N, lat0)
     print(f'Sea: {len(coast)} coastline ways -> {len(sea)} sea pieces '
           f'({sum(len(r) for s_ in sea for r in s_["r"])} pts)', file=sys.stderr)

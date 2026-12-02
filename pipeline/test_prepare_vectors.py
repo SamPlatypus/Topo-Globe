@@ -335,3 +335,39 @@ class LakeCrossingTest(unittest.TestCase):
         self.assertEqual(round(sum(p.length for p, inside in cut if inside), 6), 3.0)
         self.assertEqual(round(sum(p.length for p, inside in cut if not inside), 6), 7.0)
         self.assertEqual(sum(1 for _, inside in cut if not inside), 3)
+
+
+from prepare_vectors import osm_only_lakes  # noqa: E402
+
+
+class OsmOnlyLakeTest(unittest.TestCase):
+    rect = sbox(0, 0, 100, 100)
+
+    def lake(self, g, n='', s=False):
+        return {'g': g, 'n': n, 's': s}
+
+    def test_a_lagoon_vicmap_leaves_out_is_added(self):
+        added = osm_only_lakes([self.lake(sbox(10, 10, 30, 20), 'Bottom Lake')], [], None, self.rect, 1.0)
+        self.assertEqual([(round(pg.area), n) for pg, n, _ in added], [(200, 'Bottom Lake')])
+
+    def test_a_lake_vicmap_maps_is_not_added_again(self):
+        vic = [sbox(10, 10, 20, 20)]  # covers half of it
+        self.assertEqual(osm_only_lakes([self.lake(sbox(10, 10, 30, 20))], vic, None, self.rect, 1.0), [])
+        # a small Vicmap swamp in a big lagoon does not stop the lagoon
+        self.assertEqual(len(osm_only_lakes([self.lake(sbox(10, 10, 30, 20))], [sbox(10, 10, 12, 12)], None, self.rect, 1.0)), 1)
+
+    def test_what_the_coastline_makes_sea_is_cut_off(self):
+        sea = sbox(0, 0, 100, 12)  # the lagoon's mouth is sea
+        added = osm_only_lakes([self.lake(sbox(10, 10, 30, 20), 'Sydenham Inlet', True)], [], sea, self.rect, 1.0)
+        self.assertEqual([(round(pg.area), n, s) for pg, n, s in added], [(160, 'Sydenham Inlet', True)])
+
+    def test_a_lagoon_mapped_whole_and_in_parts_is_added_once(self):
+        whole, part = self.lake(sbox(10, 10, 50, 30), 'Mallacoota Inlet'), self.lake(sbox(10, 10, 20, 20), 'Bottom Lake')
+        added = osm_only_lakes([part, whole], [], None, self.rect, 1.0)
+        self.assertEqual([n for _, n, _ in added], ['Mallacoota Inlet'])
+
+    def test_small_ponds_and_lakes_outside_the_cell_are_left(self):
+        self.assertEqual(osm_only_lakes([self.lake(sbox(10, 10, 10.5, 10.5))], [], None, self.rect, 1.0), [])
+        self.assertEqual(osm_only_lakes([self.lake(sbox(200, 200, 230, 220))], [], None, self.rect, 1.0), [])
+        clipped = osm_only_lakes([self.lake(sbox(90, 10, 130, 20))], [], None, self.rect, 1.0)
+        self.assertEqual([round(pg.area) for pg, _, _ in clipped], [100])
