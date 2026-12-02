@@ -60,14 +60,26 @@ jobs:
           echo "ids=$IDS" >> "$GITHUB_OUTPUT"
           echo "Building: $IDS"
       - name: Download OpenStreetMap (Australia)
+        # A slow or stalled mirror must not hold the build up: an attempt gives up when the transfer
+        # stays under 256 kB/s for 3 minutes (a stall) or runs past 40 minutes in all, and the other
+        # mirror is tried next. A normal download (about 1.1 GB) takes 1 to 30 minutes.
+        timeout-minutes: 130
         run: |
           mkdir -p work
-          for i in 1 2 3 4; do
-            curl -fsSL --retry 3 -o work/australia-latest.osm.pbf https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf && break
-            echo "Geofabrik attempt $i failed; trying the OpenStreetMap France mirror"
-            curl -fsSL --retry 3 -o work/australia-latest.osm.pbf https://download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf && break
+          get() {
+            curl -fsSL --connect-timeout 30 --retry 2 --retry-max-time 60 \
+              --speed-limit 262144 --speed-time 180 --max-time 2400 \
+              -o work/australia-latest.osm.pbf "$1"
+          }
+          ok=0
+          for i in 1 2 3; do
+            get https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf && { ok=1; break; }
+            echo "Geofabrik attempt $i failed, stalled or ran too long; trying the OpenStreetMap France mirror"
+            get https://download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf && { ok=1; break; }
+            echo "OpenStreetMap France attempt $i failed, stalled or ran too long"
             sleep $((i * 30))
           done
+          if [ "$ok" != 1 ]; then echo "::error::Could not download the OpenStreetMap extract from either mirror"; exit 1; fi
           ls -la work/australia-latest.osm.pbf
           osmium fileinfo -e work/australia-latest.osm.pbf | grep -E "Timestamp|Number of" | head -8 || true
           echo "OSM_DATE=$(osmium fileinfo -g header.option.osmosis_replication_timestamp work/australia-latest.osm.pbf 2>/dev/null || date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
