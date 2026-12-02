@@ -864,16 +864,21 @@ def split_at_lakes(line, lakes):
 
 OSM_LAKE_MIN_M2 = 10000.0     # OSM lakes from 1 ha up can fill a gap in Vicmap
 OSM_LAKE_VICMAP_SHARE = 0.2   # ... when Vicmap water covers less than this share of one
+OSM_LAKE_FLAT_SHARE = 0.3     # ... and Vicmap flood flats (flat_sti) no more than this share
 
 
-def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area):
+def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area, flats=()):
     """The OSM lakes Vicmap leaves out, such as coastal lagoons (Mallacoota Inlet, Sydenham Inlet): [(polygon,
     name, salt?), ...].  Within the cell, an OSM lake is left out when Vicmap water covers less than
-    OSM_LAKE_VICMAP_SHARE of it; what the coastline already makes sea is cut off.  Bigger lakes go first and
-    count as covered for the rest, so a lagoon mapped both whole and in parts is not drawn twice.  min_area
-    is in the units of the geometries (square degrees)."""
+    OSM_LAKE_VICMAP_SHARE of it; what the coastline already makes sea is cut off.  One that Vicmap's flood
+    flats (flats: flat_sti polygons, not drawn) cover more than OSM_LAKE_FLAT_SHARE of is not added: Vicmap
+    calls it a flat that is only sometimes under water (Lake Buloke).  Bigger lakes go first and count as
+    covered for the rest, so a lagoon mapped both whole and in parts is not drawn twice.  min_area is in
+    the units of the geometries (square degrees)."""
     cover = list(vic_polys)
     tree = STRtree(cover) if cover else None
+    flats = list(flats)
+    flat_tree = STRtree(flats) if flats else None
     added = []
     for lk in sorted(osm_lakes, key=lambda lk: -lk['g'].area):
         g = lk['g'].intersection(rect)
@@ -882,6 +887,9 @@ def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area):
         near = [cover[i] for i in tree.query(g, predicate='intersects')] if tree is not None else []
         near += [a for a, _, _ in added if a.intersects(g)]
         if near and unary_union(near).intersection(g).area >= OSM_LAKE_VICMAP_SHARE * g.area:
+            continue
+        near_flats = [flats[i] for i in flat_tree.query(g, predicate='intersects')] if flat_tree is not None else []
+        if near_flats and unary_union(near_flats).intersection(g).area > OSM_LAKE_FLAT_SHARE * g.area:
             continue
         if sea is not None and not sea.is_empty:
             g = g.difference(sea)
@@ -904,12 +912,19 @@ def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None):
     areas = []
     lakes = []  # class-0 pieces as drawn (shapely, degrees): watercourses lose their names inside them
     vic_polys = []  # every Vicmap piece drawn, whatever its class
+    flats = []  # Vicmap flood flats (not drawn): OSM water on them is not added (osm_only_lakes)
     salt_tree = STRtree(osm_salt) if osm_salt else None
     from_osm = 0
     with open(prefix + 'hy_water_area_polygon.geojson') as fh:
         wa = json.load(fh)['features']
     for f in wa:
         p = f['properties']
+        if p.get('feature_type_code') == 'flat_sti':
+            g = shape(f['geometry'])
+            g = (g if g.is_valid else g.buffer(0)).intersection(rect)
+            if not g.is_empty:
+                flats.append(g)
+            continue
         ac = area_class(p.get('feature_type_code'))
         if ac is None:
             continue
@@ -946,7 +961,7 @@ def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None):
             if cls == 0:
                 lakes.append(pg)
     # lakes Vicmap leaves out, from OSM
-    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky))
+    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky), flats)
     for pg, name, salt_osm in from_osm_lakes:
         pg2 = pg.simplify(AREA_TOL_M / ky, preserve_topology=True)
         if pg2.is_empty or pg2.geom_type != 'Polygon':

@@ -388,3 +388,14 @@ class OsmLakeTagTest(unittest.TestCase):
         self.assertFalse(is_osm_lake({'natural': 'water', 'water': 'lake', 'seasonal': 'yes'}))
         self.assertFalse(is_osm_lake({'natural': 'water', 'seasonal': 'wet_season'}))
         self.assertFalse(is_osm_lake({'natural': 'wetland'}))
+
+
+class OsmLakeOnFloodFlatTest(unittest.TestCase):
+    rect = sbox(0, 0, 100, 100)
+
+    def test_a_lake_on_vicmap_flood_flats_is_not_added(self):
+        lake = {'g': sbox(10, 10, 30, 20), 'n': '', 's': False}  # 200
+        self.assertEqual(osm_only_lakes([lake], [], None, self.rect, 1.0, [sbox(10, 10, 17, 20)]), [])  # 35% flats
+        kept = osm_only_lakes([lake], [], None, self.rect, 1.0, [sbox(10, 10, 15, 20)])  # 25% flats
+        self.assertEqual([round(pg.area) for pg, _, _ in kept], [200])
+        self.assertEqual(len(osm_only_lakes([lake], [], None, self.rect, 1.0, [sbox(10, 10, 16, 20)])), 1)  # exactly 30%: kept
