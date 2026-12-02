@@ -3,6 +3,9 @@
 Builds each cell's sea the way the pipeline does (prepare_vectors.sea_polygon / sea_areas) and reports its
 area, how many pieces and points it is stored as, and whether each known place lands on the right side.
 A cell with no known places still gets its area and pieces reported. Add places to KNOWN as regions are built.
+Use an extract whose coastline runs on past the cell, as the build's Australia extract does: a state extract cuts
+the coastline at the border, and in a cell where the border meets the coast (S38E149, at Cape Howe) the coastline
+then ends inside the cell and the whole cell comes out as sea. sea-points.mts checks a built file instead.
 
 usage: python3 tools/checks/osm_sea.py <extract.osm.pbf> [CELL ...]   (default: every cell in KNOWN)
 """
@@ -31,6 +34,13 @@ KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
                 'Bemm River': (148.96827, -37.76008, 'land'), 'Lake Tyers Beach': (148.08312, -37.858, 'land'),
                 'off Marlo': (148.53, -37.87, 'sea'), 'off Cape Conran': (148.73, -37.86, 'sea'),
                 'off Bemm River': (148.97, -37.84, 'sea'), 'open ocean': (148.5, -37.98, 'sea')},
+    'S38E149': {'Mallacoota': (149.75692, -37.56034, 'land'), 'Cann River': (149.14995, -37.56568, 'land'),
+                'Genoa': (149.59177, -37.47392, 'land'), 'Gipsy Point': (149.68161, -37.47807, 'land'),
+                'Thurra River Campground': (149.30826, -37.78085, 'land'), 'Wingan Inlet Campground': (149.49757, -37.74171, 'land'),
+                'Shipwreck Creek Campground': (149.69887, -37.64468, 'land'), 'Mallacoota Lookout': (149.82705, -37.43459, 'land'),
+                'off Point Hicks': (149.27, -37.86, 'sea'), 'off Mallacoota': (149.80, -37.65, 'sea'),
+                'off Cape Howe': (149.95, -37.60, 'sea'), 'south of Gabo Island': (149.92, -37.62, 'sea'),
+                'open ocean': (149.5, -37.95, 'sea')},
     'S39E142': {'Deen Maar (east of 142E)': (142.00169, -38.41874, 'land'),'Warrnambool Liebig St': (142.4817, -38.3818, 'land'), 'Flagstaff Hill': (142.4870, -38.3860, 'land'),
                 'Lady Bay': (142.4900, -38.4000, 'sea'), 'Port Campbell town': (142.9946, -38.6197, 'land'),
                 'off London Bridge': (142.9300, -38.6300, 'sea'), 'Griffiths Is lighthouse': (142.25388, -38.39090, 'land'),
