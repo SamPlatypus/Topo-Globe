@@ -272,11 +272,19 @@ def is_osm_salt(t):
 RIVER_WATER = {'river', 'canal', 'stream', 'ditch', 'drain', 'rapids'}  # OSM water=* kinds Vicmap draws as lines
 
 
+def is_osm_lake(t):
+    """Can this OSM area fill a gap in Vicmap: standing water (natural=water, not a river or canal) that is
+    there all year?  Water tagged intermittent or seasonal is left out, like the flood flats Vicmap leaves to
+    flat_sti: in the Mallee and the Wimmera it is mostly lake beds that are dry in most years."""
+    return (t.get('natural') == 'water' and t.get('water') not in RIVER_WATER
+            and t.get('intermittent') != 'yes' and t.get('seasonal', 'no') == 'no')
+
+
 def load_osm_water(path, W, S, E, N):
     """OSM water areas reaching into the cell, in one pass: (salt, lakes).  salt: salt water (is_osm_salt) as
-    shapely geometries in degrees, for marking salt lakes.  lakes: lakes, lagoons and ponds (natural=water that
-    is not a river or canal), as {'g': geometry, 'n': name, 's': salt?}, for the water bodies Vicmap does not
-    map (osm_only_lakes).  Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose
+    shapely geometries in degrees, for marking salt lakes (intermittent ones too).  lakes: lakes, lagoons and
+    ponds that hold water all year (is_osm_lake), as {'g': geometry, 'n': name, 's': salt?}, for the water
+    bodies Vicmap does not map (osm_only_lakes).  Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose
     members are not all in the extract is skipped."""
     fab = osmium.geom.WKBFactory()
     rect = box(W, S, E, N)
@@ -287,7 +295,7 @@ def load_osm_water(path, W, S, E, N):
             continue
         t = o.tags
         is_salt = is_osm_salt(t)
-        is_lake = t.get('natural') == 'water' and t.get('water') not in RIVER_WATER
+        is_lake = is_osm_lake(t)
         if not (is_salt or is_lake):
             continue
         try:

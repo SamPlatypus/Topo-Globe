@@ -371,3 +371,20 @@ class OsmOnlyLakeTest(unittest.TestCase):
         self.assertEqual(osm_only_lakes([self.lake(sbox(200, 200, 230, 220))], [], None, self.rect, 1.0), [])
         clipped = osm_only_lakes([self.lake(sbox(90, 10, 130, 20))], [], None, self.rect, 1.0)
         self.assertEqual([round(pg.area) for pg, _, _ in clipped], [100])
+
+
+from prepare_vectors import is_osm_lake  # noqa: E402
+
+
+class OsmLakeTagTest(unittest.TestCase):
+    def test_standing_water_all_year(self):
+        self.assertTrue(is_osm_lake({'natural': 'water'}))  # Bottom Lake, Mallacoota
+        self.assertTrue(is_osm_lake({'natural': 'water', 'water': 'lagoon', 'intermittent': 'no'}))
+        self.assertTrue(is_osm_lake({'natural': 'water', 'water': 'lake', 'seasonal': 'no'}))
+
+    def test_rivers_and_ephemeral_water_are_left_out(self):
+        self.assertFalse(is_osm_lake({'natural': 'water', 'water': 'river'}))
+        self.assertFalse(is_osm_lake({'natural': 'water', 'intermittent': 'yes'}))  # a Mallee lake bed
+        self.assertFalse(is_osm_lake({'natural': 'water', 'water': 'lake', 'seasonal': 'yes'}))
+        self.assertFalse(is_osm_lake({'natural': 'water', 'seasonal': 'wet_season'}))
+        self.assertFalse(is_osm_lake({'natural': 'wetland'}))
