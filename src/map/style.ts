@@ -119,7 +119,9 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       // names of lakes and wetlands, salt ones marked: one per water body, at a point well inside it, from the
       // zoom at which it is big enough to hold its name ("lz", tiles.ts labelMinZoom); bigger ones placed first
       { id: 'lake-label', type: 'symbol', source: 'vec', 'source-layer': 'water_labels', filter: ['>=', ['zoom'], ['number', ['get', 'lz'], 99]], layout: {
-        'text-field': ['case', ['has', 'salt'], ['concat', ['get', 'name'], ' (salt)'], ['get', 'name']],
+        // "(salt)" unless the name says so already ("Salt Lake", "Bailey Plain Salt Pan")
+        'text-field': ['case', ['all', ['has', 'salt'], ['!', ['in', 'salt', ['downcase', ['to-string', ['get', 'name']]]]]],
+          ['concat', ['get', 'name'], ' (salt)'], ['get', 'name']],
         'text-font': FONT_ITALIC, 'text-size': z([[8, 11], [12, 12], [16, 14]]), 'text-max-width': 8, 'text-padding': 4,
         'symbol-sort-key': ['number', ['get', 'lz'], 99],
       }, paint: { 'text-color': ['case', ['has', 'salt'], '#4f6f80', '#124f99'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
