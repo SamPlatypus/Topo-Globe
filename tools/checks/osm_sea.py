@@ -20,6 +20,10 @@ from shapely.geometry import Point  # noqa: E402
 from prepare_vectors import sea_areas, sea_polygon  # noqa: E402
 
 KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
+    'S39E140': {'Port MacDonnell': (140.70041, -38.05189, 'land'), 'Allendale East': (140.70975, -38.00444, 'land'),
+                'Donovans': (140.96034, -38.01179, 'land'), 'Mount Ruskin (Vic)': (140.9706, -38.04903, 'land'),
+                'off Port MacDonnell': (140.70, -38.12, 'sea'), 'off Cape Douglas': (140.59, -38.08, 'sea'),
+                'Discovery Bay': (140.96, -38.15, 'sea'), 'open ocean': (140.5, -38.6, 'sea')},
     'S39E141': {'Portland, Percy Street': (141.6010, -38.3390, 'land'), 'Portland Bay': (141.7000, -38.3500, 'sea'),
                 'Cape Bridgewater headland': (141.3900, -38.3700, 'land'), 'Bridgewater Bay': (141.4700, -38.3800, 'sea'),
                 'Discovery Bay offshore': (141.1500, -38.3000, 'sea'), 'Nelson': (141.0094, -38.0469, 'land'),
