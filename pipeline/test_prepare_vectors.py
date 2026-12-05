@@ -97,7 +97,7 @@ if __name__ == '__main__':
 
 
 # ---------------------------------------------------------------- link ways that join networks
-from prepare_vectors import bridge_links, classify_way, classify_link, link_kind, shortcut_links, F_NOFOOT  # noqa: E402
+from prepare_vectors import bridge_links, classify_way, classify_link, edge_links, link_kind, shortcut_links, F_NOFOOT  # noqa: E402
 
 ROAD = (5, 0, 'Road', 0)
 TRAIL = (8, 0, 'Trail', 0)
@@ -208,6 +208,64 @@ class LinkShortcutTest(unittest.TestCase):
         bridges = bridge_links([self.road, trail], [aisle], LAT)
         self.assertEqual(ids(bridges), [[3, 10]])
         self.assertEqual(shortcut_links([self.road, trail] + bridges, [aisle], LAT), [])
+
+
+def region_file(ways_nodes, bbox, links_nodes=()):
+    """One region's file in miniature: the ways cut to the region, plus the link pieces edge_links keeps.
+    Returns the file's vertices and the ends of its chains that lie outside the region."""
+    ways = [(ATTR, run) for nodes in ways_nodes for run in cut_runs(nodes, *bbox)]
+    links = [(WALK, run, kind) for nodes, kind in links_nodes for run in cut_runs(nodes, *bbox)]
+    _, chains = build_graph(ways + edge_links(links, *bbox)[0], LAT, bbox)
+    W, S, E, N = (round(v * 50000) for v in bbox)
+    verts = {p for ch in chains for p in ch['p']}
+    out = [p for ch in chains for p in (ch['p'][0], ch['p'][-1]) if not (W <= p[0] <= E and S <= p[1] <= N)]
+    return verts, out
+
+
+class EdgeLinkTest(unittest.TestCase):
+    """A sidewalk that leaves a cycleway a little inside the east region and crosses into the west one (as
+    at Bundoora, on 145 E).  Each region used to decide such a link from its own networks: where the west
+    one kept it and the east one did not, the west file's sidewalk ran to a cycleway node that the east
+    file had simplified away, a stub that joins nothing."""
+    CYCLE = [(1, 142.990, LAT), (2, 142.998, LAT), (3, 143.002, LAT), (4, 143.006, LAT), (5, 143.010, LAT)]
+    SIDEWALK = [(4, 143.006, LAT), (50, 142.999, LAT + 0.001), (51, 142.990, LAT + 0.001)]
+
+    def test_a_sidewalk_across_the_edge_is_kept_on_both_sides(self):
+        for box in (A_BOX, B_BOX):
+            links = [(WALK, run, 'sidewalk') for run in cut_runs(self.SIDEWALK, *box)]
+            kept, inside, dropped = edge_links(links, *box)
+            self.assertEqual((len(kept), inside, dropped), (1, [], 0), box)
+
+    def test_the_two_files_join_where_it_crosses(self):
+        va, outa = region_file([self.CYCLE], A_BOX, [(self.SIDEWALK, 'sidewalk')])
+        vb, outb = region_file([self.CYCLE], B_BOX, [(self.SIDEWALK, 'sidewalk')])
+        self.assertEqual(len(outa), 2)  # the cycleway and the sidewalk both run out of the west file
+        for p in outa:
+            self.assertIn(p, vb)
+        for p in outb:
+            self.assertIn(p, va)
+
+    def test_old_behaviour_left_a_stub(self):
+        va, outa = region_file([self.CYCLE, self.SIDEWALK], A_BOX)  # kept in the west: it joined networks there
+        vb, _ = region_file([self.CYCLE], B_BOX)                     # left out in the east
+        self.assertEqual([p for p in outa if p not in vb], [(round(143.006 * 50000), round(LAT * 50000))])
+
+    def test_a_driveway_across_the_edge_is_left_out_on_both_sides(self):
+        for box in (A_BOX, B_BOX):
+            links = [(AISLE, run, 'driveway') for run in cut_runs(self.SIDEWALK, *box)]
+            self.assertEqual(edge_links(links, *box), ([], [], 1), box)
+
+    def test_links_inside_the_region_are_left_to_bridges_and_short_cuts(self):
+        aisle = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'parking_aisle')
+        drive = (AISLE, [nd(3, 0.01, 0), nd(101, 0.01, 0.001)], 'driveway')
+        self.assertEqual(edge_links([aisle, drive], *A_BOX), ([], [aisle, drive], 0))
+
+    def test_a_link_that_ends_on_the_edge_line(self):
+        # a node exactly on 143 E is inside both regions: the link reaches the edge on both sides all the same
+        way = [(60, 142.998, LAT), (61, 143.0, LAT)]
+        for box in (A_BOX, B_BOX):
+            links = [(WALK, run, 'crossing') for run in cut_runs(way, *box)]
+            self.assertEqual(len(edge_links(links, *box)[0]), 1, box)
 
 
 # ---------------------------------------------------------------- sea from the OSM coastline

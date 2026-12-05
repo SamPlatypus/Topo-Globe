@@ -92,6 +92,7 @@ LINK_MAX_M = 500.0     # how far a link may reach out from a network (a join is 
 SHORTCUT_MAX_M = 500.0     # a short cut is at most this long between the two network points it joins
 SHORTCUT_SAVE_M = 1000.0   # ... and walking round without it is longer than that by more than this
 NO_SHORTCUT = {'driveway'}  # often private ground: kept only where it joins otherwise separate networks
+                            # inside the region, never where it reaches the region's edge (edge_links)
 
 
 def link_kind(t):
@@ -342,6 +343,31 @@ def cut_runs(nodes, W, S, E, N):
     if len(run) >= 2:
         runs.append(run)
     return runs
+
+
+def at_edge(run, W, S, E, N):
+    """Does this piece of a way reach the region's edge: has it a node outside the region, or on its
+    boundary?  The region on the other side cuts a piece of the same way that reaches the same edge."""
+    return any(not (W < x < E and S < y < N) for _, x, y in run)
+
+
+def edge_links(links, W, S, E, N):
+    """Decide the link pieces that reach the region's edge by their kind alone.  bridge_links and
+    shortcut_links look at one region's networks, so the two regions either side of an edge could decide
+    a link that crosses it differently, and the one that kept it would end it in a stub at the edge (its
+    chain runs into the neighbour, which has nothing there).  So a link that reaches the edge is kept on
+    both sides, except a driveway (NO_SHORTCUT: often private ground), which is dropped on both sides.
+    Returns (kept, inside, dropped): the edge pieces kept, as (attrs, run) ways; the links inside the
+    region, as (attrs, run, kind), for bridge_links and shortcut_links; and the number dropped."""
+    kept, inside, dropped = [], [], 0
+    for c, run, kind in links:
+        if not at_edge(run, W, S, E, N):
+            inside.append((c, run, kind))
+        elif kind in NO_SHORTCUT:
+            dropped += 1
+        else:
+            kept.append((c, run))
+    return kept, inside, dropped
 
 
 def bridge_links(ways, links, lat0, max_m=LINK_MAX_M):
@@ -1054,6 +1080,9 @@ def main():
     W, S, E, N = map(float, a.bbox.split(','))
     lat0 = (S + N) / 2
     ways, osm_pois, links, coast = load_osm(a.osm, W, S, E, N)
+    nlinks = len(links)
+    at_edges, links, edge_drives = edge_links(links, W, S, E, N)
+    ways += at_edges
     bridges = bridge_links(ways, links, lat0)
     shortcuts = shortcut_links(ways + bridges, links, lat0)
     kx, ky = m_per_deg(lat0)
@@ -1061,9 +1090,11 @@ def main():
     def run_km(runs):
         return sum(math.hypot((r[k][1] - r[k - 1][1]) * kx, (r[k][2] - r[k - 1][2]) * ky) for _, r in runs for k in range(1, len(r))) / 1000
 
-    print(f'Links: {len(links)} car-park aisle / driveway / sidewalk / crossing pieces; {len(bridges)} pieces '
-          f'({run_km(bridges):.1f} km) kept where they join otherwise separate walkable networks, {len(shortcuts)} '
-          f'({run_km(shortcuts):.1f} km) where they save a walk of over {SHORTCUT_SAVE_M / 1000:g} km', file=sys.stderr)
+    print(f'Links: {nlinks} car-park aisle / driveway / sidewalk / crossing pieces; {len(at_edges)} pieces '
+          f'({run_km(at_edges):.1f} km) kept where they reach the region edge ({edge_drives} driveways there left '
+          f'out), {len(bridges)} ({run_km(bridges):.1f} km) where they join otherwise separate walkable networks, '
+          f'{len(shortcuts)} ({run_km(shortcuts):.1f} km) where they save a walk of over '
+          f'{SHORTCUT_SAVE_M / 1000:g} km', file=sys.stderr)
     ways += bridges + shortcuts
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
