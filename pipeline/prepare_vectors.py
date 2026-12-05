@@ -92,7 +92,6 @@ LINK_MAX_M = 500.0     # how far a link may reach out from a network (a join is 
 SHORTCUT_MAX_M = 500.0     # a short cut is at most this long between the two network points it joins
 SHORTCUT_SAVE_M = 1000.0   # ... and walking round without it is longer than that by more than this
 NO_SHORTCUT = {'driveway'}  # often private ground: kept only where it joins otherwise separate networks
-                            # inside the region, never where it reaches the region's edge (edge_links)
 
 
 def link_kind(t):
@@ -352,22 +351,16 @@ def at_edge(run, W, S, E, N):
 
 
 def edge_links(links, W, S, E, N):
-    """Decide the link pieces that reach the region's edge by their kind alone.  bridge_links and
+    """Leave out the link pieces that reach the region's edge, on both sides of it.  bridge_links and
     shortcut_links look at one region's networks, so the two regions either side of an edge could decide
     a link that crosses it differently, and the one that kept it would end it in a stub at the edge (its
-    chain runs into the neighbour, which has nothing there).  So a link that reaches the edge is kept on
-    both sides, except a driveway (NO_SHORTCUT: often private ground), which is dropped on both sides.
-    Returns (kept, inside, dropped): the edge pieces kept, as (attrs, run) ways; the links inside the
-    region, as (attrs, run, kind), for bridge_links and shortcut_links; and the number dropped."""
-    kept, inside, dropped = [], [], 0
-    for c, run, kind in links:
-        if not at_edge(run, W, S, E, N):
-            inside.append((c, run, kind))
-        elif kind in NO_SHORTCUT:
-            dropped += 1
-        else:
-            kept.append((c, run))
-    return kept, inside, dropped
+    chain runs into the neighbour, which has nothing there).  Keeping them all on both sides instead would
+    draw the sidewalks of every street that runs along a region edge (some 100 km in each Melbourne cell),
+    while the rule here changes a handful of pieces: a link that joins networks only across the edge is
+    rare, and one that seems to inside a region usually joins a way that the edge has cut.
+    Returns the links inside the region, for bridge_links and shortcut_links, and the number left out."""
+    inside = [l for l in links if not at_edge(l[1], W, S, E, N)]
+    return inside, len(links) - len(inside)
 
 
 def bridge_links(ways, links, lat0, max_m=LINK_MAX_M):
@@ -688,6 +681,17 @@ def sea_areas(coast, W, S, E, N, lat0, pieces=SEA_PIECES):
     return out
 
 
+_RINGS = {}
+
+
+def grid_ring(r):
+    """Grid offsets at Chebyshev distance r, nearest first (east before west, north before south)."""
+    if r not in _RINGS:
+        _RINGS[r] = sorted(((dx, dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1) if max(abs(dx), abs(dy)) == r),
+                           key=lambda d: (d[0] * d[0] + d[1] * d[1], -d[0], -d[1]))
+    return _RINGS[r]
+
+
 def build_graph(ways, lat0, bbox=None):
     """Cut ways into junction-to-junction edges, simplify each edge, then merge
     edges with identical attributes through simple (degree-2) nodes into chains.
@@ -695,7 +699,8 @@ def build_graph(ways, lat0, bbox=None):
     Returns chains as lists of quantised points.  Topology is carried by exact
     coordinate equality: every junction is emitted with identical coordinates in
     every chain that uses it, and distinct OSM nodes are guaranteed never to share
-    a quantised coordinate (collisions are nudged by one unit).
+    a quantised coordinate (a collision moves the later node to the nearest free
+    grid cell; a node that only this file has is never moved out of the region).
 
     Region edges (bbox = west, south, east, north): where a piece leaves the
     region, the outside end node AND the inside node next to it are both kept
@@ -725,20 +730,37 @@ def build_graph(ways, lat0, bbox=None):
     # quantise with collision avoidance
     qpos = {}
     taken = {}
+    if bbox is not None:
+        qW, qS, qE, qN = (q(v) for v in bbox)
+
+    def only_here(x, y):
+        """Is this point strictly inside the region, so that the neighbouring files do not have it?"""
+        return bbox is not None and bbox[0] < x < bbox[2] and bbox[1] < y < bbox[3]
+
+    def free_cell(x, y, keep_in):
+        """Grid cell (x, y) if no node has claimed it, else the nearest free cell around it.  keep_in: never
+        nudge across the region's edge.  A node or point only this file has must stay inside the region:
+        nudged out, it would look like a way running into the neighbour, which has nothing there."""
+        if (x, y) not in taken:
+            return x, y
+        r = 0
+        while True:
+            r += 1
+            for dx, dy in grid_ring(r):
+                c = (x + dx, y + dy)
+                if c not in taken and (not keep_in or (qW <= c[0] <= qE and qS <= c[1] <= qN)):
+                    return c
 
     def qnode(n):
         nid = n[0]
         if nid in qpos:
             return qpos[nid]
-        x, y = q(n[1]), q(n[2])
-        k = 0
-        while (x, y) in taken and taken[(x, y)] != nid:
-            k += 1
-            x += 1 if k % 2 else 0
-            y += 0 if k % 2 else 1
-        taken[(x, y)] = nid
-        qpos[nid] = (x, y)
-        return (x, y)
+        # The boundary nodes are nudged the same way in both files (no keep_in: the same nodes, claimed in
+        # the same order); every other node of the region stays inside it.
+        pos = free_cell(q(n[1]), q(n[2]), nid not in edge_nodes and only_here(n[1], n[2]))
+        taken[pos] = nid
+        qpos[nid] = pos
+        return pos
 
     for nid in sorted(edge_nodes):
         qnode(edge_nodes[nid])
@@ -752,11 +774,8 @@ def build_graph(ways, lat0, bbox=None):
                 pts = dp_simplify([(p[1], p[2]) for p in seg], OSM_TOL_M, lat0)
                 interior = []
                 for x, y in pts[1:-1]:
-                    pt = (q(x), q(y))
-                    # interior points never coincide with any junction position
-                    if pt in taken:
-                        pt = (pt[0] + 1, pt[1])
-                    interior.append(pt)
+                    # interior points never coincide with any junction position, nor leave the region
+                    interior.append(free_cell(q(x), q(y), only_here(x, y)))
                 a = seg[0][0]
                 b = seg[-1][0]
                 qnode(seg[0]); qnode(seg[-1])
@@ -1081,8 +1100,7 @@ def main():
     lat0 = (S + N) / 2
     ways, osm_pois, links, coast = load_osm(a.osm, W, S, E, N)
     nlinks = len(links)
-    at_edges, links, edge_drives = edge_links(links, W, S, E, N)
-    ways += at_edges
+    links, at_edge_n = edge_links(links, W, S, E, N)
     bridges = bridge_links(ways, links, lat0)
     shortcuts = shortcut_links(ways + bridges, links, lat0)
     kx, ky = m_per_deg(lat0)
@@ -1090,11 +1108,10 @@ def main():
     def run_km(runs):
         return sum(math.hypot((r[k][1] - r[k - 1][1]) * kx, (r[k][2] - r[k - 1][2]) * ky) for _, r in runs for k in range(1, len(r))) / 1000
 
-    print(f'Links: {nlinks} car-park aisle / driveway / sidewalk / crossing pieces; {len(at_edges)} pieces '
-          f'({run_km(at_edges):.1f} km) kept where they reach the region edge ({edge_drives} driveways there left '
-          f'out), {len(bridges)} ({run_km(bridges):.1f} km) where they join otherwise separate walkable networks, '
-          f'{len(shortcuts)} ({run_km(shortcuts):.1f} km) where they save a walk of over '
-          f'{SHORTCUT_SAVE_M / 1000:g} km', file=sys.stderr)
+    print(f'Links: {nlinks} car-park aisle / driveway / sidewalk / crossing pieces, {at_edge_n} of them left out '
+          f'as they reach the region edge; {len(bridges)} pieces ({run_km(bridges):.1f} km) kept where they join '
+          f'otherwise separate walkable networks, {len(shortcuts)} ({run_km(shortcuts):.1f} km) where they save a '
+          f'walk of over {SHORTCUT_SAVE_M / 1000:g} km', file=sys.stderr)
     ways += bridges + shortcuts
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '

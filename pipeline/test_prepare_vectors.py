@@ -211,11 +211,13 @@ class LinkShortcutTest(unittest.TestCase):
 
 
 def region_file(ways_nodes, bbox, links_nodes=()):
-    """One region's file in miniature: the ways cut to the region, plus the link pieces edge_links keeps.
+    """One region's file in miniature: the ways cut to the region, and the link pieces, of which those that
+    reach the region's edge are left out (the ones inside it would go to bridge_links and shortcut_links).
     Returns the file's vertices and the ends of its chains that lie outside the region."""
     ways = [(ATTR, run) for nodes in ways_nodes for run in cut_runs(nodes, *bbox)]
     links = [(WALK, run, kind) for nodes, kind in links_nodes for run in cut_runs(nodes, *bbox)]
-    _, chains = build_graph(ways + edge_links(links, *bbox)[0], LAT, bbox)
+    inside, _ = edge_links(links, *bbox)
+    _, chains = build_graph(ways + [(c, run) for c, run, _ in inside], LAT, bbox)
     W, S, E, N = (round(v * 50000) for v in bbox)
     verts = {p for ch in chains for p in ch['p']}
     out = [p for ch in chains for p in (ch['p'][0], ch['p'][-1]) if not (W <= p[0] <= E and S <= p[1] <= N)]
@@ -226,20 +228,20 @@ class EdgeLinkTest(unittest.TestCase):
     """A sidewalk that leaves a cycleway a little inside the east region and crosses into the west one (as
     at Bundoora, on 145 E).  Each region used to decide such a link from its own networks: where the west
     one kept it and the east one did not, the west file's sidewalk ran to a cycleway node that the east
-    file had simplified away, a stub that joins nothing."""
+    file had simplified away, a stub that joins nothing.  Now both leave it out."""
     CYCLE = [(1, 142.990, LAT), (2, 142.998, LAT), (3, 143.002, LAT), (4, 143.006, LAT), (5, 143.010, LAT)]
     SIDEWALK = [(4, 143.006, LAT), (50, 142.999, LAT + 0.001), (51, 142.990, LAT + 0.001)]
 
-    def test_a_sidewalk_across_the_edge_is_kept_on_both_sides(self):
-        for box in (A_BOX, B_BOX):
-            links = [(WALK, run, 'sidewalk') for run in cut_runs(self.SIDEWALK, *box)]
-            kept, inside, dropped = edge_links(links, *box)
-            self.assertEqual((len(kept), inside, dropped), (1, [], 0), box)
+    def test_a_link_across_the_edge_is_left_out_on_both_sides(self):
+        for kind in ('sidewalk', 'crossing', 'parking_aisle', 'driveway', 'pedestrian area'):
+            for box in (A_BOX, B_BOX):
+                links = [(WALK, run, kind) for run in cut_runs(self.SIDEWALK, *box)]
+                self.assertEqual(edge_links(links, *box), ([], 1), (kind, box))
 
-    def test_the_two_files_join_where_it_crosses(self):
+    def test_the_two_files_join_where_it_crossed(self):
         va, outa = region_file([self.CYCLE], A_BOX, [(self.SIDEWALK, 'sidewalk')])
         vb, outb = region_file([self.CYCLE], B_BOX, [(self.SIDEWALK, 'sidewalk')])
-        self.assertEqual(len(outa), 2)  # the cycleway and the sidewalk both run out of the west file
+        self.assertEqual(len(outa), 1)  # only the cycleway runs out of the west file
         for p in outa:
             self.assertIn(p, vb)
         for p in outb:
@@ -250,22 +252,48 @@ class EdgeLinkTest(unittest.TestCase):
         vb, _ = region_file([self.CYCLE], B_BOX)                     # left out in the east
         self.assertEqual([p for p in outa if p not in vb], [(round(143.006 * 50000), round(LAT * 50000))])
 
-    def test_a_driveway_across_the_edge_is_left_out_on_both_sides(self):
-        for box in (A_BOX, B_BOX):
-            links = [(AISLE, run, 'driveway') for run in cut_runs(self.SIDEWALK, *box)]
-            self.assertEqual(edge_links(links, *box), ([], [], 1), box)
-
     def test_links_inside_the_region_are_left_to_bridges_and_short_cuts(self):
         aisle = (AISLE, [nd(3, 0.01, 0), nd(100, 0.0107, 0)], 'parking_aisle')
         drive = (AISLE, [nd(3, 0.01, 0), nd(101, 0.01, 0.001)], 'driveway')
-        self.assertEqual(edge_links([aisle, drive], *A_BOX), ([], [aisle, drive], 0))
+        self.assertEqual(edge_links([aisle, drive], *A_BOX), ([aisle, drive], 0))
 
     def test_a_link_that_ends_on_the_edge_line(self):
         # a node exactly on 143 E is inside both regions: the link reaches the edge on both sides all the same
         way = [(60, 142.998, LAT), (61, 143.0, LAT)]
         for box in (A_BOX, B_BOX):
             links = [(WALK, run, 'crossing') for run in cut_runs(way, *box)]
-            self.assertEqual(len(edge_links(links, *box)[0]), 1, box)
+            self.assertEqual(edge_links(links, *box), ([], 1), box)
+
+
+class EdgeNudgeTest(unittest.TestCase):
+    """Two nodes in one grid cell: the later one is moved to a free cell next to it."""
+
+    def test_a_node_only_this_file_has_is_not_nudged_out_of_the_region(self):
+        # a 0.2 m footway just inside 143 E (as at the Whyte Street reserve, on 145 E): both nodes round onto
+        # the edge line, and a nudge east would put the second one in the neighbour, a stub that joins nothing
+        way = [(1, 142.999996, LAT), (2, 142.999998, LAT)]
+        _, chains = build_graph([(ATTR, way)], LAT, A_BOX)
+        pts = [p for ch in chains for p in ch['p']]
+        self.assertEqual(len(set(pts)), 2)
+        for x, y in pts:
+            self.assertLessEqual(x, round(143.0 * 50000))
+
+    def test_boundary_nodes_are_nudged_alike_in_both_files(self):
+        # u (just west of 143 E) and v (just east of it) round onto the same grid cell, and both are boundary
+        # nodes in both files.  u has the higher id, so it is the one moved: east, to the cell next to the edge,
+        # in both files.  (Kept inside the west region in its own file, it would sit elsewhere in the east file
+        # and the two ways would stop joining there.)
+        u, v = (40, 142.999996, LAT), (30, 143.000004, LAT)
+        p = [(10, 142.99, LAT), u, (11, 143.01, LAT)]
+        r = [(12, 142.99, LAT + 0.0005), v, (13, 143.01, LAT + 0.0005)]
+        cell = (round(143.0 * 50000), round(LAT * 50000))
+        near = []
+        for box in (A_BOX, B_BOX):
+            ways = [(ATTR, run) for nodes in (p, r) for run in cut_runs(nodes, *box)]
+            _, chains = build_graph(ways, LAT, box)
+            near.append({pt for ch in chains for pt in ch['p'] if abs(pt[0] - cell[0]) <= 2 and abs(pt[1] - cell[1]) <= 2})
+        self.assertEqual(near[0], {cell, (cell[0] + 1, cell[1])})
+        self.assertEqual(near[0], near[1])
 
 
 # ---------------------------------------------------------------- sea from the OSM coastline
