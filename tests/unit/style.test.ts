@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { buildStyle } from '../../src/map/style';
+import { validateStyleMin, featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { buildStyle, poiFilter } from '../../src/map/style';
 
 test('the map style is valid', () => {
   for (const bounds of [null, [141, -39, 148, -34]] as const) {
@@ -21,4 +21,21 @@ test('lakes are drawn over the watercourses, river areas and wetlands under them
   const filter = (id: string) => JSON.stringify((style.layers[at(id)] as { filter?: unknown }).filter);
   assert.equal(filter('lake-area'), JSON.stringify(['==', ['get', 'cls'], 0]));
   assert.equal(filter('water-area'), JSON.stringify(['match', ['get', 'cls'], [2, 3], true, false]));
+});
+
+test('the Facilities switch takes the drinking fountains out of the point layer, and nothing else', () => {
+  const style = buildStyle({ bounds: [141, -39, 148, -34] });
+  const poi = style.layers.find((l) => l.id === 'poi') as { filter?: unknown };
+  assert.deepEqual(poi.filter, poiFilter(true), 'the style starts with the switch on');
+  const off = { ...style, layers: style.layers.map((l) => (l.id === 'poi' ? { ...l, filter: poiFilter(false) } : l)) };
+  assert.deepEqual(validateStyleMin(off as never).map((e) => e.message), [], 'and is valid with it off');
+  // t: 1 peak, 4 hut, 6 camp, 7 drinking water, 9 toilets (own layer); tz: the zoom a thinned point shows from
+  const drawn = (on: boolean, zoom: number, t: number, tz?: number) =>
+    featureFilter(poiFilter(on), 'layers[0].filter').filter({ zoom }, { type: 1, properties: { t, ...(tz ? { tz } : {}) } } as never);
+  for (const t of [1, 4, 6]) for (const on of [true, false]) assert.equal(drawn(on, 13, t), true, `type ${t}, switch ${on ? 'on' : 'off'}`);
+  assert.equal(drawn(true, 13, 7, 13), true, 'a fountain from its zoom');
+  assert.equal(drawn(true, 13, 7, 15), false, 'not before it');
+  assert.equal(drawn(true, 16, 7, 16), true);
+  for (const zoom of [13, 16, 18]) assert.equal(drawn(false, zoom, 7, 13), false, `no fountain at ${zoom} with the switch off`);
+  for (const on of [true, false]) assert.equal(drawn(on, 16, 9, 13), false, 'toilets are not in this layer');
 });

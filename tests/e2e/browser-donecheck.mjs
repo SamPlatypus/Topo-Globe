@@ -5,7 +5,8 @@
  *
  * Steps mirror the phone done-check: globe -> region loads -> terrain + 10 m
  * contours -> GPS fix -> waypoint -> measured line with elevation profile ->
- * walking route -> restart (persistent profile) -> waypoint still there.
+ * walking route -> Facilities switch off -> restart (persistent profile) ->
+ * waypoint still there, Facilities still off.
  * Fails (exit 1) on any network request to another origin.
  */
 import { createRequire } from 'node:module';
@@ -174,19 +175,43 @@ check('walking route plans', !!route.r, `${route.h}; ${route.r?.pts} points; via
 await shot(page, '08-route.png');
 await page.click('[data-action="r-done"]');
 
-// 8. "reboot": close the browser profile completely and reopen it
+// 8. Map layers: the Facilities switch hides the toilets and drinking fountains (Box Hill, zoom 16)
+await page.evaluate(() => window.__map.jumpTo({ center: [145.1215, -37.8192], zoom: 16, pitch: 0, bearing: 0 }));
+await idle(page, 60000);
+const facilities = () => page.evaluate(() => {
+  const m = window.__map;
+  const drawn = m.queryRenderedFeatures({ layers: ['poi', 'poi-toilets'].filter((id) => m.getLayer(id)) });
+  return { toilets: drawn.filter((f) => f.properties.t === 9).length, fountains: drawn.filter((f) => f.properties.t === 7).length };
+});
+const fOn = await facilities();
+await page.click('#dots');
+await page.click('[data-action="layers"]');
+await page.click('label.toggle:has(input[data-setting="facilities"])');
+await page.waitForTimeout(500);
+await shot(page, '09-layers-facilities-off.png');
+await page.click('#dots');
+await idle(page, 60000);
+const fOff = await facilities();
+check('Facilities switch hides toilets and drinking fountains', fOn.toilets + fOn.fountains > 0 && fOff.toilets + fOff.fountains === 0,
+  `drawn with it on: ${fOn.toilets} toilets, ${fOn.fountains} fountains; off: ${fOff.toilets}, ${fOff.fountains}`);
+
+// 9. "reboot": close the browser profile completely and reopen it
 clearInterval(gnss);
 await ctx.close();
 ({ ctx, page } = await open());
 await page.waitForTimeout(4000);
 const after = await page.evaluate(() => ({ wps: window.__topo.waypoints.map((w) => w.name), regions: [...window.__topo.regions.keys()] }));
 check('after a restart the waypoint is still there', after.wps.length === 1 && after.wps[0] === wp.name, `waypoints: ${after.wps.join(', ')}; regions: ${after.regions.join(', ')}`);
+// the map's layers come with the region, once its style is rebuilt
+await page.waitForFunction(() => window.__map.getLayer('poi-toilets') && window.__map.getLayoutProperty('poi-toilets', 'visibility') === 'none', null, { timeout: 30000 }).catch(() => {});
+const fAfter = await page.evaluate(() => ({ setting: window.__topo.settings.facilities, layer: window.__map.getLayer('poi-toilets') ? window.__map.getLayoutProperty('poi-toilets', 'visibility') : 'no layer' }));
+check('after a restart the Facilities switch is still off', fAfter.setting === false && fAfter.layer === 'none', `setting ${fAfter.setting}, toilet layer ${fAfter.layer}`);
 await page.mouse.click(206, 200); // first tap folds the welcome menu
 await page.waitForTimeout(1200);
 await page.click('#dots');
 await page.click('[data-action="waypoints"]');
 await page.waitForTimeout(500);
-await shot(page, '09-after-restart-waypoints.png');
+await shot(page, '10-after-restart-waypoints.png');
 await ctx.close();
 
 check('no network requests to other origins', external.length === 0, external.slice(0, 5).join(' '));

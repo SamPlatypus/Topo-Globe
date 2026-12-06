@@ -209,18 +209,22 @@ export function contourTile(world: World, z: number, x: number, y: number): Uint
 // ---------------------------------------------------------------- vector features
 // minimum zooms per road class
 const ROAD_MINZ = [6, 6, 7, 8, 9, 11, 13, 10, 12, 12, 12, 12, 13];
-const POI_MINZ: Record<number, number> = { [PT.PEAK]: 11, [PT.SADDLE]: 13, [PT.CAVE]: 13, [PT.HUT]: 11, [PT.SHELTER]: 13, [PT.CAMP]: 12, [PT.WATER]: 13, [PT.VIEWPOINT]: 13, [PT.TOILETS]: 14, [PT.WATERFALL]: 12, [PT.RAPID]: 14, [PT.SPRING]: 13 };
+const POI_MINZ: Record<number, number> = { [PT.PEAK]: 11, [PT.SADDLE]: 13, [PT.CAVE]: 13, [PT.HUT]: 11, [PT.SHELTER]: 13, [PT.CAMP]: 12, [PT.WATER]: 13, [PT.VIEWPOINT]: 13, [PT.TOILETS]: 13, [PT.WATERFALL]: 12, [PT.RAPID]: 14, [PT.SPRING]: 13 };
 
 /** From this zoom every thinned point (toilets, drinking fountains) is shown. */
 export const THIN_ALL_FROM_Z = 16;
 /**
  * Point types thinned where they crowd, with the screen size of a thinning cell at each display
- * zoom below THIN_ALL_FROM_Z (128 px is about 1.2 km at zoom 13 and 600 m at 14; 85 px about
- * 200 m at 15).  Within 1 km of Melbourne's CBD there are 51 mapped toilets, and a zoom-13 view
- * of it holds 217 drinking fountains.
+ * zoom below THIN_ALL_FROM_Z.  At Victoria's latitudes (34-39° S) 256 px is about 2 km at zoom 13,
+ * 128 px about 1 km at 13 and 500 m at 14, and 85 px about 160 m at 15 (a pixel is 40075 km x
+ * cos(latitude) / (512 x 2^zoom): 1.2 km, 600 m and 200 m would be the sizes at the equator).
+ * Within 1 km of Melbourne's CBD there are 51 mapped toilets, and a zoom-13 view of it holds 217
+ * drinking fountains.  Toilets get the coarser cell at zoom 13, the overview a day walk is planned
+ * at: the ones at trailheads, campgrounds and lookouts are mostly far apart and show, while towns
+ * stay quiet.
  */
 export const THINNING: Partial<Record<number, Record<number, number>>> = {
-  [PT.TOILETS]: { 14: 128, 15: 85 }, // shown from zoom 14
+  [PT.TOILETS]: { 13: 256, 14: 128, 15: 85 }, // shown from zoom 13
   [PT.WATER]: { 13: 128, 14: 128, 15: 85 }, // drinking fountains, shown from zoom 13
 };
 

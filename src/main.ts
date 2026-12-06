@@ -14,7 +14,7 @@ import mlWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import TileWorker from './worker/terrain.worker.ts?worker';
 import { WorkerPool } from './app/workers';
 import { registerProtocols } from './map/protocols';
-import { buildStyle } from './map/style';
+import { buildStyle, poiFilter } from './map/style';
 import { FrameGovernor } from './map/governor';
 import * as P from './app/platform';
 import { VIC_REGIONS, VIC_OUTLINE, regionBounds } from './shared/regions-vic';
@@ -58,12 +58,13 @@ interface Settings {
   contours: boolean;
   roads: boolean;
   water: boolean;
+  facilities: boolean; // toilets and drinking fountains
   terrain3d: boolean;
   exaggeration: number;
 }
 interface ProfileResult extends ProfileData { lon: Float64Array; lat: Float64Array; stats: ProfileStats }
 
-const DEFAULT_SETTINGS: Settings = { zone: 'auto', hillshade: true, slope: true, contours: true, roads: true, water: true, terrain3d: true, exaggeration: 1.3 };
+const DEFAULT_SETTINGS: Settings = { zone: 'auto', hillshade: true, slope: true, contours: true, roads: true, water: true, facilities: true, terrain3d: true, exaggeration: 1.3 };
 
 const state = {
   regions: new Map<string, LoadedRegion>(),
@@ -201,6 +202,10 @@ function applyLayerSettings(): void {
   vis(['road-label'], s.roads && (lvl?.labels ?? true));
   vis(['water-area', 'water-line', 'lake-area'], s.water);
   vis(['water-label', 'lake-label'], s.water && (lvl?.labels ?? true));
+  // Facilities: the toilets have a layer of their own; the drinking fountains share 'poi' with the
+  // landscape points, so its filter leaves them out (setFilter does nothing if the filter is unchanged)
+  vis(['poi-toilets'], s.facilities);
+  if (map.getLayer('poi')) map.setFilter('poi', poiFilter(s.facilities));
 }
 
 function setData(src: string, fc: GeoJSON.FeatureCollection): void {
@@ -825,6 +830,7 @@ function renderMenu(page: MenuPage = 'main'): void {
       ${tg('contours', 'Contours (10 m, index every 50 m)')}
       ${tg('roads', 'Roads, tracks & paths')}
       ${tg('water', 'Waterways')}
+      ${tg('facilities', 'Facilities (toilets & drinking water)')}
       ${btn('main', '‹ Back')}`;
   } else if (page === 'settings') {
     html = `<h2>Settings</h2>

@@ -1,5 +1,5 @@
 /** Map style: bundled globe base map + layers fed by the on-phone tile generators. */
-import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl';
+import type { StyleSpecification, LayerSpecification, ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
 import world from '../assets/world.json';
 
 // Text is drawn on the phone from its own system font (no glyph files).  MapLibre
@@ -16,6 +16,17 @@ const z = (stops: [number, number][]): ExpressionSpecification =>
   ['interpolate', ['linear'], ['zoom'], ...stops.flat()] as unknown as ExpressionSpecification;
 
 const empty = { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;
+
+/**
+ * Filter of the 'poi' layer: every point but the toilets (9, their own layer 'poi-toilets'), with the
+ * drinking fountains (7) each from its zoom "tz" (tiles.ts PoiThinning), or none of them where the
+ * Facilities switch in Map layers is off (main.ts applyLayerSettings, which also hides 'poi-toilets').
+ */
+export function poiFilter(facilities: boolean): FilterSpecification {
+  return facilities
+    ? ['all', ['!=', ['get', 't'], 9], ['any', ['!=', ['get', 't'], 7], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]]]
+    : ['all', ['!=', ['get', 't'], 9], ['!=', ['get', 't'], 7]];
+}
 
 /** zoom from which loaded regions draw their own coastline instead of the world map's */
 const SEA_MINZOOM = 8;
@@ -114,9 +125,10 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       }, paint: { 'text-color': '#124f99', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
       // toilets: their own layer below the street names, which win where the two overlap, drawn in blue
       // apart from the landscape symbols; "WC" only, and thinned where they crowd: each shows from its
-      // zoom "tz" (tiles.ts PoiThinning; filters on zoom are evaluated at whole zoom levels)
+      // zoom "tz" (tiles.ts PoiThinning; filters on zoom are evaluated at whole zoom levels); hidden
+      // with the drinking fountains by the Facilities switch (main.ts applyLayerSettings)
       { id: 'poi-toilets', type: 'symbol', source: 'vec', 'source-layer': 'pois',
-        filter: ['all', ['==', ['get', 't'], 9], ['>=', ['zoom'], ['number', ['get', 'tz'], 14]]], layout: {
+        filter: ['all', ['==', ['get', 't'], 9], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]], layout: {
         'text-field': 'WC', 'text-font': FONT_BOLD, 'text-size': z([[14, 11], [17, 13]]), 'text-padding': 6,
       }, paint: { 'text-color': '#1f4e79', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
       { id: 'road-label', type: 'symbol', source: 'vec', 'source-layer': 'roads', filter: ['has', 'name'], minzoom: 13, layout: {
@@ -133,8 +145,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'symbol-sort-key': ['number', ['get', 'lz'], 99],
       }, paint: { 'text-color': ['case', ['has', 'salt'], '#4f6f80', '#124f99'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
       // drinking fountains (7) are thinned where they crowd like the toilets: each from its zoom "tz"
-      { id: 'poi', type: 'symbol', source: 'vec', 'source-layer': 'pois',
-        filter: ['all', ['!=', ['get', 't'], 9], ['any', ['!=', ['get', 't'], 7], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]]], layout: {
+      { id: 'poi', type: 'symbol', source: 'vec', 'source-layer': 'pois', filter: poiFilter(true), layout: {
         'text-field': ['concat',
           ['match', ['get', 't'], 1, '▲', 2, '⋈', 3, '◖', 4, '⌂', 5, '⌂', 6, '△', 7, '◉', 8, '✱', 10, '≋', 11, '≈', 12, '◍', '•'],
           ['case', ['has', 'name'], ['concat', ' ', ['get', 'name']], ''],

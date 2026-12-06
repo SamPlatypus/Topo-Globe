@@ -12,8 +12,19 @@ import { writeRegion } from '../../src/shared/regionfile';
 
 const px = (p: number) => (p / 512) * EXTENT; // pixels of a 512 px tile -> tile coordinates
 
-test('crowded toilets show from later zooms, isolated ones from zoom 14', () => {
+test('crowded toilets show from later zooms, isolated ones from zoom 13', () => {
   const cells = THINNING[PT.TOILETS]!;
+  // a zoom-13 tile: one per 256 px cell (about 2 km) is drawn at 13, a coarser grid than the fountains' 128 px
+  const t13 = new PoiThinning(13, cells);
+  assert.equal(t13.minZoom(px(10), px(10)), 13, 'first in its 256 px cell');
+  assert.ok(t13.minZoom(px(200), px(10)) > 13, 'same 256 px cell, though another 128 px one: not drawn at 13');
+  assert.equal(t13.minZoom(px(300), px(10)), 13, 'another 256 px cell');
+  const grid13 = new PoiThinning(13, cells);
+  let shown13 = 0;
+  for (let y = 2; y < 512; y += 4) for (let x = 2; x < 512; x += 4) if (grid13.minZoom(px(x), px(y)) === 13) shown13++;
+  assert.equal(shown13, 4, '2 x 2 cells at zoom 13');
+  for (const [x, y] of [[0, 0], [511.9, 511.9], [256, 3]]) assert.equal(new PoiThinning(13, cells).minZoom(px(x), px(y)), 13, `isolated at ${x}, ${y}`);
+  // a zoom-14 tile (also enlarged for 15 and up): its own grids, as before toilets started at 13
   const th = new PoiThinning(14, cells);
   assert.equal(th.minZoom(px(10), px(10)), 14, 'first in its 128 px cell');
   assert.equal(th.minZoom(px(20), px(10)), 16, 'same zoom-14 and zoom-15 cell');
@@ -21,7 +32,7 @@ test('crowded toilets show from later zooms, isolated ones from zoom 14', () => 
   assert.equal(th.minZoom(px(75), px(12)), 16, 'that zoom-15 cell is taken now');
   assert.equal(th.minZoom(px(300), px(300)), 14, 'another zoom-14 cell');
   assert.equal(THIN_ALL_FROM_Z, 16);
-  // an isolated toilet shows from zoom 14 wherever it is in the tile, edges included
+  // an isolated toilet is drawn at 14 wherever it is in a zoom-14 tile, edges included
   for (const [x, y] of [[0, 0], [511.9, 511.9], [256, 3]]) assert.equal(new PoiThinning(14, cells).minZoom(px(x), px(y)), 14);
   // grids of a zoom-14 tile: 4 x 4 cells at zoom 14, 12 x 12 (about 85 px on screen) at zoom 15
   const dense = new PoiThinning(14, cells);
@@ -34,7 +45,7 @@ test('crowded toilets show from later zooms, isolated ones from zoom 14', () => 
 
 test('crowded drinking fountains show from later zooms, isolated ones from zoom 13', () => {
   const cells = THINNING[PT.WATER]!;
-  // a zoom-13 tile: one per 128 px cell (about 1.2 km) is drawn at 13; zoom 14 has its own tiles
+  // a zoom-13 tile: one per 128 px cell (about 1 km) is drawn at 13; zoom 14 has its own tiles
   const t13 = new PoiThinning(13, cells);
   assert.equal(t13.minZoom(px(10), px(10)), 13);
   assert.ok(t13.minZoom(px(20), px(10)) > 13, 'same zoom-13 cell: not drawn at 13');
@@ -79,9 +90,10 @@ test('a lake is named from the zoom at which it covers 3000 square pixels', () =
 });
 
 interface TestArea { cls: number; name: string; box: [number, number, number, number]; salt?: boolean }
+interface TestPoi { type: number; lon: number; lat: number }
 
-/** A 0.1° region (west edge W, north edge N) with a flat DEM and the given water areas, in one chunk. */
-function testRegion(key: string, id: string, W: number, N: number, areas: TestArea[]): Region {
+/** A 0.1° region (west edge W, north edge N) with a flat DEM and the given water areas and points, in one chunk. */
+function testRegion(key: string, id: string, W: number, N: number, areas: TestArea[], pois: TestPoi[] = []): Region {
   const step = 0.1 / 36, n = 37;
   const res = encodeDem(new Float32Array(n * n).fill(70), n, n, { northLat: N, dLat: step, dLon: step, blockSize: 120 });
   const blockOffsets = [0];
@@ -90,18 +102,19 @@ function testRegion(key: string, id: string, W: number, N: number, areas: TestAr
   res.blocks.forEach((b, i) => dem.set(b, blockOffsets[i]));
   const g = (v: number) => Math.round(v * COORD_SCALE);
   const names = [...new Set(areas.map((a) => a.name).filter(Boolean))];
-  const vec = encodeChunk({ roads: [], water: [], pois: [], areas: areas.map((a) => {
+  const vec = encodeChunk({ roads: [], water: [], pois: pois.map((p) => ({ type: p.type, name: -1, ele: null, x: g(p.lon), y: g(p.lat) })), areas: areas.map((a) => {
     const [w, s, e, nn] = a.box;
     return { cls: a.cls, name: a.name ? names.indexOf(a.name) : -1, rings: [[g(w), g(s), g(e), g(s), g(e), g(nn), g(w), g(nn)]] };
   }) });
   const salt = areas.flatMap((a, i) => (a.salt ? [i] : []));
-  const ext: [number, number, number, number] = [g(Math.min(...areas.map((a) => a.box[0]))), g(Math.min(...areas.map((a) => a.box[1]))),
-    g(Math.max(...areas.map((a) => a.box[2]))), g(Math.max(...areas.map((a) => a.box[3])))];
+  const xs = [...areas.flatMap((a) => [a.box[0], a.box[2]]), ...pois.map((p) => p.lon)];
+  const ys = [...areas.flatMap((a) => [a.box[1], a.box[3]]), ...pois.map((p) => p.lat)];
+  const ext: [number, number, number, number] = [g(Math.min(...xs)), g(Math.min(...ys)), g(Math.max(...xs)), g(Math.max(...ys))];
   const file = writeRegion({
     format: 1, id, name: id, bounds: [W, N - 0.1, W + 0.1, N], created: '2026-12-02', sources: {}, credits: [],
     dem: { north: N, west: W, dLat: step, dLon: step, unit: DEM_UNIT_M, minElev: 70, maxElev: 70, params: res.params, blockOffsets, maxErrorM: res.maxErrorM },
-    vec: { scale: COORD_SCALE, chunksX: 1, chunksY: 1, nameCount: names.length, counts: { roads: 0, water: 0, areas: areas.length, pois: 0, points: 4 * areas.length },
-      chunks: [{ offset: 0, length: vec.length, ext, roads: 0, water: 0, areas: areas.length, pois: 0, ...(salt.length ? { salt } : {}) }] },
+    vec: { scale: COORD_SCALE, chunksX: 1, chunksY: 1, nameCount: names.length, counts: { roads: 0, water: 0, areas: areas.length, pois: pois.length, points: 4 * areas.length },
+      chunks: [{ offset: 0, length: vec.length, ext, roads: 0, water: 0, areas: areas.length, pois: pois.length, ...(salt.length ? { salt } : {}) }] },
   }, dem, deflateSync(new TextEncoder().encode(names.join('\n'))), vec);
   return new Region(key, file, true);
 }
@@ -129,6 +142,33 @@ function layerAt(world: World, z: number, layer: string, [w, s, e, n] = [143.5, 
   }
   return out;
 }
+
+/** lon/lat of the point at fractions fx, fy across zoom-z tile x/y */
+function tilePoint(z: number, x: number, y: number, fx: number, fy: number): [number, number] {
+  return [((x + fx) / 2 ** z) * 360 - 180, (Math.atan(Math.sinh(Math.PI - (2 * Math.PI * (y + fy)) / 2 ** z)) * 180) / Math.PI];
+}
+
+test('toilets are in the tiles from zoom 13: one per 256 px cell drawn at 13, fountains one per 128 px', () => {
+  // in zoom-13 tile 7362/4962 (lon 143.53 to 143.57, lat -35.58 to -35.55): three within 1.5 km of each
+  // other in its north-west quarter (one 256 px cell, two 128 px cells), and one in its north-east quarter
+  const at = [[0.1, 0.1], [0.2, 0.1], [0.4, 0.4], [0.75, 0.25]].map(([fx, fy]) => tilePoint(13, 7362, 4962, fx, fy));
+  const world = new World();
+  world.regions = [testRegion('wc', 'S36E143', 143.5, -35.5, [], [
+    ...at.map(([lon, lat]) => ({ type: PT.TOILETS, lon, lat })),
+    ...at.map(([lon, lat]) => ({ type: PT.WATER, lon, lat })),
+  ])];
+  const pois = (z: number, t: number) => layerAt(world, z, 'pois').filter((f) => f.props.t === t);
+  assert.equal(pois(12, PT.TOILETS).length, 0, 'no toilets in zoom-12 tiles');
+  const wc13 = pois(13, PT.TOILETS);
+  assert.equal(wc13.length, 4, 'every toilet is in the zoom-13 tiles');
+  assert.deepEqual(wc13.map((f) => f.props.tz === 13).filter(Boolean).length, 2, 'one per 256 px cell drawn at 13');
+  assert.ok(wc13.every((f) => f.props.name === undefined), 'no names');
+  assert.equal(pois(13, PT.WATER).filter((f) => f.props.tz === 13).length, 3, 'fountains: one per 128 px cell');
+  // zoom 14 has tiles of its own: the four are in four different 128 px cells, so all are drawn at 14
+  const wc14 = pois(14, PT.TOILETS);
+  assert.equal(wc14.length, 4);
+  assert.ok(wc14.every((f) => f.props.tz === 14));
+});
 
 test('salt lakes are marked, and each named lake is labelled once, from the zoom it is big enough', () => {
   const world = new World();
