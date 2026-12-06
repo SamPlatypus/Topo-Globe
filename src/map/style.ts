@@ -123,13 +123,17 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': FONT_ITALIC, 'text-size': z([[12, 11], [16, 14]]),
         'symbol-spacing': 400, 'text-max-angle': 30,
       }, paint: { 'text-color': '#124f99', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
-      // toilets: their own layer below the street names, which win where the two overlap, drawn in blue
-      // apart from the landscape symbols; "WC" only, and thinned where they crowd: each shows from its
-      // zoom "tz" (tiles.ts PoiThinning; filters on zoom are evaluated at whole zoom levels); hidden
-      // with the drinking fountains by the Facilities switch (main.ts applyLayerSettings)
+      // toilets: their own layer below the street names, lake names and the other map symbols, which win
+      // where they overlap, drawn in blue apart from the landscape symbols; "WC" only, and thinned where
+      // they crowd: each shows from its zoom "tz" (tiles.ts PoiThinning; filters on zoom are evaluated at
+      // whole zoom levels); hidden with the drinking fountains by the Facilities switch (main.ts
+      // applyLayerSettings).  A WC sits on its spot where there is room, else just beside it (0.9 em away,
+      // about 10 px), so the lookout, hut or camp name next to a trailhead toilet need not hide it
       { id: 'poi-toilets', type: 'symbol', source: 'vec', 'source-layer': 'pois',
         filter: ['all', ['==', ['get', 't'], 9], ['>=', ['zoom'], ['number', ['get', 'tz'], 13]]], layout: {
         'text-field': 'WC', 'text-font': FONT_BOLD, 'text-size': z([[14, 11], [17, 13]]), 'text-padding': 6,
+        'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        'text-radial-offset': 0.9,
       }, paint: { 'text-color': '#1f4e79', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
       { id: 'road-label', type: 'symbol', source: 'vec', 'source-layer': 'roads', filter: ['has', 'name'], minzoom: 13, layout: {
         'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': z([[13, 11], [17, 14]]),

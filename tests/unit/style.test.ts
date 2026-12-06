@@ -39,3 +39,16 @@ test('the Facilities switch takes the drinking fountains out of the point layer,
   for (const zoom of [13, 16, 18]) assert.equal(drawn(false, zoom, 7, 13), false, `no fountain at ${zoom} with the switch off`);
   for (const on of [true, false]) assert.equal(drawn(on, 16, 9, 13), false, 'toilets are not in this layer');
 });
+
+test('a WC sits on its spot if there is room, else just beside it, and still gives way to the other labels', () => {
+  const style = buildStyle({ bounds: [141, -39, 148, -34] });
+  const wc = style.layers.find((l) => l.id === 'poi-toilets') as { layout: Record<string, unknown> };
+  const anchors = wc.layout['text-variable-anchor'] as string[];
+  assert.equal(anchors[0], 'center', 'on its spot first');
+  assert.deepEqual([...anchors].sort(), ['bottom', 'bottom-left', 'bottom-right', 'center', 'left', 'right', 'top', 'top-left', 'top-right']);
+  const offset = wc.layout['text-radial-offset'] as number;
+  assert.ok(offset > 0 && offset <= 1, `beside it, at most 1 em away (${offset})`);
+  // labels higher in the style are placed first: the street names, lake names and other map symbols win
+  const ids = style.layers.map((l) => l.id);
+  for (const id of ['road-label', 'lake-label', 'poi']) assert.ok(ids.indexOf('poi-toilets') < ids.indexOf(id), `below ${id}`);
+});
