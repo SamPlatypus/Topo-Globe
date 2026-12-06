@@ -96,7 +96,7 @@ html, body {
 }
 .btn:active { background: #ffd970; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.btns .btn { flex: 1 1 140px; width: auto; text-align: center; margin: 0; }
+.btns .btn { flex: 1 1 120px; width: auto; text-align: center; margin: 0; } /* two side by side on a 320 px phone */
 
 .credits { margin-top: 14px; padding: 10px 4px 2px; border-top: 2px solid #ccc; font-size: 14px; line-height: 1.35; color: #222; overflow-wrap: anywhere; }
 .credits h3 { margin: 0 0 6px; font-size: 15px; }
@@ -132,8 +132,22 @@ html, body {
   z-index: 20;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  scroll-padding-bottom: 96px; /* a button scrolled into view (focus, screen reader) stops above the buttons stuck at the foot */
 }
 .sheet.compact { max-height: min(42vh, calc(100vh - 200px)); }
+/* a panel's last row of buttons stays at its foot while its text and profile scroll above it: while
+   measuring the panel is kept low, and after a few points Done was below the fold.  Keep that row to
+   one line of buttons (the measure panel has only Undo point and Done there), or on a small phone it
+   fills the panel */
+.sheet > .btns:last-child {
+  position: sticky;
+  bottom: -12px; /* over the panel's bottom padding, so nothing scrolls into view below the buttons */
+  margin: 10px -14px -12px;
+  padding: 10px 14px 12px;
+  background: var(--paper);
+  border-top: 1px solid #e3e3e3;
+  z-index: 1;
+}
 .sheet.compact .profile { height: 110px; }
 .sheet p { margin: 6px 4px; overflow-wrap: anywhere; }
 .rows { display: grid; gap: 6px; }

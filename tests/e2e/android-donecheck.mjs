@@ -6,10 +6,11 @@
  * With the phone in AIRPLANE MODE: the app opens to the globe, the region file
  * is chosen in the real Android file picker and loads, terrain and 10 m
  * contours show, GPS gets a fix (emulator GNSS), a waypoint drops, a measured
- * line shows its elevation profile, a walking route plans, and after a full
- * `adb reboot` the waypoint is still there.  Real touch input is sent with
- * `adb shell input tap`; the app state is read through the WebView's DevTools
- * protocol (debug build).  Screenshots are taken with screencap.
+ * line shows its elevation profile (with Undo point and Done on screen), a
+ * walking route plans, and after a full `adb reboot` the waypoint is still
+ * there.  Real touch input is sent with `adb shell input tap`; the app state
+ * is read through the WebView's DevTools protocol (debug build).  Screenshots
+ * are taken with screencap.
  *
  * The software-rendered emulator is slow and sometimes unwell: just after boot it
  * can show Android's own "Pixel Launcher isn't responding" box over the app, and it
@@ -386,6 +387,15 @@ try {
   const pr = await page.evaluate(() => ({ n: window.__topo.measure.profile.dist.length, st: window.__topo.measure.profile.stats, h: document.querySelector('#sheet h2')?.textContent }));
   check('measured line shows its elevation profile', pr.n > 50 && (await page.isVisible('#profile')), `${pr.h}; ↑${Math.round(pr.st.ascent)} m ↓${Math.round(pr.st.descent)} m`);
   screencap('08-measure-profile.png');
+  // the panel is kept low while measuring, so it scrolls: Undo point and Done must show without scrolling it
+  // (look before tapping, as tapSel scrolls to a button first)
+  const foot = await page.evaluate(() => ['m-undo', 'm-done'].map((a) => {
+    const e = document.querySelector(`#sheet [data-action="${a}"]`);
+    const r = e?.getBoundingClientRect();
+    const at = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { a, ok: !!r && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && !!at && e.contains(at), y: r ? `${Math.round(r.top)}–${Math.round(r.bottom)}` : 'missing', h: innerHeight };
+  }));
+  check('measure panel shows Undo point and Done without scrolling', foot.every((b) => b.ok), `${foot.map((b) => `${b.a} at y ${b.y}`).join(', ')} of ${foot[0].h} px`);
   await tapSel('[data-action="m-done"]');
   await expectMode('browse');
   await sleep(800);

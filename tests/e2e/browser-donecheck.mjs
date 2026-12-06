@@ -4,9 +4,9 @@
  *   node tests/e2e/browser-donecheck.mjs <dist-url> <region.topo> <out-dir>
  *
  * Steps mirror the phone done-check: globe -> region loads -> terrain + 10 m
- * contours -> GPS fix -> waypoint -> measured line with elevation profile ->
- * walking route -> Facilities switch off -> restart (persistent profile) ->
- * waypoint still there, Facilities still off.
+ * contours -> GPS fix -> waypoint -> measured line with elevation profile
+ * (Undo point and Done on screen) -> walking route -> Facilities switch off ->
+ * restart (persistent profile) -> waypoint still there, Facilities still off.
  * Fails (exit 1) on any network request to another origin.
  */
 import { createRequire } from 'node:module';
@@ -161,6 +161,15 @@ const prof = await page.evaluate(() => ({ n: window.__topo.measure.profile.dist.
 check('measured line shows its elevation profile', prof.n > 50 && (await page.isVisible('#profile')),
   `${prof.text}; ${prof.n} samples; ↑${Math.round(prof.st.ascent)} m ↓${Math.round(prof.st.descent)} m; ${Math.round(prof.st.min)}–${Math.round(prof.st.max)} m`);
 await shot(page, '07-measure-profile.png');
+// the panel is kept low while measuring, so it scrolls: Undo point and Done must show without scrolling it
+// (look before clicking, as page.click scrolls to a button first)
+const foot = await page.evaluate(() => ['m-undo', 'm-done'].map((a) => {
+  const e = document.querySelector(`#sheet [data-action="${a}"]`);
+  const r = e?.getBoundingClientRect();
+  const at = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+  return { a, ok: !!r && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && !!at && e.contains(at), y: r ? `${Math.round(r.top)}–${Math.round(r.bottom)}` : 'missing', h: innerHeight };
+}));
+check('measure panel shows Undo point and Done without scrolling', foot.every((b) => b.ok), `${foot.map((b) => `${b.a} at y ${b.y}`).join(', ')} of ${foot[0].h} px`);
 await page.click('[data-action="m-done"]');
 
 // 7. walking route

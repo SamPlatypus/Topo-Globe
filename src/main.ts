@@ -620,8 +620,9 @@ async function updateMeasure(): Promise<void> {
       <div class="row"><span>Elevation</span><b>${fmtElev(st.min)} – ${fmtElev(st.max)}</b></div>
     </div>
     <canvas id="profile" class="profile" aria-label="Elevation profile"></canvas>
+    <div class="btns">${pts.length >= 3 ? btn('m-close', state.measure.closed ? 'Open line' : 'Close shape (area)') : ''}${btn('m-clear', 'Clear')}</div>
     <p class="note">WGS84 ellipsoid (Karney). Magnetic declination ${fmtDecl(decl)} (WMM2025). Ascent/descent ignore changes under ${ASCENT_THRESHOLD_M} m (grid noise).</p>
-    <div class="btns">${btn('m-undo', 'Undo point')}${pts.length >= 3 ? btn('m-close', state.measure.closed ? 'Open line' : 'Close shape (area)') : ''}${btn('m-clear', 'Clear')}${btn('m-done', 'Done')}</div>`);
+    <div class="btns">${btn('m-undo', 'Undo point')}${btn('m-done', 'Done')}</div>`);
   attachProfile(prof);
 }
 
@@ -771,7 +772,8 @@ sheetEl.addEventListener('click', (e) => {
       break;
     }
     case 'm-undo': state.measure.pts.pop(); renderMeasure(); void updateMeasure(); break;
-    case 'm-close': state.measure.closed = !state.measure.closed; renderMeasure(); void updateMeasure(); break;
+    // the button sits under the profile: show the panel from the top, where the area appears
+    case 'm-close': state.measure.closed = !state.measure.closed; renderMeasure(); void updateMeasure().then(() => sheetEl.scrollTo({ top: 0 })); break;
     case 'm-clear': state.measure.pts = []; state.measure.closed = false; renderMeasure(); void updateMeasure(); break;
     case 'm-done': endModes(); break;
     case 'r-from-gps': { const f = currentFix(); if (f) { state.route.from = [f.lon, f.lat]; renderRoute(); updateRoutePanel(); } break; }
