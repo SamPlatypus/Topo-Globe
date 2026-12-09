@@ -1,0 +1,1586 @@
+{
+  "builds": [
+    {
+      "version": "0.1.24",
+      "file": "apk/topo-globe-0.1.24.apk",
+      "bytes": 4702850,
+      "sha256": "0f6edb206689350958a9571d0cc47ad13edf4fa03c5d3f6618682cf6b50c0227",
+      "date": "2026-12-09T18:41:38.764Z",
+      "commit": "561f4074573ac313729f79b1bbc46e5120bf5525",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/48375473955",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 692–748, m-done at y 692–748 of 842 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 0977732e… → 11df19d1…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.24/android/01-launch-welcome-menu.png",
+          "donecheck/0.1.24/android/02-globe.png",
+          "donecheck/0.1.24/android/03-file-picker.png",
+          "donecheck/0.1.24/android/04-region-loaded.png",
+          "donecheck/0.1.24/android/05-terrain-contours.png",
+          "donecheck/0.1.24/android/06-gps-fix.png",
+          "donecheck/0.1.24/android/07-waypoint.png",
+          "donecheck/0.1.24/android/08-measure-profile.png",
+          "donecheck/0.1.24/android/09-route.png",
+          "donecheck/0.1.24/android/10-after-reboot-waypoints.png"
+        ]
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 709–765, m-done at y 709–765 of 860 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 6 toilets, 1 fountains (map idle 6.0 s after the jump, drawn at 6.0 s); off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.24/browser/01-welcome-menu.png",
+          "donecheck/0.1.24/browser/02-globe.png",
+          "donecheck/0.1.24/browser/03-region-loaded.png",
+          "donecheck/0.1.24/browser/04-terrain-contours.png",
+          "donecheck/0.1.24/browser/05-gps-fix.png",
+          "donecheck/0.1.24/browser/06-waypoint.png",
+          "donecheck/0.1.24/browser/07-measure-profile.png",
+          "donecheck/0.1.24/browser/08-route.png",
+          "donecheck/0.1.24/browser/09-layers-facilities-off.png",
+          "donecheck/0.1.24/browser/10-after-restart-waypoints.png"
+        ]
+      }
+    },
+    {
+      "version": "0.1.23",
+      "file": "apk/topo-globe-0.1.23.apk",
+      "bytes": 4702850,
+      "sha256": "bd509478ef37df2ddc81ea6364fffe249d846f4027771ddf0a1a7414253376b0",
+      "date": "2026-12-09T12:48:19.319Z",
+      "commit": "9765e335f38c94622d33ff96acd1290ee9280bf2",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/48303881470",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 692–748, m-done at y 692–748 of 842 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 4d9ed057… → a88088ab…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.23/android/01-launch-welcome-menu.png",
+          "donecheck/0.1.23/android/02-globe.png",
+          "donecheck/0.1.23/android/03-file-picker.png",
+          "donecheck/0.1.23/android/04-region-loaded.png",
+          "donecheck/0.1.23/android/05-terrain-contours.png",
+          "donecheck/0.1.23/android/06-gps-fix.png",
+          "donecheck/0.1.23/android/07-waypoint.png",
+          "donecheck/0.1.23/android/08-measure-profile.png",
+          "donecheck/0.1.23/android/09-route.png",
+          "donecheck/0.1.23/android/10-after-reboot-waypoints.png"
+        ]
+      },
+      "browser": {
+        "status": "failure",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 709–765, m-done at y 709–765 of 860 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": false,
+            "detail": "drawn with it on: 0 toilets, 0 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.23/browser/01-welcome-menu.png",
+          "donecheck/0.1.23/browser/02-globe.png",
+          "donecheck/0.1.23/browser/03-region-loaded.png",
+          "donecheck/0.1.23/browser/04-terrain-contours.png",
+          "donecheck/0.1.23/browser/05-gps-fix.png",
+          "donecheck/0.1.23/browser/06-waypoint.png",
+          "donecheck/0.1.23/browser/07-measure-profile.png",
+          "donecheck/0.1.23/browser/08-route.png",
+          "donecheck/0.1.23/browser/09-layers-facilities-off.png",
+          "donecheck/0.1.23/browser/10-after-restart-waypoints.png"
+        ]
+      }
+    },
+    {
+      "version": "0.1.22",
+      "file": "apk/topo-globe-0.1.22.apk",
+      "bytes": 4702850,
+      "sha256": "06f7fb021699cbd698106bcb3bd2d51c3cb7c522fbc65d62bd642a49c03619dd",
+      "date": "2026-12-09T12:27:11.743Z",
+      "commit": "8578aa2ccbe97a4c14f2866db0b88b9e66b54854",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/48299594378",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 692–748, m-done at y 692–748 of 842 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 5b43c03c… → c4b57e00…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.22/android/01-launch-welcome-menu.png",
+          "donecheck/0.1.22/android/02-globe.png",
+          "donecheck/0.1.22/android/03-file-picker.png",
+          "donecheck/0.1.22/android/04-region-loaded.png",
+          "donecheck/0.1.22/android/05-terrain-contours.png",
+          "donecheck/0.1.22/android/06-gps-fix.png",
+          "donecheck/0.1.22/android/07-waypoint.png",
+          "donecheck/0.1.22/android/08-measure-profile.png",
+          "donecheck/0.1.22/android/09-route.png",
+          "donecheck/0.1.22/android/10-after-reboot-waypoints.png"
+        ]
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 709–765, m-done at y 709–765 of 860 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 6 toilets, 1 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": [
+          "donecheck/0.1.22/browser/01-welcome-menu.png",
+          "donecheck/0.1.22/browser/02-globe.png",
+          "donecheck/0.1.22/browser/03-region-loaded.png",
+          "donecheck/0.1.22/browser/04-terrain-contours.png",
+          "donecheck/0.1.22/browser/05-gps-fix.png",
+          "donecheck/0.1.22/browser/06-waypoint.png",
+          "donecheck/0.1.22/browser/07-measure-profile.png",
+          "donecheck/0.1.22/browser/08-route.png",
+          "donecheck/0.1.22/browser/09-layers-facilities-off.png",
+          "donecheck/0.1.22/browser/10-after-restart-waypoints.png"
+        ]
+      }
+    },
+    {
+      "version": "0.1.21",
+      "file": "apk/topo-globe-0.1.21.apk",
+      "bytes": 4702794,
+      "sha256": "cba85e7d4c99305735824dc712e6114a996f16a39f696a9f8f9e3940cdc01806",
+      "date": "2026-12-06T16:52:32.411Z",
+      "commit": "2be2747cf769a264447137486a2f0fde21959c96",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/47674550579",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 692–748, m-done at y 692–748 of 842 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 8c5a39d8… → 428d791e…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": []
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "measure panel shows Undo point and Done without scrolling",
+            "ok": true,
+            "detail": "m-undo at y 709–765, m-done at y 709–765 of 860 px"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 6 toilets, 1 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": []
+      }
+    },
+    {
+      "version": "0.1.20",
+      "file": "apk/topo-globe-0.1.20.apk",
+      "bytes": 4702690,
+      "sha256": "bf42f0d26ffde85ce0878d35874fa4650eec48c6e7c993de281a8382d940b85a",
+      "date": "2026-12-06T15:56:07.345Z",
+      "commit": "c600f512ee34193650149bfd6acdeaba5d4d36b0",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/47668973942",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 34f9a05f… → 2c395ec3…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": []
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 6 toilets, 1 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": []
+      }
+    },
+    {
+      "version": "0.1.19",
+      "file": "apk/topo-globe-0.1.19.apk",
+      "bytes": 4702690,
+      "sha256": "56692fedf2b459a203dafa6b753ba42aca9770918de26f3f9b276b161bfee319",
+      "date": "2026-12-06T15:04:13.608Z",
+      "commit": "43883969940c1c61c4cbe09cb334a992ef88c987",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/47640612279",
+      "android": {
+        "status": "failure",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": false,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": false,
+            "detail": ""
+          },
+          {
+            "name": "done-check ran to completion",
+            "ok": false,
+            "detail": "page.waitForFunction: Timeout 240000ms exceeded."
+          }
+        ],
+        "shots": []
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 6 toilets, 1 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": []
+      }
+    },
+    {
+      "version": "0.1.18",
+      "file": "apk/topo-globe-0.1.18.apk",
+      "bytes": 4702638,
+      "sha256": "54b7db9aadc5a63f791612090d211c90d72357e7a0386435dbc5ab9b13fe61a9",
+      "date": "2026-12-06T10:18:38.580Z",
+      "commit": "9283ae79eab53a279827e57937e02a98f35ee7c0",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/47636195161",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 9ee278aa… → 987edc7b…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": []
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "Facilities switch hides toilets and drinking fountains",
+            "ok": true,
+            "detail": "drawn with it on: 5 toilets, 1 fountains; off: 0, 0"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "after a restart the Facilities switch is still off",
+            "ok": true,
+            "detail": "setting false, toilet layer none"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": []
+      }
+    },
+    {
+      "version": "0.1.17",
+      "file": "apk/topo-globe-0.1.17.apk",
+      "bytes": 4702518,
+      "sha256": "f7ef855d587de79d0023e5fc6a33e915378517f269b731a6909d20b1ca88a210",
+      "date": "2026-12-02T05:48:06.458Z",
+      "commit": "717c0273028d86a10a4d071dab2548e5d4160809",
+      "branch": "ccr-b4fed5af-s3mplh",
+      "run": "https://github.com/SamPlatypus/Topo-Globe/actions/runs/46818847726",
+      "android": {
+        "status": "success",
+        "results": [
+          {
+            "name": "APK has no INTERNET permission",
+            "ok": true,
+            "detail": "requested: android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION"
+          },
+          {
+            "name": "phone is in airplane mode",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "app opens to the globe",
+            "ok": true,
+            "detail": "{\"p\":\"globe\",\"z\":1.4}"
+          },
+          {
+            "name": "region chosen in the Android file picker",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain shows",
+            "ok": true,
+            "detail": "pitch 60"
+          },
+          {
+            "name": "10 m contours show",
+            "ok": true,
+            "detail": "1109 features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±5 m at -37.85710, 145.35570 (gps)"
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; ↑349 m ↓79 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "phone restarted",
+            "ok": true,
+            "detail": "adb reboot; kernel boot id 6a72a122… → 9bd426a5…"
+          },
+          {
+            "name": "still in airplane mode after reboot",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "after a reboot the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          }
+        ],
+        "shots": []
+      },
+      "browser": {
+        "status": "success",
+        "results": [
+          {
+            "name": "menu open at launch with welcome line",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "first tap folds the menu to the dots",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "opens on the 3D globe",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "region file loads",
+            "ok": true,
+            "detail": "S38E145 Melbourne East & Yarra Ranges 7.64 MiB"
+          },
+          {
+            "name": "tapping the loaded region flies into the 3D map",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "3D terrain is on",
+            "ok": true,
+            "detail": "pitch 60, zoom 14.2"
+          },
+          {
+            "name": "10 m contours drawn on the device",
+            "ok": true,
+            "detail": "1109 contour features, levels 40,60,80,100,120,140,150,160,180,190,200,210"
+          },
+          {
+            "name": "tracks and roads shown",
+            "ok": true,
+            "detail": "7607 road/track features"
+          },
+          {
+            "name": "GPS gets a fix",
+            "ok": true,
+            "detail": "±7 m at -37.85710, 145.35570"
+          },
+          {
+            "name": "accuracy circle and position drawn",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "waypoint drops",
+            "ok": true,
+            "detail": "WP 1 at -37.85710, 145.35570, 577 m (gps)"
+          },
+          {
+            "name": "measured line shows its elevation profile",
+            "ok": true,
+            "detail": "2.77 km; 186 samples; ↑349 m ↓79 m; 296–584 m"
+          },
+          {
+            "name": "walking route plans",
+            "ok": true,
+            "detail": "4.35 km · 1 h 16 min; 79 points; via Caterpillar Track → Range Road → Olinda Crescent → Mount Dandenong Tourist Road → Perrins Creek Road"
+          },
+          {
+            "name": "after a restart the waypoint is still there",
+            "ok": true,
+            "detail": "waypoints: WP 1; regions: S38E145"
+          },
+          {
+            "name": "no network requests to other origins",
+            "ok": true,
+            "detail": ""
+          }
+        ],
+        "shots": []
+      }
+    }
+  ]
+}
