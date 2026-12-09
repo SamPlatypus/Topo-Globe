@@ -35,6 +35,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle # keep Gradle's downloads between builds: Maven Central often refuses GitHub's runners (429)
       - id: ver
         run: echo "version=0.1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - run: npm ci --no-audit --no-fund
