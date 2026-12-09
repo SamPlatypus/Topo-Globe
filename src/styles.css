@@ -193,6 +193,7 @@ html, body {
   text-align: center;
   box-shadow: var(--shadow);
   overflow-wrap: anywhere;
+  pointer-events: none; /* a notice is only read: a tap on it goes through to the map or button underneath */
 }
 .crosshair { position: fixed; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; z-index: 15; }
 .crosshair::before, .crosshair::after { content: ''; position: absolute; background: #000; }

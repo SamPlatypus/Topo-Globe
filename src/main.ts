@@ -594,7 +594,7 @@ async function updateMeasure(): Promise<void> {
   const pts = state.measure.pts;
   if (pts.length < 2) {
     showSheet(`<h2>Measure</h2><p>Tap the map to add points along a line. ${pts.length ? 'Tap the next point.' : 'Tap the first point.'}</p>
-      <div class="btns">${pts.length ? btn('m-undo', 'Undo point') : ''}${btn('m-done', 'Done')}</div>`);
+      <div class="btns">${pts.length ? btn('m-undo', 'Undo point') : ''}${btn('m-done', 'Done')}</div>`, 'measure');
     return;
   }
   const seq = ++measureSeq;
@@ -622,7 +622,7 @@ async function updateMeasure(): Promise<void> {
     <canvas id="profile" class="profile" aria-label="Elevation profile"></canvas>
     <div class="btns">${pts.length >= 3 ? btn('m-close', state.measure.closed ? 'Open line' : 'Close shape (area)') : ''}${btn('m-clear', 'Clear')}</div>
     <p class="note">WGS84 ellipsoid (Karney). Magnetic declination ${fmtDecl(decl)} (WMM2025). Ascent/descent ignore changes under ${ASCENT_THRESHOLD_M} m (grid noise).</p>
-    <div class="btns">${btn('m-undo', 'Undo point')}${btn('m-done', 'Done')}</div>`);
+    <div class="btns">${btn('m-undo', 'Undo point')}${btn('m-done', 'Done')}</div>`, 'measure');
   attachProfile(prof);
 }
 
@@ -729,11 +729,17 @@ function btn(action: string, label: string, extra = ''): string {
   return `<button class="btn" data-action="${action}" ${extra}>${label}</button>`;
 }
 
-function showSheet(html: string): void {
+/** Show a panel.  It opens at its top: a closed panel would otherwise reopen where the last one was left
+ *  scrolled (the browser keeps that), hiding the new heading.  A panel of the same kind redrawn while open
+ *  (the measure panel after each point, while its profile is being read) stays where it is. */
+function showSheet(html: string, kind = ''): void {
+  const redraw = kind !== '' && !sheetEl.classList.contains('hidden') && sheetEl.dataset.kind === kind;
   sheetEl.innerHTML = html;
+  sheetEl.dataset.kind = kind;
   sheetEl.classList.remove('hidden');
   // while measuring or routing, keep the sheet low so the map stays tappable
   sheetEl.classList.toggle('compact', state.mode !== 'browse');
+  if (!redraw) sheetEl.scrollTop = 0;
 }
 function closeSheet(): void {
   sheetEl.classList.add('hidden');

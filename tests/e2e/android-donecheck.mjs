@@ -168,9 +168,8 @@ async function installTapRecorder() {
 const tapCss = (x, y) => tapXY(view.left + x * view.dpr, view.top + y * view.dpr);
 /** Tap an element of the page and wait until the click lands on it, so the next tap cannot overtake a
  *  late one.  A tap that never reaches the app is repeated once; a click that lands elsewhere fails.
- *  Like a person, first bring the element into view (the measure panel scrolls: after a few points its
- *  buttons sit below the fold) and wait, at most 10 s, until it has stopped moving (the menu slides
- *  open) and nothing covers it (a passing notice such as "Slow phone detected"). */
+ *  Like a person, first bring the element into view (a panel's text scrolls under its pinned buttons)
+ *  and wait, at most 10 s, until it has stopped moving (the menu slides open) and nothing covers it. */
 async function tapSel(sel) {
   for (let attempt = 1; ; attempt++) {
     const r = await page.evaluate(async (s) => {
