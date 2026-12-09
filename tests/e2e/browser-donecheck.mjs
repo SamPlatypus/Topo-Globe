@@ -185,13 +185,23 @@ await shot(page, '08-route.png');
 await page.click('[data-action="r-done"]');
 
 // 8. Map layers: the Facilities switch hides the toilets and drinking fountains (Box Hill, zoom 16)
-await page.evaluate(() => window.__map.jumpTo({ center: [145.1215, -37.8192], zoom: 16, pitch: 0, bearing: 0 }));
-await idle(page, 60000);
 const facilities = () => page.evaluate(() => {
   const m = window.__map;
   const drawn = m.queryRenderedFeatures({ layers: ['poi', 'poi-toilets'].filter((id) => m.getLayer(id)) });
   return { toilets: drawn.filter((f) => f.properties.t === 9).length, fountains: drawn.filter((f) => f.properties.t === 7).length };
 });
+const jumped = Date.now();
+await page.evaluate(() => window.__map.jumpTo({ center: [145.1215, -37.8192], zoom: 16, pitch: 0, bearing: 0 }));
+await idle(page, 60000);
+const idleAfter = (Date.now() - jumped) / 1000;
+// On GitHub's runners this once counted none here, where every other build counted 7:
+// count once some are drawn, waiting at most 60 s more (none by then still fails the check)
+const seen = await page.waitForFunction(() => {
+  const m = window.__map;
+  return m.queryRenderedFeatures({ layers: ['poi', 'poi-toilets'].filter((id) => m.getLayer(id)) })
+    .some((f) => f.properties.t === 9 || f.properties.t === 7);
+}, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+const seenAfter = (Date.now() - jumped) / 1000;
 const fOn = await facilities();
 await page.click('#dots');
 await page.click('[data-action="layers"]');
@@ -202,7 +212,8 @@ await page.click('#dots');
 await idle(page, 60000);
 const fOff = await facilities();
 check('Facilities switch hides toilets and drinking fountains', fOn.toilets + fOn.fountains > 0 && fOff.toilets + fOff.fountains === 0,
-  `drawn with it on: ${fOn.toilets} toilets, ${fOn.fountains} fountains; off: ${fOff.toilets}, ${fOff.fountains}`);
+  `drawn with it on: ${fOn.toilets} toilets, ${fOn.fountains} fountains (map idle ${idleAfter.toFixed(1)} s after the jump, ` +
+  `${seen ? 'drawn' : 'still none'} at ${seenAfter.toFixed(1)} s); off: ${fOff.toilets}, ${fOff.fountains}`);
 
 // 9. "reboot": close the browser profile completely and reopen it
 clearInterval(gnss);
