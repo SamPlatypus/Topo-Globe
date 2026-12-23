@@ -145,8 +145,8 @@ towards the equator (about 105 km at 19°S, 109 km at 11°S).
 ```
 
 - Every cell holding at least 15 km² of the state's land (Natural Earth 1:10m state outline) is listed: 40 cells for
-  Victoria, including five "border strips" that are almost all South Australia (`S35E140` … `S39E140`).
-- `name` is written by hand from local landmarks (towns, parks, ranges), at most about 40 characters.
+  Victoria, including five "border strips" (`S35E140` … `S39E140`) that hold only 21–333 km² of Victoria each.
+- `name` is written by hand from local landmarks (towns, parks, ranges); the longest today is 37 characters.
 - `vicKm2` is the state's land area in the cell.
 - `SAMPLE_REGION = 'S38E145'` is the cell the done-checks load.
 - `VIC_OUTLINE` is the simplified state outline used for the highlight on the globe.
@@ -165,7 +165,7 @@ Who reads the catalogue:
 
 | Asset | Where from | How | Licence / credit | Failure mode and fallback |
 |---|---|---|---|---|
-| Copernicus DEM GLO-30 | `https://copernicus-dem-30m.s3.amazonaws.com` (public COGs) | `prepare_dem.py`: tile + S, E, SE neighbours; 5 tries, backoff 2–32 s; cached in `work/cop` | Copernicus WorldDEM-30 credit (verbatim in `credits.ts`); heights on the EGM2008 geoid | 403/404 means no tile = open ocean (0 m); a cell with no tile at all is refused ("all ocean") |
+| Copernicus DEM GLO-30 | `https://copernicus-dem-30m.s3.amazonaws.com` (public COGs) | `prepare_dem.py`: tile + S, E, SE neighbours; 5 tries, backoff 2–32 s; cached in `work/cop` | Copernicus WorldDEM-30 credit (verbatim in `credits.ts`); heights on the EGM2008 geoid | 403/404 means no tile (open ocean): a missing neighbour repeats the cell's own edge row or column; a cell without its own tile is refused ("all ocean") |
 | OpenStreetMap | Geofabrik `australia-latest.osm.pbf` (about 1.09 GB); mirror `download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf` | CI: 3 rounds Geofabrik then mirror, a stall (< 256 kB/s for 3 min) or 40 min ends an attempt; per cell `osmium extract -b W-0.05,S-0.05,E+0.05,N+0.05 --strategy complete_ways` | ODbL 1.0, "© OpenStreetMap contributors"; region files are a derived database under the ODbL | both mirrors down: the build stops with an error; local builds: Geofabrik connections have been reset through some proxies while the mirror worked |
 | Vicmap Hydro **[VIC]** | DataVic WFS `https://opendata.maps.vic.gov.au/geoserver/wfs` | `fetch_vicmap.py`: layers `hy_watercourse`, `hy_water_area_polygon`, `hy_water_point`; bbox ±0.005°; pages of 5000 sorted by `ufi`; de-duplicated by `ufi`; fails if fewer than 99.9 % of `numberMatched` arrive; 6 tries, 2–32 s backoff | CC BY 4.0, © State of Victoria (Department of Transport and Planning), with a "Changes:" statement | no cache and no fallback: an outage stops the build (23 Dec 2026: HTTP 504 on every request from 05:15 UTC; DataVic's only notice was a planned outage on 1–2 Dec) |
 | Natural Earth | bundled `src/assets/world.json`, built by `scripts/build_world.py` | 110m world; 10m land, state borders and big lakes inside the south-east Australia window `box(136, -44, 154, -31)` | public domain | – |
@@ -216,11 +216,12 @@ needs the live service.
 
 **Ways kept** (`classify_way`): `highway=*` mapped to 13 classes (motorway … steps). Left off: sidewalks, crossings,
 traffic islands, access aisles (`footway=*`), driveways, parking aisles and drive-throughs (`service=*`), areas,
-indoor ways, private service roads without a foot permission.
+indoor ways, service roads with `access=private` or `access=no` and no foot permission.
 
 **Attributes**: flags bridge, tunnel, ford, unpaved (surface list, or a track without a surface), no-foot (motorway,
 `foot=no|private|use_sidepath`, `access=no` without a foot permission), private (`access=private|customers|permit`
-without one); SAC scale 1–6 on tracks and paths; name = `name`, else `ref`.
+without one); SAC scale 1–6 (kept for tracks, paths, footways, cycleways, bridleways and steps); name = `name`,
+else `ref`.
 
 **Region edges** (`cut_runs`): each way is cut to the runs of nodes inside the cell plus one outside neighbour on
 each side, so a way crossing the edge ends at the same outside node in both files.
@@ -241,8 +242,9 @@ node to the nearest free point), the nodes either side of the cell edge are kept
 points first in node-id order (so both files place them alike), and a node only this file has is never nudged out
 of the cell.
 
-**POIs**: nodes (and centroids of areas) tagged peak, saddle, cave entrance, alpine or wilderness hut, shelter
-(not public transport), camp site, drinking water, viewpoint, toilets; `ele` parsed when numeric.
+**POIs**: nodes, and closed ways at the mean of their nodes, tagged peak, saddle, cave entrance, alpine or wilderness
+hut, shelter (not public transport), camp site, drinking water, viewpoint, toilets; `ele` is read from nodes when it
+is a number (a trailing "m" is allowed); areas carry none.
 
 **Sea** (`sea_polygon`, `sea_areas`): the cell is cut along the `natural=coastline` ways into faces, and every
 coastline segment votes, by its length, "sea" for the face 1 cm to its right and "land" for the face 1 cm to its
@@ -363,7 +365,7 @@ with offset, length, extent, feature counts and optional `salt[]`, `nameCount`, 
 |---|---|---|---|
 | Road class | 4-bit symbol | 13 (0–12) | 3 |
 | Road flags | 6 bits | 6 | 0 |
-| SAC scale | unsigned int, classes ≥ 7 only | 0–6 | – |
+| SAC scale | unsigned int, only for classes 7–12 (track … steps) | 0–6 | – |
 | Water line class | 2-bit symbol | 4 (river, stream, channel, connector) | **0** |
 | Water line hierarchy | 2-bit symbol | 3 (0–2) | 1 |
 | Water area class | 2-bit symbol | 4 (lake, sea, river, wetland) | **0** |
@@ -412,7 +414,8 @@ border strip `S37E140` is 3.84 MB, 93 % of it terrain.
   before 8; one label per water body at its pole of inaccessibility; pieces with the same name within 2 km share
   one label, also across a region edge; salt ones say "(salt)" unless the name already does ("Salt Lake").
 - **Sea** **[built]**: from zoom 8, a file with `vec.sea` paints land under its whole cell and its own sea on top;
-  below zoom 8 and outside loaded regions the bundled 1:10M coast is drawn.
+  below zoom 8 and outside loaded regions the bundled Natural Earth coast is drawn (1:10M in south-east
+  Australia, 1:110M elsewhere).
 - **Catalogue use** **[VIC]**: the cell grid and outline on the globe, the "not loaded yet" sheet (which names the
   file `vic_<ID>.topo`), the welcome line, and the default view `[140, -40, 150, -33]` when no region is loaded.
 - **State-neutral calculations** **[built]**: geodesics (Karney), MGA2020 grid references by the general UTM zone
@@ -446,8 +449,8 @@ curl -L -o work/australia-latest.osm.pbf https://download.geofabrik.de/australia
   with `--clobber`; merge the run's index into the release's.
 - **Concurrency**: one Regions run per branch at a time; a new run waits for the running one rather than cancelling
   it (GitHub keeps one waiting run per group: a third dispatch replaces the waiting one).
-- **Timings**: all 40 cells 55 min (5 Dec 2026); runs for one or a few cells took 3 to 26 minutes (2–3 Dec 2026),
-  much of it the OSM download.
+- **Timings**: all 40 cells 55 min (5 Dec 2026); the runs of 1–3 Dec 2026, each for its own set of cells, took 2.6
+  to 79 minutes.
 
 ### 9.3 The App workflow (`.github/workflows/app.yml`) **[built]**
 
@@ -482,7 +485,7 @@ curl -L -o work/australia-latest.osm.pbf https://download.geofabrik.de/australia
 | App unit tests | `tests/unit/*.test.ts` (38 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m, every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
-| Sea | `tools/checks/osm_sea.py` (known places per cell) and `tools/checks/sea-points.mts` on the built file | every known place on the right side |
+| Sea | `tools/checks/osm_sea.py <extract>` (the sea rule on the OSM extract, at known places per cell) and `tools/checks/sea-points.mts` (the built file) | every known place on the right side |
 | Salt lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled, tiles carry them salt |
 | In-app views and routes | `node tools/checks/region-check.mjs <prefix> <spec>` | views draw contours, roads, water, names; routes plan; **0 external requests** |
 | Done-checks | App workflow | 18 browser checks and 18 Android checks pass |
@@ -634,8 +637,9 @@ Decisions to take before the second state:
    for the rest, or rename all; the app does not care, people and the download page do.
 4. **Release and index**: one release and one index keyed by id works for any number of states; rename the release
    title.
-5. **Border strips**: decide whether a cell with under 5 % of its land in the catalogue's state is built for the
-   strip alone (today five such cells are 94–97 % South Australia, 14 MB in all, about 93 % of it terrain).
+5. **Border strips**: decide whether a cell holding only a sliver of the state is built in full for that sliver
+   (today the five E140 cells hold 21–333 km² of Victoria each, 94–97 % of each file's roads, water and places are in
+   South Australia, and they are 14 MB in all, 93 % of each file terrain).
 
 ### 12.6 New-state checklist
 
@@ -663,9 +667,9 @@ As re-checked on app 0.1.24 and the region files of 5 December 2026 (decided 23 
 | Item | Measured |
 |---|---|
 | The Murray is unnamed on the South Australian side | about 195 km² over 11 cells |
-| Border strips | five cells 94–97 % South Australia, 14 MB, about 93 % of each file terrain |
+| Border strips | five cells with 21–333 km² of Victoria each; 94–97 % of each file's roads, water and places in South Australia; 14 MB in all; terrain 93 % of each file (S37E140: 3.58 of 3.84 MB) |
 | Toilets with restricted access are drawn | 293 drawn as WC |
-| Terrain walls at the outer edge of the loaded area (0 m outside) | up to 1716 m (S37E148 north edge); seams between loaded files match to 1 m from zoom 11, mean 6–19 m (worst 75.5 m) at zoom 10 and below in the mountains |
+| Terrain walls at the outer edge of the loaded area (0 m outside) | up to 1,716 m (S37E148 north edge); seams between loaded files match to 1 m from zoom 11, mean 6–19 m (worst 75.5 m) at zoom 10 and below in the mountains |
 | Toilets are the text "WC", not an icon | – |
 | Cell labels repeat 2–4 times at zooms 8–9.5 | – |
 
