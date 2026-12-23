@@ -624,8 +624,11 @@ rules (clip, simplify, quantise, salt share, OSM lakes, names off inside lakes) 
 
 ### 12.5 Cells shared by two states **[proposed]**
 
-Principle 3 means a border cell must be one file built from both states' hydrography. Today the Victorian build
-uses Vicmap alone, so in border cells the other side has OSM roads and paths but no state waterways (see 13).
+Principle 3 means a border cell must be one file built from every source that covers it. Today the build uses
+Vicmap alone in every cell, and Vicmap reaches well past the border in places: the waterways drawn in South
+Australia's part of the border strips, such as Ral Ral Creek and the River Murray at Renmark, come from it. A second
+state's source will overlap Vicmap there, so each source must be clipped to its own state (or each feature given one
+owner) before they are merged, or the same river is drawn twice.
 
 Decisions to take before the second state:
 
@@ -666,7 +669,7 @@ As re-checked on app 0.1.24 and the region files of 5 December 2026 (decided 23 
 
 | Item | Measured |
 |---|---|
-| The Murray is unnamed on the South Australian side | about 195 km² over 11 cells |
+| The Murray has no name on the map below the upper river: it is mapped there as river areas, and the app does not label river areas | about 195 km² over 11 cells, including the River Murray in South Australia; named Murray lines only in the upper Murray (about 54 km); the Snowy at Orbost and the Edward River likewise |
 | Border strips | five cells with 21–333 km² of Victoria each; 94–97 % of each file's roads, water and places in South Australia; 14 MB in all; terrain 93 % of each file (S37E140: 3.58 of 3.84 MB) |
 | Toilets with restricted access are drawn | 293 drawn as WC |
 | Terrain walls at the outer edge of the loaded area (0 m outside) | up to 1,716 m (S37E148 north edge); seams between loaded files match to 1 m from zoom 11, mean 6–19 m (worst 75.5 m) at zoom 10 and below in the mountains |
