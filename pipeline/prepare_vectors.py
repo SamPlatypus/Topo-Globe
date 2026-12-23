@@ -280,12 +280,19 @@ def is_osm_lake(t):
             and t.get('intermittent') != 'yes' and t.get('seasonal', 'no') == 'no')
 
 
+def is_osm_salt_pond(t):
+    """Is this OSM area a salt evaporation pond (landuse=salt_pond), in use or disused?  Where Vicmap leaves
+    one out it is drawn as a salt pan (osm_only_lakes): the old saltworks east of Lara, 129 disused ponds."""
+    return t.get('landuse') == 'salt_pond'
+
+
 def load_osm_water(path, W, S, E, N):
     """OSM water areas reaching into the cell, in one pass: (salt, lakes).  salt: salt water (is_osm_salt) as
     shapely geometries in degrees, for marking salt lakes (intermittent ones too).  lakes: lakes, lagoons and
-    ponds that hold water all year (is_osm_lake), as {'g': geometry, 'n': name, 's': salt?}, for the water
-    bodies Vicmap does not map (osm_only_lakes).  Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose
-    members are not all in the extract is skipped."""
+    ponds that hold water all year (is_osm_lake) and salt ponds (is_osm_salt_pond), as {'g': geometry,
+    'n': name, 's': salt?, 'pond': salt pond?}, for the water bodies Vicmap does not map (osm_only_lakes).
+    Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose members are not all in the
+    extract is skipped."""
     fab = osmium.geom.WKBFactory()
     rect = box(W, S, E, N)
     salt, lakes = [], []
@@ -296,6 +303,7 @@ def load_osm_water(path, W, S, E, N):
         t = o.tags
         is_salt = is_osm_salt(t)
         is_lake = is_osm_lake(t)
+        is_pond = is_osm_salt_pond(t)
         if not (is_salt or is_lake):
             continue
         try:
@@ -308,8 +316,8 @@ def load_osm_water(path, W, S, E, N):
             continue
         if is_salt:
             salt.append(g)
-        if is_lake:
-            lakes.append({'g': g, 'n': t.get('name') or '', 's': is_salt})
+        if is_lake or is_pond:
+            lakes.append({'g': g, 'n': t.get('name') or '', 's': is_salt, 'pond': is_pond})
     return salt, lakes
 
 
@@ -912,34 +920,38 @@ OSM_LAKE_VICMAP_SHARE = 0.2   # ... when Vicmap water covers less than this shar
 OSM_LAKE_FLAT_SHARE = 0.3     # ... and Vicmap flood flats (flat_sti) no more than this share
 
 
-def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area, flats=()):
+def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area, flats=(), pond_min_area=None):
     """The OSM lakes Vicmap leaves out, such as coastal lagoons (Mallacoota Inlet, Sydenham Inlet): [(polygon,
     name, salt?), ...].  Within the cell, an OSM lake is left out when Vicmap water covers less than
     OSM_LAKE_VICMAP_SHARE of it; what the coastline already makes sea is cut off.  One that Vicmap's flood
     flats (flats: flat_sti polygons, not drawn) cover more than OSM_LAKE_FLAT_SHARE of is not added: Vicmap
     calls it a flat that is only sometimes under water (Lake Buloke).  Bigger lakes go first and count as
     covered for the rest, so a lagoon mapped both whole and in parts is not drawn twice.  min_area is in
-    the units of the geometries (square degrees)."""
+    the units of the geometries (square degrees).  Salt ponds ('pond' set) are drawn as salt pans: from
+    pond_min_area up (when given; the ponds of a saltworks are small), and whatever flood flats lie under
+    them, since a salt pan is only sometimes wet anyway."""
     cover = list(vic_polys)
     tree = STRtree(cover) if cover else None
     flats = list(flats)
     flat_tree = STRtree(flats) if flats else None
     added = []
     for lk in sorted(osm_lakes, key=lambda lk: -lk['g'].area):
+        pond = lk.get('pond', False)
+        least = pond_min_area if pond and pond_min_area is not None else min_area
         g = lk['g'].intersection(rect)
-        if g.is_empty or g.area < min_area:
+        if g.is_empty or g.area < least:
             continue
         near = [cover[i] for i in tree.query(g, predicate='intersects')] if tree is not None else []
         near += [a for a, _, _ in added if a.intersects(g)]
         if near and unary_union(near).intersection(g).area >= OSM_LAKE_VICMAP_SHARE * g.area:
             continue
-        near_flats = [flats[i] for i in flat_tree.query(g, predicate='intersects')] if flat_tree is not None else []
+        near_flats = [flats[i] for i in flat_tree.query(g, predicate='intersects')] if flat_tree is not None and not pond else []
         if near_flats and unary_union(near_flats).intersection(g).area > OSM_LAKE_FLAT_SHARE * g.area:
             continue
         if sea is not None and not sea.is_empty:
             g = g.difference(sea)
         for pg in (getattr(g, 'geoms', None) or [g]):
-            if pg.geom_type == 'Polygon' and pg.area >= min_area:
+            if pg.geom_type == 'Polygon' and pg.area >= least:
                 added.append((pg, lk['n'], lk['s']))
     return added
 
@@ -1006,7 +1018,8 @@ def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None):
             if cls == 0:
                 lakes.append(pg)
     # lakes Vicmap leaves out, from OSM
-    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky), flats)
+    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky), flats,
+                                    MIN_WATER_AREA_M2 / (kx * ky))
     for pg, name, salt_osm in from_osm_lakes:
         pg2 = pg.simplify(AREA_TOL_M / ky, preserve_topology=True)
         if pg2.is_empty or pg2.geom_type != 'Polygon':

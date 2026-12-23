@@ -485,3 +485,44 @@ class OsmLakeOnFloodFlatTest(unittest.TestCase):
         kept = osm_only_lakes([lake], [], None, self.rect, 1.0, [sbox(10, 10, 15, 20)])  # 25% flats
         self.assertEqual([round(pg.area) for pg, _, _ in kept], [200])
         self.assertEqual(len(osm_only_lakes([lake], [], None, self.rect, 1.0, [sbox(10, 10, 16, 20)])), 1)  # exactly 30%: kept
+
+
+from prepare_vectors import is_osm_salt_pond  # noqa: E402
+
+
+class SaltPondTest(unittest.TestCase):
+    """OSM salt ponds that Vicmap leaves out are drawn as salt pans (the disused saltworks east of Lara)."""
+    rect = sbox(0, 0, 100, 100)
+
+    def pond(self, g):
+        return {'g': g, 'n': '', 's': True, 'pond': True}
+
+    def test_salt_pond_tags(self):
+        self.assertTrue(is_osm_salt_pond({'landuse': 'salt_pond'}))
+        self.assertTrue(is_osm_salt_pond({'landuse': 'salt_pond', 'disused': 'yes'}))  # Lara
+        self.assertFalse(is_osm_salt_pond({'natural': 'water', 'salt': 'yes'}))  # a salt lake: is_osm_lake decides
+
+    def test_ponds_smaller_than_a_lake_are_added_as_salt(self):
+        small = sbox(10, 10, 11, 10.5)  # 0.5: under the lakes' minimum (1.0), over the ponds' (0.1)
+        added = osm_only_lakes([self.pond(small)], [], None, self.rect, 1.0, (), 0.1)
+        self.assertEqual([(round(pg.area, 2), s) for pg, _, s in added], [(0.5, True)])
+        self.assertEqual(osm_only_lakes([self.pond(small)], [], None, self.rect, 1.0), [])  # no pond minimum given
+        lake = {'g': small, 'n': '', 's': False}
+        self.assertEqual(osm_only_lakes([lake], [], None, self.rect, 1.0, (), 0.1), [])  # a lake that small is not
+
+    def test_a_grid_of_ponds_sharing_their_banks_is_added_whole(self):
+        ponds = [self.pond(sbox(10 + 2 * i, 10 + 2 * j, 12 + 2 * i, 12 + 2 * j)) for i in range(3) for j in range(3)]
+        added = osm_only_lakes(ponds, [], None, self.rect, 1.0, (), 0.1)
+        self.assertEqual((len(added), round(sum(pg.area for pg, _, _ in added))), (9, 36))
+
+    def test_ponds_vicmap_maps_are_not_added_again(self):
+        # Cheetham Salt Works: Vicmap maps these ponds, and OSM's salt marks them salt
+        self.assertEqual(osm_only_lakes([self.pond(sbox(10, 10, 20, 20))], [sbox(10, 10, 20, 20)], None, self.rect,
+                                        1.0, (), 0.1), [])
+
+    def test_flood_flats_do_not_stop_a_pond(self):
+        flats = [sbox(0, 0, 100, 100)]
+        added = osm_only_lakes([self.pond(sbox(10, 10, 20, 20))], [], None, self.rect, 1.0, flats, 0.1)
+        self.assertEqual([round(pg.area) for pg, _, _ in added], [100])
+        lake = {'g': sbox(10, 10, 20, 20), 'n': '', 's': False}
+        self.assertEqual(osm_only_lakes([lake], [], None, self.rect, 1.0, flats, 0.1), [])  # a lake still is
