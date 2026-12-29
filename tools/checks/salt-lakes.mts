@@ -4,7 +4,8 @@
 // where, or why it has none (the pieces of one lake share a label, on the biggest; tiny ones get none). Then,
 // with the app's own tile code, the zoom-14 tile at each label point must carry that one label, marked salt,
 // and draw the water body marked salt (for an unlabelled piece, the tile at the middle of its bounding box
-// must draw it marked salt). Exits 1 on a BAD.
+// must draw it marked salt). The same for the lakes that are mainly dry (ChunkRef.dry), in a file that lists
+// any. Exits 1 on a BAD.
 import { readFileSync } from 'node:fs';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader as Pbf } from 'pbf';
@@ -22,7 +23,9 @@ const tileY = (lat: number) => {
 let bad = 0;
 const world = new World();
 world.regions = files.map((file) => new Region(file, new Uint8Array(readFileSync(file)), true));
-for (const reg of world.regions) {
+const MARKS = [['salt', 'salt lakes and pans'], ['dry', 'mainly dry lakes']] as const;
+for (const reg of world.regions) for (const [mark, what] of MARKS) {
+  if (mark === 'dry' && !reg.meta.vec.chunks.some((c) => c.dry)) continue;
   const names = reg.nameTable();
   const sc = reg.meta.vec.scale;
   const tiles = new Map<string, VectorTile | null>();
@@ -42,7 +45,7 @@ for (const reg of world.regions) {
   const lines: string[] = [];
   reg.meta.vec.chunks.forEach((c, ci) => {
     const A = reg.chunk(ci).areas;
-    for (const i of c.salt ?? []) {
+    for (const i of c[mark] ?? []) {
       listed++;
       const nm = A.name[i] >= 0 ? names[A.name[i]] : '';
       if (nm) named++;
@@ -50,14 +53,14 @@ for (const reg of world.regions) {
       const lon = lab ? lab.lon! : (A.bbox[4 * i] + A.bbox[4 * i + 2]) / 2 / sc;
       const lat = lab ? lab.lat! : (A.bbox[4 * i + 1] + A.bbox[4 * i + 3]) / 2 / sc;
       const vt = tileAt(lon, lat);
-      const drawnSalt = feats(vt, 'water_areas').some((p) => p.salt === true && (p.name ?? '') === nm);
+      const drawn = feats(vt, 'water_areas').some((p) => p[mark] === true && (p.name ?? '') === nm);
       const problems: string[] = [];
-      if (!drawnSalt) problems.push('not drawn marked salt');
+      if (!drawn) problems.push(`not drawn marked ${mark}`);
       if (nm && lab) {
         labelled++;
         const l = feats(vt, 'water_labels').filter((p) => p.name === nm);
         if (l.length !== 1) problems.push(`${l.length} labels in its tile`);
-        else if (l[0].salt !== true || l[0].lz !== lab.lz) problems.push(`label salt=${l[0].salt} lz=${l[0].lz}`);
+        else if (l[0][mark] !== true || l[0].lz !== lab.lz) problems.push(`label ${mark}=${l[0][mark]} lz=${l[0].lz}`);
       }
       if (problems.length) { bad++; badHere++; }
       if (nm || problems.length) {
@@ -66,7 +69,7 @@ for (const reg of world.regions) {
       }
     }
   });
-  console.log(`${reg.meta.id} ${reg.meta.name}: ${listed} salt lakes and pans, ${named} named, ${labelled} labelled${badHere ? `, ${badHere} BAD` : ''}`);
+  console.log(`${reg.meta.id} ${reg.meta.name}: ${listed} ${what}, ${named} named, ${labelled} labelled${badHere ? `, ${badHere} BAD` : ''}`);
   for (const l of lines) console.log(l);
 }
 process.exit(bad ? 1 : 0);

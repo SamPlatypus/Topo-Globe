@@ -69,7 +69,7 @@ function centre(pts: number[][]): [number, number] {
 // global name table in order of first use (chunk by chunk) for good delta coding
 const rawRoads = vec.roads as { c: number; f: number; n: string; s: number; p: number[][] }[];
 const rawWater = vec.waterLines as { c: number; n: string; h: number; p: number[][] }[];
-const rawAreas = vec.waterAreas as { c: number; n: string; r: number[][][]; s?: number }[];
+const rawAreas = vec.waterAreas as { c: number; n: string; r: number[][][]; s?: number; d?: number }[];
 const rawPois = vec.pois as { t: number; lon: number; lat: number; name: string; ele: number | null }[];
 const tmp: { roads: typeof rawRoads; water: typeof rawWater; areas: typeof rawAreas; pois: typeof rawPois }[] =
   Array.from({ length: CX * CY }, () => ({ roads: [], water: [], areas: [], pois: [] }));
@@ -98,8 +98,10 @@ const chunkBytes: Uint8Array[] = [];
 const chunkRefs: ChunkRef[] = [];
 let off = 0;
 let totalPts = 0;
-// salt lakes and salt pans: their indices among each chunk's water areas (areas keep their order in the chunk)
-const saltIdx = tmp.map((c) => c.areas.flatMap((a, i) => (a.s ? [i] : [])));
+// salt lakes and salt pans, and lakes that are mainly dry: their indices among each chunk's water areas (areas
+// keep their order in the chunk)
+const marked = (mark: 's' | 'd') => tmp.map((c) => c.areas.flatMap((a, i) => (a[mark] ? [i] : [])));
+const saltIdx = marked('s'), dryIdx = marked('d');
 for (const [k, c] of chunks.entries()) {
   const b = encodeChunk(c);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -112,6 +114,7 @@ for (const [k, c] of chunks.entries()) {
     offset: off, length: b.length, ext: Number.isFinite(x0) ? [x0, y0, x1, y1] : [0, 0, 0, 0],
     roads: c.roads.length, water: c.water.length, areas: c.areas.length, pois: c.pois.length,
     ...(saltIdx[k].length ? { salt: saltIdx[k] } : {}),
+    ...(dryIdx[k].length ? { dry: dryIdx[k] } : {}),
   });
   chunkBytes.push(b);
   off += b.length;

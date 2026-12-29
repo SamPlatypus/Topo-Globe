@@ -104,6 +104,35 @@ def source(state, areas=(), lines=(), points=()):
     return s
 
 
+class LakeMarksTest(unittest.TestCase):
+    """How a lake is marked salt or dry (core 6.4)."""
+    lake = box(146.2, -36.7, 146.4, -36.3)
+    osm_salt = [box(146.1, -36.8, 146.5, -36.2)]   # OSM salt water over the whole lake
+
+    def marks(self, *area, osm_salt=()):
+        _, areas, _ = load_hydro([source('NSW', areas=[area])], *CELL, LAT, osm_salt=list(osm_salt))
+        self.assertEqual(len(areas), 1)
+        return areas[0].get('s'), areas[0].get('d')
+
+    def test_osm_marks_a_lake_salt(self):
+        self.assertEqual(self.marks(hydro.A_LAKE, False, 'Lake Tyrrell', self.lake), (None, None))
+        self.assertEqual(self.marks(hydro.A_LAKE, False, 'Lake Tyrrell', self.lake, osm_salt=self.osm_salt), (1, None))
+
+    def test_not_one_its_source_calls_perennial(self):
+        # Lake Macquarie: salt=yes in OSM, a perennial natural waterbody in NSW Hydrography
+        self.assertEqual(self.marks(hydro.A_LAKE, False, 'Lake Macquarie', self.lake, hydro.PERENNIAL, osm_salt=self.osm_salt), (None, None))
+        # what the source itself types as salt stays salt
+        self.assertEqual(self.marks(hydro.A_LAKE, True, 'Salt Lake', self.lake, hydro.PERENNIAL), (1, None))
+
+    def test_a_mainly_dry_lake_is_marked_dry(self):
+        self.assertEqual(self.marks(hydro.A_LAKE, False, 'Lake Mungo', self.lake, hydro.MAINLY_DRY), (None, 1))
+        self.assertEqual(self.marks(hydro.A_LAKE, False, 'Pimpara Lake', self.lake, hydro.MAINLY_DRY, osm_salt=self.osm_salt), (1, 1))
+
+    def test_only_lakes_are_marked_dry(self):
+        for cls in (hydro.A_RIVER, hydro.A_WETLAND):
+            self.assertEqual(self.marks(cls, False, '', self.lake, hydro.MAINLY_DRY), (None, None))
+
+
 class SharedCellTest(unittest.TestCase):
     """Core 12.2: in a cell shared by two built states, each state's water is used only in its own zone."""
     vic_zone = box(146.0, -37.0, 147.0, -36.5)   # the south half

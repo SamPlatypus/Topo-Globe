@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateStyleMin, featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { validateStyleMin, featureFilter, createExpression, latest } from '@maplibre/maplibre-gl-style-spec';
 import { buildStyle, poiFilter } from '../../src/map/style';
 
 test('the map style is valid', () => {
@@ -21,6 +21,31 @@ test('lakes are drawn over the watercourses, river areas and wetlands under them
   const filter = (id: string) => JSON.stringify((style.layers[at(id)] as { filter?: unknown }).filter);
   assert.equal(filter('lake-area'), JSON.stringify(['==', ['get', 'cls'], 0]));
   assert.equal(filter('water-area'), JSON.stringify(['match', ['get', 'cls'], [2, 3], true, false]));
+});
+
+test('salt lakes and mainly dry lakes have their own look, and say so after the name', () => {
+  const style = buildStyle({ bounds: [141, -39, 148, -34] });
+  const spec = latest as unknown as Record<string, Record<string, never>>;
+  const value = (id: string, kind: 'paint' | 'layout', prop: string, properties: Record<string, unknown>): string => {
+    const layer = style.layers.find((l) => l.id === id) as unknown as { type: string; paint: Record<string, unknown>; layout: Record<string, unknown> };
+    const e = createExpression(layer[kind][prop], spec[`${kind}_${layer.type}`][prop]);
+    assert.ok(e.result === 'success', `${id} ${prop}`);
+    return String(e.value.evaluate({ zoom: 12 } as never, { type: 1, properties } as never));
+  };
+  const text = (name: string, marks = {}) => value('lake-label', 'layout', 'text-field', { name, ...marks });
+  assert.equal(text('Lake Hume'), 'Lake Hume');
+  assert.equal(text('Lake Tyrrell', { salt: true }), 'Lake Tyrrell (salt)');
+  assert.equal(text('Bailey Plain Salt Pan', { salt: true }), 'Bailey Plain Salt Pan');
+  assert.equal(text('Lake Mungo', { dry: true }), 'Lake Mungo (dry)');
+  for (const name of ['Dry Lake', 'The Dry Lake', 'Lake Dry']) assert.equal(text(name, { dry: true }), name, 'the name says so already');
+  for (const name of ['Drysdale Lake', 'Wollundry Lagoon']) assert.equal(text(name, { dry: true }), `${name} (dry)`, '"dry" inside a word does not');
+  assert.equal(text('Pimpara Lake', { salt: true, dry: true }), 'Pimpara Lake (salt)', 'a dry salt lake is a salt lake');
+  for (const [id, kind, prop] of [['lake-area', 'paint', 'fill-color'], ['lake-area', 'paint', 'fill-outline-color']] as const) {
+    const [fresh, salt, dry, both] = [{}, { salt: true }, { dry: true }, { salt: true, dry: true }].map((m) => value(id, kind, prop, { cls: 0, ...m }));
+    assert.ok(fresh !== salt && fresh !== dry, `${prop}: ${fresh} ${salt} ${dry}`);
+    assert.equal(both, salt);
+    if (prop === 'fill-color') assert.notEqual(salt, dry);
+  }
 });
 
 test('the Facilities switch takes the drinking fountains out of the point layer, and nothing else', () => {

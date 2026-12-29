@@ -6,7 +6,9 @@ module then treats every source the same way:
 
 - it clips to the cell, and in a cell shared by two built states to each state's zone (core 12.2);
 - it drops water areas under MIN_WATER_AREA_M2 and simplifies with the source's own tolerances;
-- it marks a lake salt where OSM salt water covers at least OSM_SALT_SHARE of it;
+- it marks a lake salt where OSM salt water covers at least OSM_SALT_SHARE of it, unless its source calls the
+  lake perennial (New South Wales's coastal lakes);
+- it marks a lake dry where its source calls it mainly dry;
 - it adds the OSM lakes that no state source maps (osm_only_lakes);
 - it leaves a named watercourse unnamed where it runs inside a lake, so no label floats on a lake;
 - it quantises to the file grid.
@@ -18,6 +20,7 @@ import importlib
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from shapely.geometry import box, Point
 from shapely.ops import linemerge, unary_union
@@ -30,6 +33,8 @@ W_RIVER, W_STREAM, W_CHANNEL, W_CONNECTOR = 0, 1, 2, 3
 # Water-area classes (src/shared/vectorcodec.ts AC). Class 1 is the sea, from the OSM coastline
 # (prepare_vectors.sea_areas). Salt lakes and salt pans are lakes that are also marked salt.
 A_LAKE, A_RIVER, A_WETLAND = 0, 2, 3
+# How long a water area holds water, where its source says so (Area.water)
+PERENNIAL, MAINLY_DRY = 'perennial', 'mainly dry'
 # Water point classes (src/shared/vector.ts)
 P_WATERFALL, P_RAPID, P_SPRING = 10, 11, 12
 
@@ -52,6 +57,16 @@ def adapter(source_id):
     return importlib.import_module(ADAPTERS[source_id])
 
 
+class Area(NamedTuple):
+    """One water area of a source. An adapter whose source does not say how long its lakes hold water gives a
+    plain tuple of the first four."""
+    cls: int          # A_*
+    salt: bool        # the source types it as salt
+    name: str
+    geom: object      # shapely polygon
+    water: str = ''   # PERENNIAL or MAINLY_DRY; '' where the source says neither
+
+
 @dataclass
 class HydroInput:
     """One state source's water for one cell, mapped into the fixed classes by its adapter."""
@@ -60,7 +75,7 @@ class HydroInput:
     line_tol_m: float    # Douglas-Peucker tolerance for its lines, from the source's scale
     area_tol_m: float    # ... for its areas
     lines: list = field(default_factory=list)   # (cls W_*, name, hier 0-2, shapely line), in source order
-    areas: list = field(default_factory=list)   # (cls A_*, salt?, name, shapely polygon), in source order
+    areas: list = field(default_factory=list)   # Area, or its first four as a tuple, in source order
     flats: list = field(default_factory=list)   # shapely polygons: flood flats, not drawn; OSM lakes on them are not added
     points: list = field(default_factory=list)  # (poi P_*, name, lon, lat)
 
@@ -180,13 +195,14 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
     flats = []   # state flood flats (not drawn): OSM water on them is not added (osm_only_lakes)
     salt_tree = STRtree(osm_salt) if osm_salt else None
     from_osm = 0
+    dry = 0
     for src in sources:
         clip = zones.get(src.state, rect)
         for g in src.flats:
             g = (g if g.is_valid else g.buffer(0)).intersection(clip)
             if not g.is_empty:
                 flats.append(g)
-        for cls, salt, name, g in src.areas:
+        for cls, salt, name, g, water in (Area(*a) for a in src.areas):
             if not g.is_valid:
                 g = g.buffer(0)
             g = g.intersection(clip)
@@ -200,7 +216,7 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
                 if rings is None:
                     continue
                 piece_salt = salt
-                if cls == A_LAKE and not salt and salt_tree is not None:
+                if cls == A_LAKE and not salt and water != PERENNIAL and salt_tree is not None:
                     near = [osm_salt[i] for i in salt_tree.query(pg, predicate='intersects')]
                     if near and salt_share(pg, near) >= OSM_SALT_SHARE:
                         piece_salt = True
@@ -208,6 +224,9 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
                 area = {'c': cls, 'n': name, 'r': rings}
                 if piece_salt:
                     area['s'] = 1
+                if cls == A_LAKE and water == MAINLY_DRY:
+                    area['d'] = 1
+                    dry += 1
                 areas.append(area)
                 cover.append(pg)
                 if cls == A_LAKE:
@@ -264,7 +283,8 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
                         unnamed += inside
                         lines.append({'c': cls, 'n': '' if inside else name, 'h': hier, 'p': [(q(x), q(y)) for x, y in pts]})
     print(f'Lakes: {len(lakes)} lake pieces, {sum(1 for a in areas if a.get("s"))} salt ({from_osm} of them from '
-          f'{len(osm_salt)} OSM salt areas); {unnamed} named watercourse pieces inside lakes left unnamed', file=sys.stderr)
+          f'{len(osm_salt)} OSM salt areas), {dry} mainly dry; {unnamed} named watercourse pieces inside lakes '
+          f'left unnamed', file=sys.stderr)
     pois = []
     for src in sources:
         zone = zones.get(src.state)

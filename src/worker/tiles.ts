@@ -561,20 +561,22 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         water.push({ type: 2, geom: parts, props });
       }
       const A = ch.areas;
-      const saltList = reg.meta.vec.chunks[ci].salt; // salt lakes and pans (not listed in older files)
-      const salt = saltList ? new Set(saltList) : null;
+      // salt lakes and pans, and mainly dry lakes (not listed in older files)
+      const { salt: saltList, dry: dryList } = reg.meta.vec.chunks[ci];
+      const salt = saltList ? new Set(saltList) : null, dry = dryList ? new Set(dryList) : null;
       for (let i = 0; i < A.n; i++) {
         const bb = i * 4;
         if (A.bbox[bb + 2] < bx0 || A.bbox[bb] > bx1 || A.bbox[bb + 3] < by0 || A.bbox[bb + 1] > by1) continue;
         // class 1 is the sea only in files that carry their own coastline; earlier it was a pondage
         const cls = A.cls[i] === AC.SEA && !reg.meta.vec.sea ? AC.LAKE : A.cls[i];
-        const isSalt = !!salt?.has(i);
+        const isSalt = !!salt?.has(i), isDry = !!dry?.has(i);
         // the name of a lake or wetland: once, in the tile that holds its label point (lakeLabel)
         if (A.name[i] >= 0 && (cls === AC.LAKE || cls === AC.WETLAND) && z >= LABEL_MIN_Z) {
           const lab = lakeLabel(world, reg, ci, A, i, labelMaxZ);
           if (lab && lab.lon! >= b.w && lab.lon! < b.e && lab.lat! > b.s && lab.lat! <= b.n) {
             const props: Record<string, string | number | boolean> = { name: names[A.name[i]], lz: lab.lz, cls };
             if (isSalt) props.salt = true;
+            if (isDry) props.dry = true;
             labels.push({ type: 1, geom: [[(lab.lon! - b.w) * kx, (mercY(lab.lat!) - ty0) * ky]], props });
           }
         }
@@ -599,6 +601,7 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         const props: Record<string, string | number | boolean> = { cls };
         if (A.name[i] >= 0) props.name = names[A.name[i]];
         if (isSalt) props.salt = true;
+        if (isDry) props.dry = true;
         areas.push({ type: 3, geom: rings, props });
       }
       const P = ch.pois;
