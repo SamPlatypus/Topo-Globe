@@ -22,7 +22,7 @@ Facts are dated. Numbers were measured on the published files, the build logs an
 | Files | 40 files, 157.7 MB (157,703,360 bytes), named `vic_<ID>.topo` |
 | Hydro source | Vicmap Hydro (Department of Transport and Planning), from the DataVic WFS |
 | Sample cell | `S38E145` (Melbourne East & Yarra Ranges): the file the done-checks load |
-| App | 0.1.25, built 23 Dec 2026 10:43 UTC from `ecfd67a`: browser done-check 18 passed, 0 failed; Android 18 passed, 0 failed |
+| App | 0.1.26, built 29 Dec 2026 10:30 UTC from `3287239`: browser done-check 18 passed, 0 failed; Android 18 passed, 0 failed |
 | Build history | 55 Regions runs, 227 cell builds, 13.3 hours of CI (section 7) |
 
 ## 2. The catalogue
