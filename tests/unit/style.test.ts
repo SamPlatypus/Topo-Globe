@@ -45,6 +45,11 @@ test('salt lakes and mainly dry lakes have their own look, and say so after the 
     assert.ok(fresh !== salt && fresh !== dry, `${prop}: ${fresh} ${salt} ${dry}`);
     assert.equal(both, salt);
     if (prop === 'fill-color') assert.notEqual(salt, dry);
+    // a mainly dry river area looks like a dry lake; any other looks as before, and so do the wetlands
+    const river = (m = {}) => value('water-area', kind, prop, { cls: 2, ...m });
+    assert.equal(river({ dry: true }), dry);
+    assert.equal(river(), fresh);
+    if (prop === 'fill-color') assert.ok(![fresh, salt, dry].includes(value('water-area', kind, prop, { cls: 3 })), 'wetlands have their own');
   }
 });
 

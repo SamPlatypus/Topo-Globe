@@ -561,7 +561,7 @@ export function vectorTile(world: World, z: number, x: number, y: number): Uint8
         water.push({ type: 2, geom: parts, props });
       }
       const A = ch.areas;
-      // salt lakes and pans, and mainly dry lakes (not listed in older files)
+      // salt lakes and pans, and mainly dry lakes and river areas (not listed in older files)
       const { salt: saltList, dry: dryList } = reg.meta.vec.chunks[ci];
       const salt = saltList ? new Set(saltList) : null, dry = dryList ? new Set(dryList) : null;
       for (let i = 0; i < A.n; i++) {

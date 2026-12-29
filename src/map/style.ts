@@ -30,6 +30,8 @@ export function poiFilter(facilities: boolean): FilterSpecification {
 
 /** zoom from which loaded regions draw their own coastline instead of the world map's */
 const SEA_MINZOOM = 8;
+/** the bed of lakes and river areas that are mainly dry, and the shore of the dry ones and of salt lakes */
+const DRY_BED = '#e9dcb4', PALE_SHORE = '#7a95a8';
 
 export function buildStyle(o: StyleOptions): StyleSpecification {
   const b = o.bounds ?? [140, -40, 150, -33];
@@ -66,10 +68,11 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'hillshade-method': 'multidirectional',
       } },
       { id: 'slope', type: 'raster', source: 'slope', minzoom: 10, paint: { 'raster-opacity': z([[10, 0], [11, 0.85]]), 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
-      // river areas (2) and wetlands (3, pale blue), under the watercourses that run through them
+      // river areas (2) and wetlands (3, pale blue), under the watercourses that run through them; river areas
+      // that are mainly dry ("dry") look like the dry lakes
       { id: 'water-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['match', ['get', 'cls'], [2, 3], true, false], paint: {
-        'fill-color': ['match', ['get', 'cls'], 3, '#b5dbe6', '#89c2ea'],
-        'fill-outline-color': '#2f7fc8',
+        'fill-color': ['case', ['has', 'dry'], DRY_BED, ['==', ['get', 'cls'], 3], '#b5dbe6', '#89c2ea'],
+        'fill-outline-color': ['case', ['has', 'dry'], PALE_SHORE, '#2f7fc8'],
       } },
       { id: 'water-line', type: 'line', source: 'vec', 'source-layer': 'water_lines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
         'line-color': ['match', ['get', 'cls'], 2, '#4a90d9', '#1f73c8'],
@@ -84,8 +87,8 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       // drawn (and shows where it is too small to draw yet); salt lakes and salt pans ("salt") pale grey, and
       // lakes that are mainly dry ("dry") sand, both with a grey-blue shore. A dry salt lake looks salt.
       { id: 'lake-area', type: 'fill', source: 'vec', 'source-layer': 'water_areas', filter: ['==', ['get', 'cls'], 0], paint: {
-        'fill-color': ['case', ['has', 'salt'], '#dfe4e6', ['has', 'dry'], '#e9dcb4', '#89c2ea'],
-        'fill-outline-color': ['case', ['any', ['has', 'salt'], ['has', 'dry']], '#7a95a8', '#2f7fc8'],
+        'fill-color': ['case', ['has', 'salt'], '#dfe4e6', ['has', 'dry'], DRY_BED, '#89c2ea'],
+        'fill-outline-color': ['case', ['any', ['has', 'salt'], ['has', 'dry']], PALE_SHORE, '#2f7fc8'],
       } },
       { id: 'contour-minor', type: 'line', source: 'contours', 'source-layer': 'contours', filter: ['==', ['get', 'idx'], 0], paint: {
         'line-color': '#a8662e', 'line-opacity': 0.75, 'line-width': z([[10, 0.4], [14, 0.7], [17, 1.1]]),

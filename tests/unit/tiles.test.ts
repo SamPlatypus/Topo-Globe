@@ -199,20 +199,23 @@ test('region files without a salt list draw every lake fresh', () => {
   assert.ok(feats.every((f) => f.props.salt === undefined));
 });
 
-test('mainly dry lakes are marked on the lake and on its name, and older files mark none', () => {
+test('mainly dry lakes and river areas are marked, lakes on their name too, and older files mark none', () => {
   const lakes: TestArea[] = [
     { cls: AC.LAKE, name: 'Lake Mungo', box: [143.52, -35.58, 143.56, -35.54], dry: true },
     { cls: AC.LAKE, name: 'Pimpara Lake', box: [143.57, -35.58, 143.59, -35.56], dry: true, salt: true }, // both lists
     { cls: AC.LAKE, name: 'Fresh Lake', box: [143.51, -35.53, 143.53, -35.51] },
+    { cls: AC.RIVER, name: 'Willandra Creek', box: [143.54, -35.53, 143.58, -35.51], dry: true },
+    { cls: AC.RIVER, name: 'Murray River', box: [143.51, -35.595, 143.59, -35.585] },
   ];
   const marks = (list: TestArea[], layer: string) => {
     const world = new World();
     world.regions = [testRegion('lakes-dry', 'S36E143', 143.5, -35.5, list)];
     return Object.fromEntries(layerAt(world, 14, layer).map((f) => [f.props.name, [f.props.dry, f.props.salt]])) as Record<string, unknown[]>;
   };
-  const want = { 'Lake Mungo': [true, undefined], 'Pimpara Lake': [true, true], 'Fresh Lake': [undefined, undefined] };
-  for (const layer of ['water_areas', 'water_labels']) {
-    assert.deepEqual(marks(lakes, layer), want, layer);
+  const names = { 'Lake Mungo': [true, undefined], 'Pimpara Lake': [true, true], 'Fresh Lake': [undefined, undefined] };
+  const want = { water_labels: names, water_areas: { ...names, 'Willandra Creek': [true, undefined], 'Murray River': [undefined, undefined] } };
+  for (const layer of ['water_areas', 'water_labels'] as const) {
+    assert.deepEqual(marks(lakes, layer), want[layer], layer);
     const old = marks(lakes.map(({ dry: _dry, ...a }) => a), layer);
     assert.ok(Object.values(old).every(([dry]) => dry === undefined), `${layer} without a dry list`);
   }

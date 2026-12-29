@@ -6,7 +6,7 @@ survey of the source and wrote its adapter. No cell is built yet. It holds:
 
 - the cells (section 2);
 - the source, measured (section 3), and the survey's answers (section 4);
-- how the adapter maps it (section 3.4), what the owner decided on it, and what is still to decide (section 4.2);
+- how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -40,6 +40,7 @@ And on the survey, the same day (section 4.2 has the numbers):
 6. **A lake that its own source calls perennial is not turned salt by OSM.** Shared code, built (core 6.4).
 7. **Wetlands and flood flats come from the second service,** without the dry swamps. Built into the adapter.
 8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it (section 6, step 4).
+9. **Mainly dry river areas get the same look as the dry lakes.** Shared code, built (core 6.4).
 
 ## 2. The cells
 
@@ -299,7 +300,7 @@ in `generalname`. The rest are dissipation points, bores, tidal limits, regulato
 | Connector, tunnel, siphon, shoreline | left out, as Vicmap's other connectors |
 | `relevance` 1–6; 7; the rest | hierarchy 2; 1; 0 |
 | Waterbody, natural or man-made | 0 lake, with the perennial and the mainly dry ones marked as such (core 6.4) |
-| River area, canal area | 2 river area |
+| River area, canal area | 2 river area, with the mainly dry ones marked as such (core 6.4) |
 | Swamp, wet | 3 wetland |
 | Land subject to inundation | flood flats: not drawn |
 | Swamp, dry; mangrove; the other DLSArea codes | left out |
@@ -462,7 +463,7 @@ Finished on 29 December 2026.
 
 ### 4.2 The owner's decisions
 
-Asked after the survey. The owner agreed to all four proposals on 29 December 2026.
+Asked after the survey. The owner agreed to all the proposals on 29 December 2026.
 
 1. **Mainly dry lakes get a look of their own.** They are 3,786 lakes, 438,965 ha: 58 % of NSW's natural lake area, in
    58 cells. Examples are Garnpung Lake (38,807 ha) and Lake Mungo (12,237 ha). They are drawn sand with a grey-blue
@@ -480,11 +481,10 @@ Asked after the survey. The owner agreed to all four proposals on 29 December 20
    Earth (section 2). It becomes the 97th cell, shared with Queensland, if the official boundary confirms it (section
    6, step 4).
 
-**Still to decide: mainly dry river areas.** They are 1,559 areas, 129,958 ha, in 46 cells. Decision 1 covers lakes
-only, so they are drawn blue, as any river area. The biggest is not a river but a chain of dry lakes on Willandra Creek:
-38,429 ha in `S34E143`, among dry lakes that are now sand. Proposed: the same look for them. That is shared code (the
-mark in `pipeline/hydro.py`, the colour of river areas in `src/map/style.ts`), and Victoria's files stay identical. It
-must be settled before the NSW-only cells are built (section 6, step 6). The pilots have none.
+5. **Mainly dry river areas look like the dry lakes.** Asked and agreed later the same day. They are 1,559 areas,
+   129,958 ha, in 46 cells. The biggest is not a river but a chain of dry lakes on Willandra Creek: 38,429 ha in
+   `S34E143`, among dry lakes. They are drawn sand, with the creek's line on top. River areas have no name label, so
+   nothing says "(dry)". The pilots have none.
 
 ### 4.3 What failed or was not done
 
@@ -577,9 +577,10 @@ must be settled before the NSW-only cells are built (section 6, step 6). The pil
 Answered by the survey (29 Dec 2026): the licence and credit (3.8), the coordinates (3.2), paging and speed (3.2),
 density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3.7), and outages (3.9).
 
+Settled later that day: the look of the mainly dry river areas (section 4.2).
+
 Still open:
 
-1. **Mainly dry river areas:** blue, or the look of the dry lakes? The owner decides (section 4.2).
 2. **How the names of big rivers show.** NSW names the Murray along its whole length: 760 lines, about 1,890 km, and
    26 river areas (15,843 ha). So the name can show in the shared cells, where it is missing today. But the app
    names a connector only at zoom 12, and does not name river areas. The Griffith pilot has the same case: all 208

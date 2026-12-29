@@ -47,7 +47,7 @@ Every script opens region files with the CRC check on, so a damaged file fails s
 | `edge-joins.mts <A.topo> <B.topo>` | Roads, tracks and paths crossing the shared edge, and any that share no vertex with the neighbour (the router joins files by shared vertices). |
 | `routes.mts <spec>` | Plans the spec's routes with the app's own router over all its files: length (WGS84), Tobler time, how far each end was moved onto the connected network, named legs. Fast; use it to choose routes. |
 | `sea-points.mts <file> lon,lat,land\|sea[,label] ...` | Land or sea at each point in the file as built, and how much of the cell is sea. Checks what ships, whatever OSM extract is at hand. Exits 1 on a BAD. |
-| `salt-lakes.mts <file> ...` | The salt lakes and salt pans each file's header lists, the named ones with the zoom they are labelled from and where; checks that the tile at each label carries it, marked salt, and draws the lake marked salt. The same for the lakes listed as mainly dry. Exits 1 on a BAD. |
+| `salt-lakes.mts <file> ...` | The salt lakes and salt pans each file's header lists, the named ones with the zoom they are labelled from and where; checks that the tile at each label carries it, marked salt, and draws the lake marked salt. The same for the lakes and river areas listed as mainly dry. Exits 1 on a BAD. |
 | `find-names.mts <file> <regex>` | Where named places, roads, tracks and waterways are (`DUMP=1` for every piece). |
 | `roads-near.mts <file> <lon> <lat> <metres>` | Every road/track/path chain near a point, with its vertices. |
 | `elevation.mts <file> lon,lat[,label] ...` | Height as the app computes it (bilinear, 30 m grid) and the highest value within ±1″. |

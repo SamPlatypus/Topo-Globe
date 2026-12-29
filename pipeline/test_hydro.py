@@ -105,7 +105,7 @@ def source(state, areas=(), lines=(), points=()):
 
 
 class LakeMarksTest(unittest.TestCase):
-    """How a lake is marked salt or dry (core 6.4)."""
+    """How a lake is marked salt or dry, and a river area dry (core 6.4)."""
     lake = box(146.2, -36.7, 146.4, -36.3)
     osm_salt = [box(146.1, -36.8, 146.5, -36.2)]   # OSM salt water over the whole lake
 
@@ -128,9 +128,11 @@ class LakeMarksTest(unittest.TestCase):
         self.assertEqual(self.marks(hydro.A_LAKE, False, 'Lake Mungo', self.lake, hydro.MAINLY_DRY), (None, 1))
         self.assertEqual(self.marks(hydro.A_LAKE, False, 'Pimpara Lake', self.lake, hydro.MAINLY_DRY, osm_salt=self.osm_salt), (1, 1))
 
-    def test_only_lakes_are_marked_dry(self):
-        for cls in (hydro.A_RIVER, hydro.A_WETLAND):
-            self.assertEqual(self.marks(cls, False, '', self.lake, hydro.MAINLY_DRY), (None, None))
+    def test_a_mainly_dry_river_area_is_marked_dry_too(self):
+        # Willandra Creek in S34E143: a chain of dry lakes that New South Wales maps as a river area
+        self.assertEqual(self.marks(hydro.A_RIVER, False, '', self.lake, hydro.MAINLY_DRY, osm_salt=self.osm_salt), (None, 1))
+        self.assertEqual(self.marks(hydro.A_RIVER, False, '', self.lake, hydro.PERENNIAL), (None, None))
+        self.assertEqual(self.marks(hydro.A_WETLAND, False, '', self.lake, hydro.MAINLY_DRY), (None, None))
 
 
 class SharedCellTest(unittest.TestCase):

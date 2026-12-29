@@ -8,7 +8,7 @@ module then treats every source the same way:
 - it drops water areas under MIN_WATER_AREA_M2 and simplifies with the source's own tolerances;
 - it marks a lake salt where OSM salt water covers at least OSM_SALT_SHARE of it, unless its source calls the
   lake perennial (New South Wales's coastal lakes);
-- it marks a lake dry where its source calls it mainly dry;
+- it marks a lake or a river area dry where its source calls it mainly dry;
 - it adds the OSM lakes that no state source maps (osm_only_lakes);
 - it leaves a named watercourse unnamed where it runs inside a lake, so no label floats on a lake;
 - it quantises to the file grid.
@@ -196,7 +196,6 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
     flats = []   # state flood flats (not drawn): OSM water on them is not added (osm_only_lakes)
     salt_tree = STRtree(osm_salt) if osm_salt else None
     from_osm = 0
-    dry = 0
     for src in sources:
         clip = zones.get(src.state, rect)
         for g in src.flats:
@@ -225,9 +224,8 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
                 area = {'c': cls, 'n': name, 'r': rings}
                 if piece_salt:
                     area['s'] = 1
-                if cls == A_LAKE and water == MAINLY_DRY:
+                if cls in (A_LAKE, A_RIVER) and water == MAINLY_DRY:
                     area['d'] = 1
-                    dry += 1
                 areas.append(area)
                 cover.append(pg)
                 if cls == A_LAKE:
@@ -283,9 +281,10 @@ def load_hydro(sources, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None, z
                             continue
                         unnamed += inside
                         lines.append({'c': cls, 'n': '' if inside else name, 'h': hier, 'p': [(q(x), q(y)) for x, y in pts]})
+    dry = [a['c'] for a in areas if a.get('d')]
     print(f'Lakes: {len(lakes)} lake pieces, {sum(1 for a in areas if a.get("s"))} salt ({from_osm} of them from '
-          f'{len(osm_salt)} OSM salt areas), {dry} mainly dry; {unnamed} named watercourse pieces inside lakes '
-          f'left unnamed', file=sys.stderr)
+          f'{len(osm_salt)} OSM salt areas), {dry.count(A_LAKE)} mainly dry; {dry.count(A_RIVER)} mainly dry river '
+          f'areas; {unnamed} named watercourse pieces inside lakes left unnamed', file=sys.stderr)
     pois = []
     for src in sources:
         zone = zones.get(src.state)

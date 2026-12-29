@@ -399,7 +399,7 @@ split (the golden test, section 10).
 | Classes | Four water line classes (0 river, 1 stream, 2 channel, 3 connector), hierarchy 0–2, and four water area classes (0 lake, 1 sea, 2 river area, 3 wetland). Area class 1 is the sea and only the sea (7.3). |
 | Areas | Clipped to the cell rectangle (`intersection(rect)`), or to the source's zone in a shared cell; pieces under 150 m² dropped; simplified with the source's `AREA_TOL_M`, 3 m for Vicmap (Douglas-Peucker, which drops vertices and never moves them); quantised. |
 | Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. OSM does not turn a lake salt that its own source calls perennial (since 29 Dec 2026, for New South Wales's coastal lakes; Vicmap's adapter gives no such fact, so Victoria is unchanged). |
-| Dry | A lake its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, with "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Only lakes are marked, not river areas. |
+| Dry | A lake or a river area its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, and a lake has "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Wetlands are not marked. |
 | Lakes the hydro leaves out (`osm_only_lakes`) | An OSM lake of 1 ha or more is added, with its OSM name, when hydro water covers less than a fifth of it and hydro flood flats no more than 30 %. What the coastline makes sea is cut off. Bigger lakes go first, and each counts as cover for the rest. Salt ponds are added the same way, as salt pans, from 150 m² up, whatever flats lie under them. |
 | Lines | Merged by class, name and hierarchy, per source; clipped to the cell rectangle (or the source's zone); simplified with the source's tolerance (`LINE_TOL_M`: 4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
 | Points | Waterfalls, rapids and springs become POI types 10, 11 and 12 when they lie in the cell (and, in a shared cell, in the source's zone). |
@@ -423,7 +423,7 @@ adapter is done when it produces this for every cell, with the same meanings:
   quantised.
 - `roads[].p` chains share exact coordinates at junctions and at edge crossings (6.3).
 - `waterAreas[].r`: the outer ring first, then the holes. Rings are not closed (the first point is not repeated).
-  `"s": 1` marks salt, `"d": 1` a mainly dry lake.
+  `"s": 1` marks salt, `"d": 1` a mainly dry lake or river area.
 - Class 1 in `waterAreas` is the sea, and only the sea.
 
 The vectors JSON holds no build time, so two builds from the same inputs can be compared byte for byte. This is the
@@ -436,8 +436,8 @@ basis of the proposed golden test (section 10).
   - every feature goes to one of 8 × 8 chunks, by the centre of its bounding box;
   - the name table is built in order of first use, chunk by chunk (good delta coding);
   - the result is deflated at level 9.
-- **Salt and dry lakes:** the indices of the salt areas among each chunk's areas go to `ChunkRef.salt`, and those of
-  the mainly dry lakes to `ChunkRef.dry`. Areas keep their order within a chunk.
+- **Salt and dry areas:** the indices of the salt areas among each chunk's areas go to `ChunkRef.salt`, and those of
+  the mainly dry lakes and river areas to `ChunkRef.dry`. Areas keep their order within a chunk.
 - **Container:** `writeRegion` (section 7.1), with credits from `credits.ts` and sources from the meta JSON. A
   state source's credit (an `id` that is some state's `hydro` in the catalogue) goes only into the files whose
   `meta.sources` name it; the others go into every file.
@@ -518,7 +518,7 @@ new format version, and an app that reads it, before any file uses it.
 - Apps refuse any `format` other than 1, with "needs a newer version of the app".
 - Optional header fields are the way to add facts. There are three precedents:
   - `ChunkRef.salt`;
-  - `ChunkRef.dry` (an app older than 29 Dec 2026 draws such a lake as blue water);
+  - `ChunkRef.dry` (an app older than 29 Dec 2026 draws those areas as blue water);
   - `vec.sea`, which also changed the meaning of area class 1 from pondage to sea only, in files that set it.
 - The app reads `meta.id` from inside the file. The file name is only a convention.
 
@@ -706,7 +706,7 @@ How to ship a change to published cells:
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
 | Sea | `tools/checks/osm_sea.py <extract>` (the sea rule on the OSM extract, at known places per cell) and `tools/checks/sea-points.mts` (the built file) | every known place on the right side |
-| Salt and dry lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled; tiles carry them salt; the same for the mainly dry lakes |
+| Salt and dry lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled; tiles carry them salt; the same for the mainly dry lakes and river areas |
 | In-app views and routes | `node tools/checks/region-check.mjs <prefix> <spec>` | views draw contours, roads, water and names; routes plan; **0 external requests** |
 | Done-checks | the App workflow | 18 browser checks and 18 Android checks pass |
 | Publish check | in every Regions run **[step 2]**, plus the section compare by hand (9.4 step 5) | the downloaded file equals the one built, and its SHA-256 its index entry; the other entries are unchanged; the sections equal the local build's when both read the same data |
@@ -1406,7 +1406,8 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 - **Adapter:** a state source's module, `pipeline/hydro_<source>.py`: fetches the raw files and maps them into the
   fixed classes (13.4).
 - **Archive release:** `regions-archive`, where the Regions workflow keeps each file before it replaces it.
-- **Dry lake:** a lake that its source calls mainly dry, drawn sand, and listed per chunk in `ChunkRef.dry`.
+- **Dry lake, dry river area:** one that its source calls mainly dry, drawn sand, and listed per chunk in
+  `ChunkRef.dry`.
 - **Hydro:** a state's authoritative hydrography (Vicmap Hydro in Victoria).
 - **Link:** a car-park aisle, driveway, sidewalk, crossing or pedestrian area. It is off the map unless it joins
   networks or is a short cut.

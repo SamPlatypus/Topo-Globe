@@ -98,8 +98,8 @@ const chunkBytes: Uint8Array[] = [];
 const chunkRefs: ChunkRef[] = [];
 let off = 0;
 let totalPts = 0;
-// salt lakes and salt pans, and lakes that are mainly dry: their indices among each chunk's water areas (areas
-// keep their order in the chunk)
+// salt lakes and salt pans, and lakes and river areas that are mainly dry: their indices among each chunk's
+// water areas (areas keep their order in the chunk)
 const marked = (mark: 's' | 'd') => tmp.map((c) => c.areas.flatMap((a, i) => (a[mark] ? [i] : [])));
 const saltIdx = marked('s'), dryIdx = marked('d');
 for (const [k, c] of chunks.entries()) {

@@ -29,7 +29,7 @@ export interface ChunkRef extends SectionRef {
   pois: number;
   /** indices, among this chunk's water areas, of salt lakes and salt pans (absent in older files) */
   salt?: number[];
-  /** the same for lakes that are mainly dry; a dry salt lake is in both lists (absent where no lake is) */
+  /** the same for lakes and river areas that are mainly dry; a dry salt lake is in both lists (absent where none is) */
   dry?: number[];
 }
 
