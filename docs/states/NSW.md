@@ -1,12 +1,12 @@
 # New South Wales (NSW): state file
 
 This is the New South Wales part of the build docs. Read `CLAUDE.md` and the shared core (`docs/BUILD_BLUEPRINT.md`)
-first. It began as a starter, written before the New South Wales session. That session finished the survey of the
-source on 29 December 2026. No cell is built yet. It holds:
+first. It began as a starter, written before the New South Wales session. On 29 December 2026 that session finished the
+survey of the source and wrote its adapter. No cell is built yet. It holds:
 
 - the cells (section 2);
 - the source, measured (section 3), and the survey's answers (section 4);
-- what the owner has to decide (section 4.2);
+- how the adapter maps it (section 3.4), what the owner decided on it, and what is still to decide (section 4.2);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -16,11 +16,11 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the owner's decisions (section 4.2), then the adapter (section 6, step 3) |
+| Status | survey and adapter done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the catalogue (section 6, step 4), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 96: the 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m, and Lord Howe Island, included whatever it measures by the owner's decision. They are to be re-measured on the official boundary (section 2). |
 | Of which | 72 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
-| Hydro source | NSW Hydrography (Spatial Services), ArcGIS REST, the GDA2020 service (section 3) |
+| Hydro source | NSW Hydrography (Spatial Services), ArcGIS REST, the GDA2020 service (section 3). Adapter: `pipeline/hydro_nswhydro.py`, source id `nswhydro` (section 3.4) |
 | File names (proposed) | `nsw_<ID>.topo` for new cells. The 14 shared cells keep `vic_<ID>.topo` (core 12.4). |
 | CI time (estimate) | about 2 hours for 96 cells at Victoria's rate of 55 min for 40. NSW's downloads are about 20 minutes in all (section 3.2). |
 
@@ -33,6 +33,13 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 3. **The pilot cells** are `S35E146` (Griffith, inland) and `S34E151` (Sydney, coastal) (section 6, step 5).
 4. **The 6 cells shared with Queensland are built now**, with the NSW cells, not left for the Queensland session
    (section 5).
+
+And on the survey, the same day (section 4.2 has the numbers):
+
+5. **Mainly dry lakes get a look of their own,** with "(dry)" after the name. Shared code, built (core 6.4).
+6. **A lake that its own source calls perennial is not turned salt by OSM.** Shared code, built (core 6.4).
+7. **Wetlands and flood flats come from the second service,** without the dry swamps. Built into the adapter.
+8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it (section 6, step 4).
 
 ## 2. The cells
 
@@ -146,7 +153,8 @@ than Natural Earth. It holds 801,637 km². Measured on it:
   the strip is 9.7–10.4 km², and they stay out. `S29E148` also holds the corner where the border leaves 29°S.
 - `S37E145` stays out (4.3 km²). So does `S30E140`, west of 141°E: a strip of 4.2 km².
 
-This is a preview. The list is settled in step 4 of section 6, on the official boundary.
+This is a preview. The list is settled in step 4 of section 6, on the official boundary. The owner agreed on 29 Dec
+2026 that `S29E148` comes in if that boundary confirms it.
 
 ## 3. The source: NSW Hydrography
 
@@ -186,12 +194,13 @@ The layers:
 2. Ask for the pages: `resultOffset` 0, 2000, 4000 …, with `orderByFields=OBJECTID` and `f=geojson`.
 3. Compare the rows with the count.
 
-What the fetcher must do:
+What the fetcher (`fetch` in `pipeline/hydro_nswhydro.py`) has to do, and does:
 
 - **Use the same `inSR` and `outSR` (7844) for the count and the pages.** Otherwise the service moves the query box by
   about 1.5 m, and the two differ by a few features (1,180 against 1,182 in one test).
 - **Count with `returnCountOnly`, not with statistics:** 26,810 against 26,809 lines at Sydney.
-- **Read the body of every answer.** An error comes back as HTTP 200 with `{"error": …}` inside.
+- **Read the body of every answer.** An error comes back as HTTP 200 with `{"error": …}` inside. It is retried, up to
+  6 tries with longer and longer waits. If a layer stays incomplete, the build stops.
 
 Measured, 4 pages at a time. Every download was complete: rows = count, no row twice.
 
@@ -233,7 +242,12 @@ Corowa, Vicmap's points lie within 0.1 m of NSW's. So the two states' water fits
 
   What 10 means is not clear. At Corowa, Vicmap gives those lines (71 km) no rank.
 - **Names:** `hydroname` and `hydronametype`, in capitals ("MURRAY", "RIVER"). The type is RIVER on 69,042 lines and
-  CREEK on 312,485. Some lakes hold the type inside the name ("LAKE GEORGE").
+  CREEK on 312,485. There are 16,791 different names.
+  - Some lakes hold the type inside the name ("LAKE GEORGE").
+  - Five rivers have no type but RIVER in the name, on 502 lines: Edward River / Kolety, Endrick River / Beulee, The
+    Branch River, River Lett, and South Channel Hunter River / Coquun.
+  - Seven names are dual, such as "Wambuul / Macquarie River" (1,190 lines).
+  - Two come out odd in proper case: "Cb'S Dam" and "Channel Channel", one area each.
 - **`perenniality`** of the natural lines: 2,387,996 non-perennial, 238,515 perennial, 22 mainly dry. The file format
   has no place for it.
 
@@ -249,6 +263,9 @@ Corowa, Vicmap's points lie within 0.1 m of NSW's. So the two states' water fits
 | Canal or drain area | 2, 2 | 235 | – |
 
 - There is no wetland type and no salt type.
+- **`perenniality` says something about natural waters only.** Of the man-made waterbodies, 438,868 of 438,872 are
+  "perennial", farm dams included. Of the river and canal areas, 15,094 are perennial, 3,447 non-perennial and 1,559
+  mainly dry (129,958 ha; section 4.2).
 - **Bays and harbours are natural waterbodies too:** Jervis Bay (12,376 ha), Port Stephens (11,494 ha, no name),
   Botany Bay (3,928 ha), Sydney Harbour (2,702 ha), Broken Bay (1,714 ha). Vicmap leaves such
   waters out (Mallacoota Inlet comes from OSM).
@@ -269,17 +286,19 @@ The other codes are intertidal flats, sand, cliffs, rock and reefs. The dry swam
 in `generalname`. The rest are dissipation points, bores, tidal limits, regulators, gauges, locks and a barrier
 (8,704).
 
-### 3.4 Proposed mapping (for the adapter; not built)
+### 3.4 The mapping (`pipeline/hydro_nswhydro.py`), built 29 Dec 2026
 
 | NSW | Class in the file |
 |---|---|
-| Natural or undefined centreline inside a river area | 3 connector (low zooms only), as Vicmap's `connector_river` |
-| Natural centreline of name type RIVER, elsewhere | 0 river |
-| Other natural or undefined centreline | 1 stream |
-| Canal, drain, race, spillway | 2 channel |
-| Connector, tunnel, siphon | left out, as Vicmap's other connectors |
+| Centreline (natural or undefined) of a RIVER, outside the river areas | 0 river |
+| Other centreline, outside the river areas | 1 stream |
+| Centreline of a RIVER inside a river or canal area | 3 connector, shown from the same zoom as the river, up to zoom 13 |
+| Other centreline inside one, `relevance` 1–6 | 3 connector, from zoom 9 to 13 |
+| Other centreline inside one, the rest | left out: the area shows it |
+| Canal, drain, race, spillway | 2 channel, never cut |
+| Connector, tunnel, siphon, shoreline | left out, as Vicmap's other connectors |
 | `relevance` 1–6; 7; the rest | hierarchy 2; 1; 0 |
-| Waterbody, natural or man-made | 0 lake. The mainly dry ones: the owner decides (section 4.2) |
+| Waterbody, natural or man-made | 0 lake, with the perennial and the mainly dry ones marked as such (core 6.4) |
 | River area, canal area | 2 river area |
 | Swamp, wet | 3 wetland |
 | Land subject to inundation | flood flats: not drawn |
@@ -288,12 +307,32 @@ in `generalname`. The rest are dissipation points, bores, tidal limits, regulato
 
 - **The ranks fit Vicmap's.** At Corowa both sources hold the same lines (3.6). Of the length Vicmap ranks, 86 % is
   High at `relevance` 1–6, 52 % at 7, and 3 % at 8–9.
-- **Centrelines inside river areas.** NSW calls them natural watercourses, so the adapter must find them by
-  position. They are 480 of 4,457 km of natural lines at Griffith, 635 of 9,602 km at Sydney and 326 of 5,025 km at
-  Corowa.
+- **A RIVER** is a line with that name type, or without a type but with RIVER in its name (3.3).
+- **Centrelines inside river areas.** NSW types them as any other watercourse, so the adapter cuts each line where it
+  enters or leaves a river area. Pieces under 5 m are dropped. Vicmap has two types for these lines:
+  `connector_river`, which Victoria's adapter keeps, and `connector_stream`, which it leaves out. Three ways were
+  compared on the screen:
+  - all of them kept: thick ribs across the Hawkesbury where side creeks enter it, and loose dashes below zoom 9;
+  - rivers only, as in Victoria: gaps in the creeks at zoom 10, for example in Urangeline Creek above Lake Urana;
+  - **rivers and major creeks** (`relevance` 1–6): neither. This is what the adapter does.
 - **Lines named RIVER** lie inside river areas for 100 % of their length at Griffith (208 km), 90 % at Corowa (61 km),
   66 % at Sydney (209 km) and 35 % in `S30E151` (799 km).
-- **Salt** can come only from OSM (core 6.4). See section 4.2.
+- **Salt** can come only from OSM (core 6.4), and only on a lake NSW does not call perennial.
+
+**The adapter on six cells** (29 Dec 2026; downloaded and mapped, not built). The downloaded rows equal the counts of
+section 8 in every layer of every cell.
+
+| Cell | Download | River / stream / channel / connector (km) | Left out inside river areas (km) | Lakes, of which mainly dry (ha) | River areas (ha) | Wetlands (ha) |
+|---|---|---|---|---|---|---|
+| `S35E146` Griffith | 12 s | 0 / 3,951 / 5,292 / 411 | 99 | 6,730, 803 | 4,105 | 4,456 |
+| `S34E151` Sydney | 16 s | 70 / 8,890 / 76 / 255 | 389 | 31,597, 0 | 15,036 | 1,131 |
+| `S36E146` Corowa | 15 s | 6 / 4,703 / 1,955 / 286 | 39 | 16,117, 11,015 | 2,505 | 8,861 |
+| `S35E150` south coast | 27 s | 723 / 25,758 / 228 / 430 | 185 | 16,625, 0 | 4,739 | 5,606 |
+| `S31E141` far west | 14 s | 0 / 10,937 / 221 / 13 | 3 | 11,865, 11,276 | 2,506 | 1,332 |
+| `S34E143` Willandra | 7 s | 0 / 2,171 / 0 / 142 | 117 | 105,370, 105,086 | 38,521 | 29 |
+
+The vector step of a build (`prepare_vectors.py`) also ran at Corowa, on the golden test's saved OSM extract. The 7,750
+roads and 191 points are the same as with Vicmap. The water is 6,137 lines and 16,110 areas, 22 of them from OSM.
 
 ### 3.5 Scale and accuracy
 
@@ -421,29 +460,31 @@ Finished on 29 December 2026.
 | 5 | Coverage at the border | It stops at the Victorian and the Queensland border. It covers the ACT, Jervis Bay Territory and Lord Howe Island. | 3.7 |
 | 6 | Cadence, outages, recovery | The lines hardly change (25 in 2026). There is a status page. 12 outages since October, the longest 0.8 hours. Counts per cell are kept for the recovery check. | 3.9, 8 |
 
-### 4.2 For the owner to decide
+### 4.2 The owner's decisions
 
-1. **Mainly dry lakes:** 3,786 lakes, 438,965 ha. That is 58 % of NSW's natural lake area, in 58 cells. Examples are
-   Garnpung Lake (38,807 ha) and Lake Mungo (12,237 ha). The published files draw the ones they reach as blue water
-   today: all 36,087 ha in `S35E143`, for example Pitarpunga Lake (8,237 ha), which a road crosses. The choices:
-   - blue, as today: no shared code changes;
-   - a look of their own with "(dry)" after the name, as salt lakes have "(salt)": shared code changes in the
-     pipeline, the file header and the app, and Victoria's files stay identical;
-   - not drawn, like flood flats.
+Asked after the survey. The owner agreed to all four proposals on 29 December 2026.
 
-   Proposed: a look of their own. It must be settled before the NSW-only cells are built (section 6, step 6). The
-   pilots can go ahead without it: Griffith has 10 such lakes (803 ha) and Sydney none.
-2. **Coastal lakes would turn grey.** The shared rule draws a lake as a grey salt lake where OSM's salt water covers
-   at least half of it. In NSW that is 21 lakes: 19 on the coast (16,579 ha, such as Lake Macquarie, 10,647 ha, and
-   Lake Illawarra, 3,515 ha) and 2 inland (605 ha, such as Pimpara Lake). NSW's data calls the 19 perennial and the
-   2 mainly dry. Proposed: a lake that its own source calls perennial is not turned salt by OSM. This is shared code
-   (`pipeline/hydro.py`). Victoria's adapter sets no such mark, so its files stay identical. It matters for the
-   Sydney pilot, which has 7 of the 19.
-3. **Wetlands and flood flats from the sister service** (3.1). Proposed: yes. Without it NSW has no wetlands. The dry
-   swamps (17,924; 444,374 ha) would be left out.
-4. **`S29E148` (Mungindi) passes the 15 km² rule** on the better outline: 18.3 km² of NSW, against 4.4 km² in Natural
-   Earth (section 2). By the rule it becomes the 97th cell, shared with Queensland. Proposed: follow the rule, if the
-   official boundary confirms it. It can wait until step 4 of section 6.
+1. **Mainly dry lakes get a look of their own.** They are 3,786 lakes, 438,965 ha: 58 % of NSW's natural lake area, in
+   58 cells. Examples are Garnpung Lake (38,807 ha) and Lake Mungo (12,237 ha). They are drawn sand with a grey-blue
+   shore, and "(dry)" follows the name. The published files still draw the ones they reach as blue water: all 36,087 ha
+   in `S35E143`, for example Pitarpunga Lake (8,237 ha), which a road crosses. That changes when the 14 shared cells
+   are rebuilt (section 6, step 7).
+2. **Coastal lakes stay blue.** The shared rule draws a lake as a grey salt lake where OSM's salt water covers at
+   least half of it. In NSW that would have been 21 natural lakes: 19 on the coast (16,579 ha, such as Lake Macquarie,
+   10,647 ha, and Lake Illawarra, 3,515 ha) and 2 inland (605 ha, such as Pimpara Lake). NSW's data calls the 19
+   perennial, so they stay blue. The 2 inland ones are mainly dry, and stay salt. Checked over the whole state: the
+   only other waters the rule changes are 5 small man-made ones (3 ha in all).
+3. **Wetlands and flood flats come from the sister service** (3.1). Without it NSW has no wetlands. The dry swamps
+   (17,924; 444,374 ha) are left out.
+4. **`S29E148` (Mungindi) follows the 15 km² rule:** 18.3 km² of NSW on the better outline, against 4.4 km² in Natural
+   Earth (section 2). It becomes the 97th cell, shared with Queensland, if the official boundary confirms it (section
+   6, step 4).
+
+**Still to decide: mainly dry river areas.** They are 1,559 areas, 129,958 ha, in 46 cells. Decision 1 covers lakes
+only, so they are drawn blue, as any river area. The biggest is not a river but a chain of dry lakes on Willandra Creek:
+38,429 ha in `S34E143`, among dry lakes that are now sand. Proposed: the same look for them. That is shared code (the
+mark in `pipeline/hydro.py`, the colour of river areas in `src/map/style.ts`), and Victoria's files stay identical. It
+must be settled before the NSW-only cells are built (section 6, step 6). The pilots have none.
 
 ### 4.3 What failed or was not done
 
@@ -488,14 +529,19 @@ Finished on 29 December 2026.
    29 Dec 2026.*
 2. **Survey.** Finish section 4 with dates and counts, and report to the owner. *Done, 29 Dec 2026.*
 3. **Adapter.** Write `pipeline/hydro_<source>.py` (core 13.4): `fetch`, `load` into the fixed classes,
-   `source_note`, the tolerances; add it to `hydro.ADAPTERS`, its credit to `src/shared/credits.ts` (with `id`
-   equal to its `SOURCE`), and unit tests. The golden test must still pass (Victoria identical).
-4. **Catalogue.** In `src/shared/catalogue.json`: set NSW's `hydro` to the adapter's `SOURCE` and add its
-   `credit`; list the NSW cells from the official boundary (`nsw_<ID>.topo`, `builtBy: null`), with the names
-   written by hand; add NSW's land to the shared Victorian cells if the official boundary changes it; add a `QLD`
-   state entry (`hydro: null`, `built: false`) for the Queensland land of the 6 cells shared with it; add the
-   outline to `src/shared/outlines.ts`. List Lord Howe Island (`S32E159`) with `"include": ["NSW"]`, whatever the
-   official boundary gives (the owner's decision; section 7, check 5).
+   `source_note`, the tolerances; add it to `hydro.ADAPTERS`, and unit tests. The golden test must still pass (Victoria
+   identical). *Done, 29 Dec 2026:* `pipeline/hydro_nswhydro.py`, 14 tests; the golden test gives 5 of 5 identical. The
+   credit moved to step 4: until the catalogue names the source, the encoder would put NSW's credit into every
+   Victorian file (it leaves out only the credits of sources it knows from the catalogue).
+4. **Catalogue.** First, with the source: set NSW's `hydro` to `nswhydro` in `src/shared/catalogue.json`, add its
+   `credit`, and add the credit to `src/shared/credits.ts` with `id` `nswhydro` (text: section 3.8). From that change on
+   the 14 cells shared with Victoria cannot be rebuilt without their zones files (step 7), and `test_zones.py` has one
+   line to update (`S36E146` then has two sources). Then, in the same file: list the NSW cells from the official
+   boundary (`nsw_<ID>.topo`, `builtBy: null`), with the names written by hand; add NSW's land to the shared Victorian
+   cells if the official boundary changes it; add a `QLD` state entry (`hydro: null`, `built: false`) for the
+   Queensland land of the 6 cells shared with it, or 7 with `S29E148` (section 4.2); add the outline to
+   `src/shared/outlines.ts`. List Lord Howe Island (`S32E159`) with `"include": ["NSW"]`, whatever the official boundary
+   gives (the owner's decision; section 7, check 5).
 5. **Two pilot cells, built locally,** chosen by the owner on 29 Dec 2026:
    - **Inland: `S35E146`** (Griffith and the Murrumbidgee Irrigation Area). It tests channels, and its southern
      edge is the published Victorian cell `S36E146`. So it also tests edge matching, and a water seam between
@@ -520,6 +566,8 @@ Finished on 29 December 2026.
    names and the download page follow from the catalogue. Still shared code (rule 3 of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
      and Lord Howe Island 159°E;
+   - one lake of the globe's own map: below zoom 10 it draws Garnpung Lake blue, and that blue shows as an edge behind
+     the sand-coloured dry lake of the region file (seen on 29 Dec 2026);
    - the release notes (`pipeline/RELEASE_NOTES.md`) and the README.
 10. **Document:** finish this file (facts, build history, limits), and update the README.
 11. **Pull request** when the owner asks for one.
@@ -531,7 +579,7 @@ density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3
 
 Still open:
 
-1. **The owner's four decisions** (section 4.2).
+1. **Mainly dry river areas:** blue, or the look of the dry lakes? The owner decides (section 4.2).
 2. **How the names of big rivers show.** NSW names the Murray along its whole length: 760 lines, about 1,890 km, and
    26 river areas (15,843 ha). So the name can show in the shared cells, where it is missing today. But the app
    names a connector only at zoom 12, and does not name river areas. The Griffith pilot has the same case: all 208
