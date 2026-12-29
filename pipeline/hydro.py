@@ -49,6 +49,7 @@ OSM_LAKE_FLAT_SHARE = 0.3     # ... and state flood flats no more than this shar
 # Source id -> adapter module. A state session adds its own line here (core 13.2).
 ADAPTERS = {
     'vicmap': 'hydro_vicmap',
+    'nswhydro': 'hydro_nswhydro',
 }
 
 
