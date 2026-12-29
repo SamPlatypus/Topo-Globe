@@ -1,12 +1,14 @@
-# New South Wales (NSW): state file (starter)
+# New South Wales (NSW): state file
 
 This is the New South Wales part of the build docs. Read `CLAUDE.md` and the shared core (`docs/BUILD_BLUEPRINT.md`)
-first. It is a starter, written before the New South Wales session began. It holds:
+first. It began as a starter, written before the New South Wales session. That session finished the survey of the
+source on 29 December 2026. No cell is built yet. It holds:
 
-- what was measured beforehand;
-- the cells;
-- the plan;
-- the open checks.
+- the cells (section 2);
+- the source, measured (section 3), and the survey's answers (section 4);
+- what the owner has to decide (section 4.2);
+- the plan (section 6) and the open checks (section 7);
+- the counts of each cell (section 8).
 
 The New South Wales session completes it, with the same layout as `docs/states/VIC.md`. Facts are dated.
 
@@ -14,20 +16,20 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | not started (29 Dec 2026). New South Wales is the next state after Victoria, by the owner's choice. |
-| Starts | after step 2 of the state sequence (core 13.1), built on 29 Dec 2026. Check it as `CLAUDE.md` says; if it is not built, stop and ask the owner. |
+| Status | survey done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the owner's decisions (section 4.2), then the adapter (section 6, step 3) |
+| Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 96: the 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m, and Lord Howe Island, included whatever it measures by the owner's decision. They are to be re-measured on the official boundary (section 2). |
 | Of which | 72 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
-| Hydro source (candidate) | NSW Hydrography (Spatial Services), ArcGIS REST (section 3) |
+| Hydro source | NSW Hydrography (Spatial Services), ArcGIS REST, the GDA2020 service (section 3) |
 | File names (proposed) | `nsw_<ID>.topo` for new cells. The 14 shared cells keep `vic_<ID>.topo` (core 12.4). |
-| CI time (estimate) | about 2 hours for 96 cells at Victoria's rate of 55 min for 40, before any difference in service speed |
+| CI time (estimate) | about 2 hours for 96 cells at Victoria's rate of 55 min for 40. NSW's downloads are about 20 minutes in all (section 3.2). |
 
 **Decided by the owner on 29 Dec 2026:**
 
 1. **Slivers:** a cell with under 15 km² of a state is not shared; its main state's water covers the whole cell.
    `S37E145` (3.7 km² of NSW) stays Victorian and is not rebuilt (core 12.2).
 2. **Lord Howe Island** (`S32E159`, 14.3 km²) **is included**, whatever the official boundary gives (section 7,
-   check 7).
+   check 5).
 3. **The pilot cells** are `S35E146` (Griffith, inland) and `S34E151` (Sydney, coastal) (section 6, step 5).
 4. **The 6 cells shared with Queensland are built now**, with the NSW cells, not left for the Queensland session
    (section 5).
@@ -126,106 +128,334 @@ the catalogue's.)
 **Below the 15 km² rule:**
 
 - Lord Howe Island, `S32E159`: 14.3 km² in Natural Earth. Included all the same, whatever it measures, by the
-  owner's decision of 29 Dec 2026 (section 7, check 7).
+  owner's decision of 29 Dec 2026 (section 7, check 5).
 - `S29E148`: 4.4 km².
-- `S29E141`–`S29E147`: 0.7 km² each. These are Natural Earth artefacts along 29°S.
+- `S29E141`–`S29E147`: 0.7 km² each in Natural Earth. The real border does run a little north of 29°S there: see the
+  better outline below.
 - `S37E145`: 3.7 km², a Victorian cell. Not shared and not rebuilt: the sliver rule (core 12.2), decided by the
   owner on 29 Dec 2026.
 
 NSW's land in Natural Earth 1:10m totals 802,517 km².
 
+**The cells on a better outline (29 Dec 2026).** The outline made from NSW's council areas (section 3.7) is far closer
+than Natural Earth. It holds 801,637 km². Measured on it:
+
+- All 96 cells stay in. The smallest is Lord Howe Island (16.6 km²).
+- **One more cell passes the 15 km² rule: `S29E148`, with 18.3 km².** West of Mungindi the surveyed border runs about
+  100 m north of 29°S. So every cell there has a thin strip of NSW along its southern edge. In `S29E141` to `S29E147`
+  the strip is 9.7–10.4 km², and they stay out. `S29E148` also holds the corner where the border leaves 29°S.
+- `S37E145` stays out (4.3 km²). So does `S30E140`, west of 141°E: a strip of 4.2 km².
+
+This is a preview. The list is settled in step 4 of section 6, on the official boundary.
+
 ## 3. The source: NSW Hydrography
 
-Measured on 23 and 29 December 2026:
+Measured on 23 and 29 December 2026. The counts are from 29 December 2026, 10:48–11:25 UTC, unless a line says
+otherwise.
 
-### 3.1 The service
+### 3.1 The services
 
-- **FeatureServer:** `https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Water_Theme/FeatureServer`.
-  There is also an `NSW_Water_Theme_multiCRS` service, and MapServer variants of both.
-- **Capabilities:** `Query`.
-- **Page size:** `maxRecordCount` 2000.
-- **Spatial reference:** 102100 (3857).
-- **Copyright text:** the service's copyright text is empty.
-- **Layers:**
+| | |
+|---|---|
+| Lines, areas, points | `https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Water_Theme_multiCRS/FeatureServer` |
+| Wetlands and flood flats | `https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Physiography_Category_multiCRS/FeatureServer`, layer 5 (DLSArea) |
+| Custodian of both | Spatial Services, Department of Customer Service NSW |
+| What they allow | `Query` only; JSON, GeoJSON or PBF; at most 2000 features per page; paging, ordering and counts work |
 
-  | Id | Layer |
-  |---|---|
-  | 0 | HydroPoint |
-  | 1 | AncillaryHydroPoint |
-  | 2 | NamedWatercourse |
-  | 3 | FuzzyExtentWaterLine |
-  | 4 | Coastline |
-  | 5 | HydroLine |
-  | 6 | HydroArea |
-  | 7 | FuzzyExtentWaterArea |
+- **Do not use the service the starter named,** `NSW_Water_Theme/FeatureServer`. Its record is marked "RETIRING: This
+  GDA94 service is scheduled for retirement" (record changed 17 Apr 2026). No end date was found. The service above
+  is the replacement its record points to. All 8 layers have the same counts in both.
 
-- **Count query:**
+The layers:
 
-  ```
-  <FeatureServer>/<layer>/query?where=1%3D1&geometry=W,S,E,N&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json
-  ```
+| Id | Layer | Features | Use |
+|---|---|---|---|
+| 0 | HydroPoint | 312,781 | none: farm dams as points (312,281 man-made, 500 natural) |
+| 1 | AncillaryHydroPoint | 10,009 | waterfalls, rapids and springs (1,305) |
+| 2 | NamedWatercourse | 17,655 | none: the lines carry the names |
+| 3 | FuzzyExtentWaterLine | 284 | none |
+| 4 | Coastline | 939 | none: the sea comes from OSM |
+| 5 | HydroLine | 2,712,467 | waterways |
+| 6 | HydroArea | 468,057 | lakes, dams and river areas |
+| 7 | FuzzyExtentWaterArea | 880 | none |
+| Physiography 5 | DLSArea | 14,288 used | wet swamps (7,223) and flood flats (7,065) |
 
-### 3.2 The fields that matter for the mapping
+### 3.2 Downloading a cell
 
-**HydroLine (5):**
+1. Ask for the count: `returnCountOnly=true`.
+2. Ask for the pages: `resultOffset` 0, 2000, 4000 …, with `orderByFields=OBJECTID` and `f=geojson`.
+3. Compare the rows with the count.
 
-- **`classsubtype`:** 1 WatercourseCentreline, 2 Connector, 3 Shoreline.
-- **`hydrotype`,** which depends on the subtype:
-  - centrelines: 0 Undefined, 1 NaturalWaterCourse, 3 Canal-Drain, 4 Race, 5 Spillway, 6 Tunnel-Siphon;
-  - connectors: 0 Undefined;
-  - shorelines: 1 InlandShoreline, 2 NotionalInlandShoreline.
-- **`hierarchy`:** 0 Undefined, 1 Major, 2 Secondary, 3 Minor.
-- **`perenniality`:** 0 NotApplicable, 1 Perennial, 2 NonPerennial, 3 MainlyDry.
-- **`hydroname`:** upper case, like Vicmap's.
-- **`capturesourcecode`:** 54 capture programmes, for example 1 "Original 1:25000 Mapping Program", 5 "Original
-  1:50000 Mapping Program", 6 "Original 1:100000 Mapping Program", 12 "ACT Govt Data Integration Program" and 29
-  "Hydrography Update Program".
-- **`planimetricaccuracy`.**
+What the fetcher must do:
 
-**HydroArea (6):**
+- **Use the same `inSR` and `outSR` (7844) for the count and the pages.** Otherwise the service moves the query box by
+  about 1.5 m, and the two differ by a few features (1,180 against 1,182 in one test).
+- **Count with `returnCountOnly`, not with statistics:** 26,810 against 26,809 lines at Sydney.
+- **Read the body of every answer.** An error comes back as HTTP 200 with `{"error": …}` inside.
 
-- **`classsubtype`:** 1 WaterbodyArea (`hydrotype` 1 NaturalWaterBody, 2 ManMadeWaterBody) and 2 Watercourse
-  (`hydrotype` 1 NaturalWatercourse, 2 Canal-Drain).
-- **`perenniality`** and **`hydroname`**.
-- There is no wetland type and no salt type among these codes.
+Measured, 4 pages at a time. Every download was complete: rows = count, no row twice.
 
-**NamedWatercourse (2):** `hydronamestring` (for example "MURRAY RIVER").
+| Cell | Lines | Areas | Time | GeoJSON |
+|---|---|---|---|---|
+| `S35E146` Griffith | 11,775 in 6 pages | 8,567 in 5 | 9 s | 15 MB |
+| `S34E151` Sydney | 26,810 in 14 | 4,269 in 3 | 13 s | 27 MB |
+| `S29E152` | 55,781 in 28 | 6,327 in 4 | 18 s | 44 MB |
+| `S29E153` | 49,058 in 25 | 6,640 in 4 | 21 s | 43 MB |
+| `S30E151` | 46,654 in 24 | 9,916 in 5 | 16 s | 39 MB |
 
-### 3.3 Coverage and density
+- The 96 cells and `S37E145` are 1,725 pages of lines and areas: about 20 minutes in all at this speed.
+- About 1,600 requests were sent on 29 December. None needed a retry.
 
-| Test | NSW Hydrography | Vicmap |
+**Position.** The data is stored in GDA94, and the service gives it in GDA2020. `outSR=7844` and `outSR=4326` give the
+same coordinates (0.00 m apart). The shift from GDA94 is 0.4–0.7 m east and 1.3–1.5 m north (five places). Near
+Corowa, Vicmap's points lie within 0.1 m of NSW's. So the two states' water fits together without any correction.
+
+### 3.3 The fields and their counts
+
+**HydroLine (5)**, by `classsubtype` and `hydrotype`:
+
+| Line | Codes | Features |
 |---|---|---|
-| NSW side of the Murray near Corowa (146.0–146.5°E, 35.70–35.90°S), 23 Dec | 121 lines, 1,338 areas | 268 watercourses, 1,365 areas |
-| Victorian side (146.0–146.5°E, 36.10–36.30°S), 23 Dec | 0 lines, 0 areas | 2,628 watercourses, 1,724 areas |
-| Lake Burley Griffin, ACT (149.08–149.16°E, 35.28–35.31°S), 23 Dec | 45 lines, 13 areas | – |
-| Namadgi, ACT (148.85–149.05°E, 35.55–35.75°S), 23 Dec | 2,263 lines, 12 areas | – |
-| Queanbeyan, NSW side (149.22–149.32°E, 35.30–35.40°S), 23 Dec | 989 lines, 239 areas | – |
+| Natural watercourse | 1, 1 | 2,626,533 |
+| Canal or drain | 1, 3 | 74,586 |
+| Connector | 2, 0 | 11,009 |
+| Undefined centreline | 1, 0 | 304 |
+| Spillway | 1, 5 | 33 |
+| Tunnel or siphon | 1, 6 | 2 |
+| Race; shoreline | 1, 4; 3 | 0 |
 
-- **NSW Hydrography stops at the Victorian border.** It covers the ACT.
-- **Near Corowa (146.0–146.5°E, 35.9–36.2°S), 29 Dec**, there are 113 HydroLines:
-  - all with hierarchy 0 (Undefined);
-  - 86 from the Hydrography Update Program, 16 from the Original 1:50000 Mapping Program, 9 from the Geoscience
-    Australia Topo Update Program, and 2 from the Standard Topographic Capture Program.
-- **The Murray, near Corowa (29 Dec):** NamedWatercourse has "MURRAY RIVER". HydroLine has a centreline "MURRAY"
-  (subtype 1), and HydroArea has a river area "MURRAY" (subtype 2). In Victoria the Murray has no name below the
-  upper river, because Vicmap maps it there only as river areas (`docs/states/VIC.md` section 8). The NSW data
-  could name it in the shared cells.
+- **`hierarchy` is Undefined on all 2,712,467 lines.** It is of no use.
+- **`relevance` is the field that ranks a line.** NSW's own map styles use it. 1 is the most important:
 
-### 3.4 Licence
+  | `relevance` | 1–6 | 7 | 8 | 9 | 10 | 0 |
+  |---|---|---|---|---|---|---|
+  | Lines | 130,505 | 205,944 | 281,165 | 2,078,013 | 16,809 | 31 |
 
-The NSW Water theme page says CC BY 4.0, and some listings say CC BY 3.0 AU. The exact attribution text is still
-to be confirmed.
+  What 10 means is not clear. At Corowa, Vicmap gives those lines (71 km) no rank.
+- **Names:** `hydroname` and `hydronametype`, in capitals ("MURRAY", "RIVER"). The type is RIVER on 69,042 lines and
+  CREEK on 312,485. Some lakes hold the type inside the name ("LAKE GEORGE").
+- **`perenniality`** of the natural lines: 2,387,996 non-perennial, 238,515 perennial, 22 mainly dry. The file format
+  has no place for it.
 
-## 4. Survey (core 13.4): what is answered and what is open
+**HydroArea (6)**, by `classsubtype`, `hydrotype` and `perenniality`:
 
-| # | Question | Status on 29 Dec 2026 |
+| Area | Codes | Features | ha |
+|---|---|---|---|
+| Natural waterbody, perennial | 1, 1, 1 | 4,276 | 228,845 |
+| Natural waterbody, non-perennial | 1, 1, 2 | 1,023 | 88,607 |
+| Natural waterbody, mainly dry | 1, 1, 3 | 3,786 | 438,965 |
+| Man-made waterbody | 1, 2 | 438,872 | – |
+| River area | 2, 1 | 19,865 | – |
+| Canal or drain area | 2, 2 | 235 | – |
+
+- There is no wetland type and no salt type.
+- **Bays and harbours are natural waterbodies too:** Jervis Bay (12,376 ha), Port Stephens (11,494 ha, no name),
+  Botany Bay (3,928 ha), Sydney Harbour (2,702 ha), Broken Bay (1,714 ha). Vicmap leaves such
+  waters out (Mallacoota Inlet comes from OSM).
+
+**DLSArea (Physiography 5)**, by `classsubtype`:
+
+| Area | Code | Features | ha |
+|---|---|---|---|
+| Swamp, wet | 8 | 7,223 | 260,927 |
+| Swamp, dry | 9 | 17,924 | 444,374 |
+| Land subject to inundation (flood flats) | 2 | 7,065 | 5,012,793 |
+| Mangrove | 3 | 596 | 4,920 |
+
+The other codes are intertidal flats, sand, cliffs, rock and reefs. The dry swamps are nearly all in the far west
+(4,518 of them in `S30E141`).
+
+**AncillaryHydroPoint (1)**, by `ancillaryhydrotype`: 6 waterfall (907), 3 rapids (273), 4 spring (125). The name is
+in `generalname`. The rest are dissipation points, bores, tidal limits, regulators, gauges, locks and a barrier
+(8,704).
+
+### 3.4 Proposed mapping (for the adapter; not built)
+
+| NSW | Class in the file |
+|---|---|
+| Natural or undefined centreline inside a river area | 3 connector (low zooms only), as Vicmap's `connector_river` |
+| Natural centreline of name type RIVER, elsewhere | 0 river |
+| Other natural or undefined centreline | 1 stream |
+| Canal, drain, race, spillway | 2 channel |
+| Connector, tunnel, siphon | left out, as Vicmap's other connectors |
+| `relevance` 1–6; 7; the rest | hierarchy 2; 1; 0 |
+| Waterbody, natural or man-made | 0 lake. The mainly dry ones: the owner decides (section 4.2) |
+| River area, canal area | 2 river area |
+| Swamp, wet | 3 wetland |
+| Land subject to inundation | flood flats: not drawn |
+| Swamp, dry; mangrove; the other DLSArea codes | left out |
+| Waterfall, rapids, spring | points 10, 11, 12 |
+
+- **The ranks fit Vicmap's.** At Corowa both sources hold the same lines (3.6). Of the length Vicmap ranks, 86 % is
+  High at `relevance` 1–6, 52 % at 7, and 3 % at 8–9.
+- **Centrelines inside river areas.** NSW calls them natural watercourses, so the adapter must find them by
+  position. They are 480 of 4,457 km of natural lines at Griffith, 635 of 9,602 km at Sydney and 326 of 5,025 km at
+  Corowa.
+- **Lines named RIVER** lie inside river areas for 100 % of their length at Griffith (208 km), 90 % at Corowa (61 km),
+  66 % at Sydney (209 km) and 35 % in `S30E151` (799 km).
+- **Salt** can come only from OSM (core 6.4). See section 4.2.
+
+### 3.5 Scale and accuracy
+
+Capture programmes (`capturesourcecode`):
+
+| Programme | Code | Lines | Areas |
+|---|---|---|---|
+| Original 1:25 000 mapping | 1 | 41.6 % | 0.9 % |
+| Standard Topographic Capture | 4 | 27.2 % | 96.9 % |
+| Western Division | 9 | 13.1 % | 0.1 % |
+| Hydrography Update | 29 | 8.7 % | 0.7 % |
+| Geoscience Australia Topo Update | 22 | 6.1 % | 1.0 % |
+| Original 1:50 000 mapping | 5 | 3.3 % | 0.2 % |
+| Original 1:100 000 mapping | 6 | 171 lines | 3 areas |
+
+- **Stated accuracy** (`planimetricaccuracy`): 49.7 % of the lines are within 10 m, 46.6 % within 15–20 m and 3.7 %
+  worse. Of the areas, about 96 % are within 10 m. Section 8 gives the lines of each cell.
+- **Tolerance: the same as Vicmap's,** 4 m for lines and 3 m for areas. That is inside the stated accuracy everywhere.
+- **Ten cells have a quarter or more of their lines from 1:50 000 mapping:** `S37E146` 59 %, `S29E151` 58 %, `S34E148`
+  37 %, `S30E151` 33 %, `S31E149` and `S32E149` 29 %, `S30E148` 27 %, `S32E148` and `S37E148` 26 %, `S38E148` 25 %.
+- **Density.** 14 cells have more lines than the densest published file (`S37E147`, 88,673 lines, 6.06 MB). The most
+  is 132,315, in `S31E152`. Raw lines get fewer when they are joined. The pilots will show the file sizes.
+
+### 3.6 The same ground as Vicmap
+
+The whole Corowa cell, `S36E146`. Vicmap: the layers saved on 29 December for the golden test. NSW: downloaded the
+same day.
+
+| | NSW Hydrography | Vicmap |
 |---|---|---|
-| 1 | Licence and attribution | open: CC BY 4.0 or 3.0 AU; the exact credit text; ACT-sourced features (capture source 12) |
-| 2 | Access | ArcGIS REST Query, 2000 per page, 3857. Open: paging by `resultOffset` with `orderByFields=objectid`, the completeness check against `returnCountOnly`, `outSR=4326` or the multiCRS service, and the datum (GDA94 or GDA2020) |
-| 3 | Scale and accuracy | mixed: capture programmes from 1:25 000 to 1:100 000. Open: the distribution per cell, and the tolerance |
-| 4 | Classes | partly: line subtypes, `hydrotype` and `hierarchy` exist, but hierarchy was Undefined in the Corowa test. Open: river or stream, wetlands, salt lakes, flood flats, and waterfalls, rapids and springs in HydroPoint |
-| 5 | Coverage at the border | stops at the Victorian border; covers the ACT. Open: the Queensland border, and Jervis Bay Territory |
-| 6 | Cadence, outages, recovery check | open: update dates (`lastupdate`), and the notice page for outages. Recovery can be checked with `returnCountOnly` per cell (R4) |
+| Lines | 6,183, 7,074 km | 15,166, 7,122 km |
+| Within 2 m of the other source | 99.3 % of the length | 98.6 % |
+| Channels | 1,955 km | 1,948 km |
+| Wetlands (NSW: wet swamps) | 8,861 ha | 10,827 ha (8,631 ha shared) |
+| Flood flats | 7,250 ha | 9,441 ha (7,150 ha shared) |
+| Lakes and dams | 16,116 ha | 13,618 ha (13,442 ha shared) |
+
+- **They are the same lines.** Vicmap cuts them into more pieces. The starter's "121 against 268" counted pieces.
+- **Mainly dry lakes.** NSW has 88 there (11,015 ha). Vicmap calls most of that area lake (8,358 ha) and the rest
+  mostly wetland.
+
+### 3.7 At the borders
+
+| Where | Measured | Result |
+|---|---|---|
+| Victoria: the 14 shared cells and `S37E145` | features wholly more than 100 m outside NSW | 1 line (of 177,513) and 32 areas (of 56,903): it stops at the border |
+| Queensland: the 6 shared cells | features wholly more than 1 km north of the border | no line; 296 areas, 251 ha, nearly all farm dams (257 of them in `S29E150`) |
+| | lines more than 100 m north of the border | 7 km, of the border rivers themselves (Macintyre, Dumaresq) |
+| ACT, more than 200 m inside its edge | features | 15,619 lines, 550 areas, 40 swamps, 19 flood flats, 12 waterfalls, rapids and springs: covered |
+| Jervis Bay Territory | features outside NSW | 160 lines (76 km), 152 of them wholly; Lake Windermere (46 ha), Lake McKenzie (10 ha): covered |
+| Lord Howe Island, `S32E159` | features in the cell | 110 lines, 7 areas, 5 swamps: covered |
+
+**The outline used to measure this** is the union of the 132 council areas in NSW's own `LocalGovernmentArea` layer
+(`NSW_Administrative_Boundaries_Theme_multiCRS/FeatureServer/8`; same custodian and credit):
+
+- it lies a median of 1 m from Queensland's official border line west of 151.5°E, and 15 m east of it (95 % within
+  87 m);
+- 97 % of the Murray's river area is inside it, so it follows the Victorian bank, as the border does;
+- it leaves out the ACT (2,358 km²) and Jervis Bay Territory.
+
+It is a good candidate for the official boundary (section 7, check 4).
+
+### 3.8 Licence and credit
+
+- **CC BY 4.0.** The portal's terms (page changed 27 Oct 2026, clause 7.2) put its open data under CC BY 4.0 unless
+  stated otherwise. The NSW Water theme page says CC BY 4.0 too.
+- **The credit the record asks for,** the same on both services:
+
+  > © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For
+  > current information go to spatial.nsw.gov.au.
+
+- **Proposed credit in the app:** that text, then "Licensed under CC BY 4.0. Changes: clipped to 1° regions,
+  simplified (≤ 4 m) and re-encoded."
+- **Beside OSM under the ODbL:** the licence is the same as Vicmap's, so the position is the same as for Victoria's
+  files.
+- **ACT-sourced features** (source 12) are 45 in all: 2 lines, 20 areas and 23 points. They come under the same terms.
+- **Where "CC BY 3.0 AU" comes from:** the product sheets of May 2018 for Hydro Line and Hydro Area. They also ask
+  for the extraction date on derived products, and for Spatial Services' intellectual property to stay "unchanged,
+  maintained and preserved" on cloud platforms. The current terms do not repeat either. Our files carry the fetch date
+  anyway (`meta.sources`).
+
+### 3.9 Update dates, outages and the recovery check
+
+Features by the year of their `lastupdate`:
+
+| Year | Lines | Areas |
+|---|---|---|
+| 2010–2011 | 2,537,250 | 14,217 |
+| 2012–2018 | 153,508 | 66,280 |
+| 2019–2022 | 20,927 | 201,432 |
+| 2023 | 66 | 3 |
+| 2024 | 250 | 27,082 |
+| 2025 | 441 | 159,037 |
+| 2026 | 25 | 6 |
+
+- **The lines hardly change:** 94 % are as loaded in 2010–2011. The newest is from 4 Dec 2026.
+- **The areas were refreshed in 2017–2025,** mostly farm dams. The newest is from 27 Oct 2026.
+- **The layer with the wetlands and flood flats is old:** 97 % of it is from 2010; 5 areas have changed since the
+  start of 2021.
+
+**Notices.** Outages are shown on the custodian's status page, <https://spatialnsw.instatus.com>. The portal's terms also
+promise a notice on its home page, and its service level at least five business days' notice of planned work.
+
+**Outage history** of the portal, from the status page (October to 29 December 2026):
+
+- 99.94 % up;
+- 12 outages, 2.7 hours in all; the longest was 0.8 hours (10 Dec 2026);
+- 1,966 slow spells, 1,111 hours in all, the longest 11.3 hours. One was open during this survey, and no request
+  failed.
+
+**Recovery check.** Compare the counts of a cell with section 8, using the same query.
+
+## 4. Survey (core 13.4)
+
+Finished on 29 December 2026.
+
+### 4.1 The six answers
+
+| # | Question | Answer (29 Dec 2026) | Details |
+|---|---|---|---|
+| 1 | Licence and attribution | CC BY 4.0, the same as Vicmap. The credit text is known. The 45 ACT-sourced features come under the same terms. "3.0 AU" is from sheets of 2018. | 3.8 |
+| 2 | Access | Works: 2000 per page, counts match the rows in every test, 9 to 21 seconds for each of 5 cells. The service the starter named is being retired; its replacement gives GDA2020, which fits Vicmap within 0.1 m. | 3.1, 3.2 |
+| 3 | Scale and accuracy | 96 % of the lines are stated within 20 m, and half of all lines within 10 m. The tolerance stays 4 m for lines and 3 m for areas. | 3.5, 8 |
+| 4 | Classes | All found but salt. `relevance` ranks the lines, since `hierarchy` is empty. Wetlands and flood flats are in a sister service. Waterfalls, rapids and springs are in layer 1, not in HydroPoint. | 3.3, 3.4 |
+| 5 | Coverage at the border | It stops at the Victorian and the Queensland border. It covers the ACT, Jervis Bay Territory and Lord Howe Island. | 3.7 |
+| 6 | Cadence, outages, recovery | The lines hardly change (25 in 2026). There is a status page. 12 outages since October, the longest 0.8 hours. Counts per cell are kept for the recovery check. | 3.9, 8 |
+
+### 4.2 For the owner to decide
+
+1. **Mainly dry lakes:** 3,786 lakes, 438,965 ha. That is 58 % of NSW's natural lake area, in 58 cells. Examples are
+   Garnpung Lake (38,807 ha) and Lake Mungo (12,237 ha). The published files draw the ones they reach as blue water
+   today: all 36,087 ha in `S35E143`, for example Pitarpunga Lake (8,237 ha), which a road crosses. The choices:
+   - blue, as today: no shared code changes;
+   - a look of their own with "(dry)" after the name, as salt lakes have "(salt)": shared code changes in the
+     pipeline, the file header and the app, and Victoria's files stay identical;
+   - not drawn, like flood flats.
+
+   Proposed: a look of their own. It must be settled before the NSW-only cells are built (section 6, step 6). The
+   pilots can go ahead without it: Griffith has 10 such lakes (803 ha) and Sydney none.
+2. **Coastal lakes would turn grey.** The shared rule draws a lake as a grey salt lake where OSM's salt water covers
+   at least half of it. In NSW that is 21 lakes: 19 on the coast (16,579 ha, such as Lake Macquarie, 10,647 ha, and
+   Lake Illawarra, 3,515 ha) and 2 inland (605 ha, such as Pimpara Lake). NSW's data calls the 19 perennial and the
+   2 mainly dry. Proposed: a lake that its own source calls perennial is not turned salt by OSM. This is shared code
+   (`pipeline/hydro.py`). Victoria's adapter sets no such mark, so its files stay identical. It matters for the
+   Sydney pilot, which has 7 of the 19.
+3. **Wetlands and flood flats from the sister service** (3.1). Proposed: yes. Without it NSW has no wetlands. The dry
+   swamps (17,924; 444,374 ha) would be left out.
+4. **`S29E148` (Mungindi) passes the 15 km² rule** on the better outline: 18.3 km² of NSW, against 4.4 km² in Natural
+   Earth (section 2). By the rule it becomes the 97th cell, shared with Queensland. Proposed: follow the rule, if the
+   official boundary confirms it. It can wait until step 4 of section 6.
+
+### 4.3 What failed or was not done
+
+- **Vicmap's service did not answer** (HTTP 504) at any of the tries from 10:55 UTC on. So the comparison in 3.6
+  uses the Vicmap layers saved the same day for the golden test. The service is needed again for the 14 shared
+  cells.
+- **Not reachable on the day:** data.gov.au (back on 4 Jan 2027, by its notice), the ABS boundary service, and the
+  SEED portal's page for this dataset.
+- **The official state boundary is not settled.** The council-area outline (3.7) is a candidate. The ABS one could
+  not be compared.
+- **Not tested:** a download from GitHub's machines, where the Regions workflow runs. All tests ran from the session.
+- **Not measured:** the size of a NSW file. That needs the pilots.
 
 ## 5. Border specifics
 
@@ -235,26 +465,28 @@ to be confirmed.
   - East of the river's source, the border is the straight line to Cape Howe.
   - The 14 cells are published already. They are rebuilt once, last, with NSW water on the NSW side and Vicmap
     on the Victorian side.
-  - Compare the two sources on the same ground first: NSW had 121 lines against Vicmap's 268 in the Corowa strip.
+  - The two sources were compared on the same ground on 29 Dec 2026: they hold the same lines (section 3.6).
 - **Queensland:**
-  - West of Mungindi the border is 29°S, a cell edge. East of it the border follows rivers and ranges to Point
-    Danger, which gives the 6 shared cells.
-  - Measure NSW Hydrography north of the border first.
-  - If it maps nothing there, the Queensland side of those cells shows only OSM lakes and no waterway lines until
-    Queensland is built (core 12.2, rule 2).
+  - West of Mungindi the border is 29°S, a cell edge, to within about 100 m (section 2). East of it the border follows
+    rivers and ranges to Point Danger, which gives the 6 shared cells.
+  - NSW Hydrography stops at the border (section 3.7, 29 Dec 2026). So the Queensland side of those cells shows only
+    OSM lakes and 296 small areas, nearly all farm dams (251 ha), and no waterway lines, until Queensland is built
+    (core 12.2, rule 2).
   - **The owner decided on 29 Dec 2026: build them now,** with the NSW cells. The Queensland session rebuilds each
     once, as the second state (core 12.2, rule 3). Until then each is one NSW source, uncut, so it needs no
     zones file.
 - **South Australia:** 141°E is a cell edge, so no cell is shared. The Natural Earth artefacts are described in
   section 2.
-- **ACT:** NSW Hydrography covers it, so `S36E148` and `S36E149` take NSW water across the whole cell. The ACT's
-  own data has not been surveyed.
-- **Jervis Bay Territory** (`S36E150`, 76 km²): not checked.
+- **ACT:** NSW Hydrography covers it (15,619 lines, 29 Dec 2026), so `S36E148` and `S36E149` take NSW water across the
+  whole cell. The ACT's own data has not been surveyed.
+- **Jervis Bay Territory** (`S36E150`, 76 km²): NSW Hydrography covers it (160 lines, 29 Dec 2026), so the cell
+  takes NSW water throughout.
 
 ## 6. Session plan (step 4 of core 13.1)
 
-1. **Read** `CLAUDE.md`, the core and this file. Check that step 2 is built; if not, stop and ask the owner.
-2. **Survey.** Finish section 4 with dates and counts, and report to the owner.
+1. **Read** `CLAUDE.md`, the core and this file. Check that step 2 is built; if not, stop and ask the owner. *Done,
+   29 Dec 2026.*
+2. **Survey.** Finish section 4 with dates and counts, and report to the owner. *Done, 29 Dec 2026.*
 3. **Adapter.** Write `pipeline/hydro_<source>.py` (core 13.4): `fetch`, `load` into the fixed classes,
    `source_note`, the tolerances; add it to `hydro.ADAPTERS`, its credit to `src/shared/credits.ts` (with `id`
    equal to its `SOURCE`), and unit tests. The golden test must still pass (Victoria identical).
@@ -263,7 +495,7 @@ to be confirmed.
    written by hand; add NSW's land to the shared Victorian cells if the official boundary changes it; add a `QLD`
    state entry (`hydro: null`, `built: false`) for the Queensland land of the 6 cells shared with it; add the
    outline to `src/shared/outlines.ts`. List Lord Howe Island (`S32E159`) with `"include": ["NSW"]`, whatever the
-   official boundary gives (the owner's decision; section 7, check 7).
+   official boundary gives (the owner's decision; section 7, check 5).
 5. **Two pilot cells, built locally,** chosen by the owner on 29 Dec 2026:
    - **Inland: `S35E146`** (Griffith and the Murrumbidgee Irrigation Area). It tests channels, and its southern
      edge is the published Victorian cell `S36E146`. So it also tests edge matching, and a water seam between
@@ -294,33 +526,147 @@ to be confirmed.
 
 ## 7. Open checks
 
-1. **Licence** and the exact attribution text, including ACT-sourced features.
-2. **CRS:** query with `outSR=4326`, or use the multiCRS service. Check which datum the data is in, and the shift
-   against Vicmap's EPSG:4326 output.
-3. **Attribute mapping:**
-   - river or stream (hierarchy was Undefined near Corowa);
-   - wetlands and salt lakes (there are no such types in HydroArea; look at `perenniality`, FuzzyExtentWaterArea
-     and other NSW themes);
-   - waterfalls, rapids and springs in HydroPoint.
-4. **Density:** NSW had fewer lines than Vicmap on the same ground (121 against 268 near Corowa). Look at the
-   capture programmes per cell, and set the tolerance from them.
-5. **The Murray's name:** NSW names a centreline "MURRAY" near Corowa. Confirm this along the river, and decide how
-   centrelines inside river areas are mapped, so that the name shows.
-6. **The official state boundary dataset:** source, licence and accuracy. It is used for the catalogue and the
-   border method.
-7. **Lord Howe Island** (`S32E159`, 14.3 km²): included, by the owner's decision of 29 Dec 2026, whatever the
-   official boundary gives. List it with `"include": ["NSW"]`: the catalogue code then counts NSW in the cell even
-   under 15 km² (`catalogue.states_in`, since 29 Dec 2026), so the cell builds from NSW's water. The globe window
-   must reach 159°E (section 6, step 9).
-8. **The Queensland side of the 6 shared cells:** built now, by the owner's decision of 29 Dec 2026. Measure NSW
-   Hydrography's coverage north of the border first, and report it with counts.
-9. **Jervis Bay Territory:** whether NSW data covers it.
-10. **Paging and speed:** 2000 features per page against Vicmap's 5000. Measure the time per cell on the pilots.
-11. **Outages:** whether Spatial Services publishes notices, and what an outage looks like (errors, or empty
-    answers).
+Answered by the survey (29 Dec 2026): the licence and credit (3.8), the coordinates (3.2), paging and speed (3.2),
+density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3.7), and outages (3.9).
+
+Still open:
+
+1. **The owner's four decisions** (section 4.2).
+2. **How the names of big rivers show.** NSW names the Murray along its whole length: 760 lines, about 1,890 km, and
+   26 river areas (15,843 ha). So the name can show in the shared cells, where it is missing today. But the app
+   names a connector only at zoom 12, and does not name river areas. The Griffith pilot has the same case: all 208
+   km of its lines named RIVER lie inside river areas. Look at it there.
+3. **Bays and harbours held as lakes** (3.3). Check on the Sydney pilot how they look over the sea that comes from
+   OSM.
+4. **The official state boundary dataset:** source, licence and accuracy. It is used for the catalogue and the border
+   method. Candidate: the council-area outline (3.7). Compare it with the ABS boundary when that service is back.
+5. **Lord Howe Island** (`S32E159`): included, by the owner's decision of 29 Dec 2026, whatever the official boundary
+   gives (16.6 km² on the council-area outline). List it with `"include": ["NSW"]`: the catalogue code then counts NSW
+   in the cell even under 15 km² (`catalogue.states_in`, since 29 Dec 2026), so the cell builds from NSW's water. The
+   globe window must reach 159°E (section 6, step 9).
+6. **The size of the dense cells** (3.5). Measure it on the pilots, and again on `S31E152` before the coast is built.
+7. **The download from GitHub's machines.** Not tested. The first run of the pilots' cells there will show it.
+8. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
+
+## 8. Counts of each cell
+
+The baseline for the recovery check, taken on 29 December 2026 at 11:23 UTC. The box is the cell with 0.005° added on
+each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. Columns:
+
+- `lines`: HydroLine; `areas`: HydroArea;
+- `wet`: DLSArea, wet swamps and flood flats (`classsubtype IN (2,8)`);
+- `pts`: waterfalls, rapids and springs (`ancillaryhydrotype IN (3,4,6)`);
+- the share of the lines (%) whose stated accuracy is up to 10 m, 15–20 m, and worse.
+
+```
+cell      lines  areas  wet pts  <=10 15-20 worse
+S29E149    3156   1229    7   0    13    86     0
+S29E150    3644   1903   40   0    18    75     7
+S29E151    3248    584    5   0    38     4    58
+S29E152   55781   6327  200  16    58    42     0
+S29E153   49058   6640  207  15   100     0     0
+S30E141   41945    450  306   0    98     0     2
+S30E142   18341    460  144   0    98     0     2
+S30E143    3855    587   77   0    93     0     7
+S30E144    5456    789  517   2    92     0     8
+S30E145    5630   1471   68   1    95     0     5
+S30E146    8066   1663  100   2    92     2     6
+S30E147    5302   1746   32   1    93     0     7
+S30E148    5916   2713   14   1    59    12    29
+S30E149    8633   3566   35   0    78    14     9
+S30E150   34495   7359    9   8    18    70    12
+S30E151   46654   9916   31   7    25    42    33
+S30E152  110346   4502  519  35    32    68     0
+S30E153   14876   3658  549   1    51    49     0
+S31E141   21156    655  202   0    97     0     3
+S31E142   30558   1500  463   0    98     0     2
+S31E143   19256    847  951   0    97     0     3
+S31E144    7100   1260  767   0    92     0     8
+S31E145    8413   1196  121   0    89     0    10
+S31E146    3504   1281   30   0    50    46     4
+S31E147   10694   3170  129   0    26    56    18
+S31E148    4568   3869   49   0    61    36     4
+S31E149   11489   5362   30   2    70     1    29
+S31E150  105509   8896  109   7    10    90     0
+S31E151   90903  16920   49  12    20    80     0
+S31E152  132315   6319  298  71    56    44     0
+S31E153    8892   1549  163   1    78    22     0
+S32E141   91052    740   51   4    98     0     2
+S32E142   21969    628   15   0    98     0     2
+S32E143    6152    826  190   0    97     0     3
+S32E144    7540    774  181   0    98     0     2
+S32E145   11133   1139    7   1    96     0     4
+S32E146    7767   2101    2   0    70    28     1
+S32E147    7195   5145   81   0    32    54    15
+S32E148    8358   8838   33  11     9    65    26
+S32E149   24836   9271    6  23    13    58    29
+S32E150   59133   7329   19   8    13    87     0
+S32E151  125771   7819   52  97     8    92     0
+S32E152  103512   6395  310  61    76    24     0
+S32E153     124     18   33   0   100     0     0
+S32E159     110      7    5   0   100     0     0
+S33E141   19521    908  146   0   100     0     0
+S33E142    5517    802  349   0    97     0     3
+S33E143    5459    909  115   0    99     0     1
+S33E144    4063   1081   84   0    84    14     2
+S33E145    7958    889   28   0    77    23     0
+S33E146    9497   3089   10   0    62    37     0
+S33E147    4436   9100  184   0    12    74    14
+S33E148   18553  13800   86  13    10    79    11
+S33E149   66350  13169   32   7     3    90     8
+S33E150   74760   7121   36   3    12    88     0
+S33E151  105218  14796  499  17    43    57     0
+S33E152   27085   4579  181   0    28    72     0
+S34E141    7142   1438  226   0    99     0     1
+S34E142    3819    902  161   0    97     0     3
+S34E143    4965   1243   14   0   100     0     0
+S34E144    2254   2190  117   0    24    54    22
+S34E145    3865   2474   99   0    61    30     9
+S34E146    5848   6908   56   1    48    31    21
+S34E147    6603  11071   81   1    12    66    22
+S34E148   21547  18547   22  10     2    61    37
+S34E149  100908  15351   30  81     2    95     3
+S34E150   95999  15049  330 166    59    41     0
+S34E151   26810   4269  206  15    95     5     0
+S35E141    1457    343   95   0    95     0     5
+S35E142    1571    512  101   0    82     0    18
+S35E143    1872   1611  280   0     9    61    30
+S35E144   11121   3890  224   0    40    38    22
+S35E145    9415   4246  444   0    68    28     4
+S35E146   11775   8567  130   3    53    42     5
+S35E147   10468  16723   76   2    15    71    14
+S35E148   31085  17714   14   3    59    30    11
+S35E149   88938  19635   48  11     6    90     4
+S35E150   81690  13797  464 283    57    43     0
+S35E151    2476     84   33  27   100     0     0
+S36E143    3127   1298  180   0    83     5    12
+S36E144    6402   6568  391   0    78    13    10
+S36E145    4917   6852  288   0    70    23     7
+S36E146    6456  16185  314   0    34    50    15
+S36E147   70121  19221  150   0     7    93     0
+S36E148   91924   5126  361  96    50    50     0
+S36E149   96898  10984  385  13    93     7     0
+S36E150   43472   2334  328 153    42    58     0
+S37E144     327    466   19   0    91     0     9
+S37E145       9     28    2   0    89     0    11
+S37E146    1323    738  100   0    41     0    59
+S37E147    1237    513   13   0    46    53     1
+S37E148   49617   2574   76  14    73     1    26
+S37E149  126150   6723  116  12    99     1     0
+S37E150    9822    820  102   2   100     0     0
+S38E148     701    234    5   0    75     0    25
+S38E149   31763    873   79   4   100     0     0
+S38E150      97      2    0   0   100     0     0
+```
+
+`S37E145` is listed because NSW reaches it (4.3 km²). It stays a Victorian cell.
 
 ## References
 
 - [NSW Hydrography](https://data.nsw.gov.au/data/dataset/nsw-hydrography) ·
   [NSW Water theme](https://www.nsw.gov.au/environment-land-and-water/spatial-data-and-mapping/foundation-spatial-data-framework/water)
-- [NSW_Water_Theme FeatureServer](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Water_Theme/FeatureServer)
+- [NSW_Water_Theme_multiCRS FeatureServer](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Water_Theme_multiCRS/FeatureServer) ·
+  [NSW_Physiography_Category_multiCRS FeatureServer](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Physiography_Category_multiCRS/FeatureServer)
+- [Spatial Services status page](https://spatialnsw.instatus.com) · product sheets of May 2018:
+  [Hydro Line](https://data.nsw.gov.au/data/dataset/f04b2ae2-7cd4-41f9-93fa-ce68a15555e6/resource/9176747e-611a-4a7c-8169-c88dfbf3b8b1/download/datasetproducttitle_nsw-hydro-line.pdf),
+  [Hydro Area](https://data.nsw.gov.au/data/dataset/db92c4b8-83dc-41d9-a0a4-740df838f24f/resource/90849e20-a947-4132-af90-f20300ada2f5/download/datasetproducttitle_hsw-hydro-area.pdf)
