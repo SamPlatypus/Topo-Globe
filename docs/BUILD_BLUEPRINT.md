@@ -666,8 +666,8 @@ still kept by hand **[by hand]**, as `CLAUDE.md` says.
 | 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built, and on every pull request that touches `pipeline/**` (workflow Golden) | the owner's review of the pull request |
 | 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" by the next run; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
 
-The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). Until that release exists,
-the golden step fails, and with it every Regions run.
+The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). If that release or its asset
+is missing, the golden step fails, and with it every Regions run.
 
 How to ship a change to published cells:
 
@@ -962,7 +962,7 @@ states, not once for each.
 | Step | Where | What | Status |
 |---|---|---|---|
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
-| 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The golden inputs' release `golden-v1` is to be created with the owner's approval |
+| 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | – |
 | 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | – |
 | 5 | one session per state | The same steps, one state at a time. | – |
