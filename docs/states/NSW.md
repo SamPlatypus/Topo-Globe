@@ -2,9 +2,9 @@
 
 This is the New South Wales part of the build docs. Read `CLAUDE.md` and the shared core (`docs/BUILD_BLUEPRINT.md`)
 first. It began as a starter, written before the New South Wales session. On 29 December 2026 that session finished the
-survey of the source and wrote its adapter. No cell is built yet. It holds:
+survey of the source, wrote its adapter and listed its cells in the catalogue. No cell is built yet. It holds:
 
-- the cells (section 2);
+- the official boundary, and the cells (section 2);
 - the source, measured (section 3), and the survey's answers (section 4);
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the plan (section 6) and the open checks (section 7);
@@ -16,46 +16,86 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey and adapter done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the catalogue (section 6, step 4), when the owner says so |
+| Status | survey, adapter and catalogue done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the two pilot cells, built locally (section 6, step 5), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
-| Cells | 96: the 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m, and Lord Howe Island, included whatever it measures by the owner's decision. They are to be re-measured on the official boundary (section 2). |
-| Of which | 72 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
+| Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
+| Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
 | Hydro source | NSW Hydrography (Spatial Services), ArcGIS REST, the GDA2020 service (section 3). Adapter: `pipeline/hydro_nswhydro.py`, source id `nswhydro` (section 3.4) |
-| File names (proposed) | `nsw_<ID>.topo` for new cells. The 14 shared cells keep `vic_<ID>.topo` (core 12.4). |
-| CI time (estimate) | about 2 hours for 96 cells at Victoria's rate of 55 min for 40. NSW's downloads are about 20 minutes in all (section 3.2). |
+| File names | `nsw_<ID>.topo` for the 83 new cells. The 14 shared cells keep `vic_<ID>.topo` (core 12.4). |
+| CI time (estimate) | about 2 hours for 97 cells at Victoria's rate of 55 min for 40. NSW's downloads are about 20 minutes in all (section 3.2). |
 
 **Decided by the owner on 29 Dec 2026:**
 
 1. **Slivers:** a cell with under 15 km² of a state is not shared; its main state's water covers the whole cell.
-   `S37E145` (3.7 km² of NSW) stays Victorian and is not rebuilt (core 12.2).
-2. **Lord Howe Island** (`S32E159`, 14.3 km²) **is included**, whatever the official boundary gives (section 7,
-   check 5).
+   `S37E145` (4.3 km² of NSW) stays Victorian and is not rebuilt (core 12.2).
+2. **Lord Howe Island** (`S32E159`) **is included**, whatever the official boundary gives. (It gives 16.0 km²: section
+   2.2.)
 3. **The pilot cells** are `S35E146` (Griffith, inland) and `S34E151` (Sydney, coastal) (section 6, step 5).
-4. **The 6 cells shared with Queensland are built now**, with the NSW cells, not left for the Queensland session
-   (section 5).
+4. **The cells shared with Queensland are built now** (6 then, 7 with `S29E148`), with the NSW cells, not left for the
+   Queensland session (section 5).
 
 And on the survey, the same day (section 4.2 has the numbers):
 
 5. **Mainly dry lakes get a look of their own,** with "(dry)" after the name. Shared code, built (core 6.4).
 6. **A lake that its own source calls perennial is not turned salt by OSM.** Shared code, built (core 6.4).
 7. **Wetlands and flood flats come from the second service,** without the dry swamps. Built into the adapter.
-8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it (section 6, step 4).
+8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it. It does: 18.6 km² (section
+   2.2).
 9. **Mainly dry river areas get the same look as the dry lakes.** Shared code, built (core 6.4).
 
 ## 2. The cells
 
-Cells with at least 15 km² of NSW land, measured on Natural Earth 1:10m on 23 December 2026, with km² on an
-equal-area projection. Rows are named by their southern edge (`S30` = 30°S–29°S) and columns by their western
+### 2.1 The official boundary
+
+Chosen on 29 December 2026: **Geoscape Administrative Boundaries, State Boundaries**, published by the Digital Atlas of
+Australia. The catalogue's land figures for the cells with NSW land come from it, and so will the zones of the shared
+cells (section 6, step 7).
+
+| | |
+|---|---|
+| Where | the `State` service, layer 11: `https://services-ap1.arcgis.com/ypkPEy1AmwPKGNNv/arcgis/rest/services/State/FeatureServer/11`. The state is in the field `state_abbrev`. |
+| Edition | February 2026, updated every quarter; last edited on 28 July 2026 |
+| Coordinates | GDA2020 (EPSG:7844), the same as the water |
+| Licence | CC BY 4.0. The credit it asks for is in the catalogue's `landSource`: "Incorporates or developed using Administrative Boundaries © Geoscape Australia licensed by the Commonwealth of Australia under Creative Commons Attribution 4.0 International licence (CC BY 4.0)." |
+| Polygons | NSW 318 (287,085 points), Victoria 345, Queensland 2,031, South Australia 389, ACT 1. Jervis Bay Territory is under `OT`, Other Territories (70). |
+
+**Why this one.** It covers every state, so the borders fit each other: NSW and its neighbours do not overlap, and the
+gaps are 0.0005 km² in all. The ABS boundaries could not be reached (HTTP 503). NSW's council areas (section 3.7) are
+the NSW side only.
+
+**How far it lies from the other official lines,** measured about every 100 m along the border. The three numbers are
+the median, the distance that 95 % is within, and the most:
+
+| Part of the border | Length | From NSW's council areas | From Queensland's own line |
+|---|---|---|---|
+| Queensland, along 29°S | 774 km | 5, 50 and 67 m | 6, 52 and 67 m |
+| Queensland, the rivers | 617 km | 19, 64 and 288 m | 20, 68 and 281 m |
+| Queensland, the ranges to the coast | 283 km | 7, 78 and 384 m | 19, 89 and 367 m |
+| Victoria, the Murray west of 145°E | 1,148 km | 5, 22 and 145 m | – |
+| Victoria, the Murray from 145°E to its source | 805 km | 10, 68 and 571 m | – |
+| Victoria, the straight line to Cape Howe | 175 km | 8, 20 and 22 m | – |
+| South Australia | 557 km | 26, 75 and 83 m | – |
+| The ACT | 306 km | 1, 9 and 31 m | – |
+
+**For the zones (step 7): the Murray.** The whole river should be in NSW, because the border is the top of its southern
+bank. NSW's data draws the Murray as 26 river areas, 15,717 ha. This boundary puts 94.9 % of that in NSW, and 800 ha on
+Victoria's side. The council areas put 96.8 % in NSW. Look at it when the first zones are made.
+
+### 2.2 The list
+
+**97 cells hold at least 15 km² of NSW land.** They are in the catalogue since 29 December 2026: 83 new ones
+(`nsw_<ID>.topo`, not built), and the 14 shared with Victoria. Areas are in km² on the GRS80 ellipsoid; an equal-area
+projection gives the same. Rows are named by their southern edge (`S30` = 30°S–29°S) and columns by their western
 edge (`E141` … `E159`).
 
 ```
        41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59
-S29     .  .  .  .  .  .  .  .  Q  Q  Q  Q  Q  .  .  .  .  .  .
+S29     .  .  .  .  .  .  .  Q  Q  Q  Q  Q  Q  .  .  .  .  .  .
 S30     N  N  N  N  N  N  N  N  N  N  Q  N  N  .  .  .  .  .  .
 S31     N  N  N  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  .
 S32     N  N  N  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  l
-S33     N  N  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  .  .
-S34     N  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  .  .  .
+S33     S  N  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  .  .
+S34     S  N  N  N  N  N  N  N  N  N  N  .  .  .  .  .  .  .  .
 S35     V  V  V  N  N  N  N  N  N  N  N  .  .  .  .  .  .  .  .
 S36     .  .  V  V  V  V  V  A  A  J  .  .  .  .  .  .  .  .  .
 S37     .  .  .  V  .  V  V  V  N  N  .  .  .  .  .  .  .  .  .
@@ -64,98 +104,115 @@ S38     .  .  .  .  .  .  .  V  V  N  .  .  .  .  .  .  .  .  .
 
 Key:
 
-- `N` NSW only (72)
+- `N` NSW only (70)
 - `V` shared with Victoria, already published (14)
-- `Q` shared with Queensland (6)
+- `Q` shared with Queensland (7)
+- `S` holds a strip of South Australia of 15 km² or more (2)
 - `A` holds ACT land (2)
 - `J` holds Jervis Bay Territory (1)
-- `l` Lord Howe Island: 14.3 km², just under the rule, but included by the owner's decision
+- `l` Lord Howe Island (1)
 - `.` under 15 km² of NSW land
 
-**NSW only (72):**
+**NSW only (70):**
 
 | Row | Cells |
 |---|---|
 | `S30` | E141–E150, E152, E153 |
 | `S31`, `S32` | E141–E153 |
-| `S33` | E141–E152 |
-| `S34` | E141–E151 |
+| `S33` | E142–E152 |
+| `S34` | E142–E151 |
 | `S35` | E144–E151 |
 | `S37` | E149, E150 |
 | `S38` | E150 |
-
-The five 35–36 km² "South Australian" shares that Natural Earth puts in `S30E141`–`S34E141` are artefacts. The
-border is 141°E, and Natural Earth is about 300 m off it. So those cells count as NSW only.
 
 **Shared with Victoria (14),** all published. NSW km² / Victorian km²:
 
 | Cell | NSW / VIC km² |
 |---|---|
-| `S35E141` | 1,238 / 8,961 |
-| `S35E142` | 5,011 / 5,192 |
-| `S35E143` | 9,198 / 967 |
-| `S36E143` | 2,302 / 7,791 |
-| `S36E144` | 8,649 / 1,402 |
-| `S36E145` | 8,995 / 1,058 |
-| `S36E146` | 10,040 / 26 |
-| `S36E147` | 9,898 / 168 |
-| `S37E144` | 387 / 9,552 |
-| `S37E146` | 410 / 9,536 |
-| `S37E147` | 365 / 9,578 |
-| `S37E148` | 8,228 / 1,698 |
-| `S38E148` | 169 / 7,934 |
-| `S38E149` | 2,951 / 3,793 |
+| `S35E141` | 1,184 / 9,003 |
+| `S35E142` | 5,045 / 5,143 |
+| `S35E143` | 9,255 / 933 |
+| `S36E143` | 2,317 / 7,750 |
+| `S36E144` | 8,651 / 1,415 |
+| `S36E145` | 8,900 / 1,167 |
+| `S36E146` | 10,014 / 52 |
+| `S36E147` | 9,875 / 192 |
+| `S37E144` | 321 / 9,620 |
+| `S37E146` | 330 / 9,611 |
+| `S37E147` | 222 / 9,719 |
+| `S37E148` | 8,372 / 1,569 |
+| `S38E148` | 182 / 7,773 |
+| `S38E149` | 2,945 / 3,666 |
 
-`docs/states/VIC.md` section 5 has the same cells with their names and file sizes. (The Victorian km² there are
-the catalogue's.)
+`docs/states/VIC.md` section 5 has the same cells with their names and file sizes.
 
-**Shared with Queensland (6).** NSW km² / Queensland km²:
+**Shared with Queensland (7).** NSW km² / Queensland km²:
 
 | Cell | NSW / QLD km² |
 |---|---|
-| `S29E149` | 3,400 / 7,493 |
-| `S29E150` | 4,101 / 6,760 |
-| `S29E151` | 890 / 9,986 |
-| `S29E152` | 6,730 / 4,129 |
-| `S29E153` | 4,704 / 1,412 |
-| `S30E151` | 10,470 / 291 |
+| `S29E148` | 19 / 10,832 |
+| `S29E149` | 3,467 / 7,383 |
+| `S29E150` | 3,998 / 6,852 |
+| `S29E151` | 854 / 9,996 |
+| `S29E152` | 6,804 / 4,046 |
+| `S29E153` | 4,653 / 1,364 |
+| `S30E151` | 10,415 / 333 |
+
+`S29E148` (Mungindi) is the new one: 18.6 km². The owner had agreed to it if the official boundary confirmed it.
+
+**Holding a strip of South Australia (2):**
+
+- `S33E141`: NSW 10,403 km², South Australia 18 km².
+- `S34E141`: NSW 10,280 km², South Australia 26 km².
+
+The border is not exactly on 141°E. It runs 62 m west of it near Cameron Corner and 268 m east of it at the Murray.
+The council areas show the same drift, and near Cameron Corner the mapped dog fence follows it. So each cell from
+`S30E141` down to `S34E141` holds a thin strip of South Australia: 0.5, 5.8, 10, 18 and 26 km². By the 15 km² rule the
+last two are shared with it. `S33E141` is a close call: 12 km² by the council areas.
 
 **The ACT and Jervis Bay Territory:**
 
-- `S36E148`: NSW 8,958 km², ACT 1,132 km².
-- `S36E149`: NSW 8,824 km², ACT 1,217 km².
-- `S36E150`: NSW 4,244 km², Jervis Bay Territory 76 km².
+- `S36E148`: NSW 8,889 km², ACT 1,177 km².
+- `S36E149`: NSW 8,885 km², ACT 1,181 km².
+- `S36E150`: NSW 4,208 km², Jervis Bay Territory 67 km².
 
-**Under 300 km² of NSW land (4):**
+**Up to 300 km² of NSW land (7):** `S32E159` 16 km², `S29E148` 19, `S38E150` 22, `S32E153` 52, `S38E148` 182,
+`S37E147` 222 and `S35E151` 300. `S38E148` and `S37E147` are Victorian cells.
 
-- `S38E148`: 169 km², a Victorian cell;
-- `S38E150`: 24 km²;
-- `S35E151`: 288 km²;
-- `S32E153`: 56 km².
+**Lord Howe Island** (`S32E159`) has 16.0 km² on this boundary, so it passes the rule. It is listed with
+`"include": ["NSW"]` all the same: the owner decided that it stays in whatever it measures.
 
 **Below the 15 km² rule:**
 
-- Lord Howe Island, `S32E159`: 14.3 km² in Natural Earth. Included all the same, whatever it measures, by the
-  owner's decision of 29 Dec 2026 (section 7, check 5).
-- `S29E148`: 4.4 km².
-- `S29E141`–`S29E147`: 0.7 km² each in Natural Earth. The real border does run a little north of 29°S there: see the
-  better outline below.
-- `S37E145`: 3.7 km², a Victorian cell. Not shared and not rebuilt: the sliver rule (core 12.2), decided by the
-  owner on 29 Dec 2026.
+- `S29E141`–`S29E147`: 10–13 km² each. West of Mungindi the border runs 100–130 m north of 29°S.
+- `S37E145`: 4.3 km², a Victorian cell. Not shared and not rebuilt: the sliver rule (core 12.2), decided by the owner on
+  29 Dec 2026.
+- `S30E140`: 2 km², west of 141°E near Cameron Corner.
 
-NSW's land in Natural Earth 1:10m totals 802,517 km².
+**Against the first list** (23 December, on Natural Earth): `S29E148` came in, and no cell went out. NSW's land totals
+801,633 km², against 802,517 km². Victoria's 40 cells stay the same 40, shared with the same states. This also corrects
+two things that were written here before. No cell was said to be shared with South Australia, but two are. And Natural
+Earth was said to put 35–36 km² of South Australia into each of those five cells, 300 m off the border. Measured again,
+it draws the border on 141°E and puts 1 km² into each.
 
-**The cells on a better outline (29 Dec 2026).** The outline made from NSW's council areas (section 3.7) is far closer
-than Natural Earth. It holds 801,637 km². Measured on it:
+### 2.3 The names
 
-- All 96 cells stay in. The smallest is Lord Howe Island (16.6 km²).
-- **One more cell passes the 15 km² rule: `S29E148`, with 18.3 km².** West of Mungindi the surveyed border runs about
-  100 m north of 29°S. So every cell there has a thin strip of NSW along its southern edge. In `S29E141` to `S29E147`
-  the strip is 9.7–10.4 km², and they stay out. `S29E148` also holds the corner where the border leaves 29°S.
-- `S37E145` stays out (4.3 km²). So does `S30E140`, west of 141°E: a strip of 4.2 km².
+The names of the 83 new cells were written by hand, like Victoria's. The longest has 36 characters. Each was checked on
+29 December 2026, part by part (209 parts), for its spelling and its place in the cell:
 
-This is a preview. The list is settled in step 4 of section 6, on the official boundary. The owner agreed on 29 Dec
-2026 that `S29E148` comes in if that boundary confirms it.
+- towns, in NSW's own list of 7,475 places;
+- parks and reserves, in the state's reserve layer;
+- rivers and lakes, in NSW Hydrography; the Barrier Highway, in the state's road layer;
+- mountains, and places outside NSW, in OpenStreetMap.
+
+The 14 shared cells keep the names they were published with.
+
+### 2.4 The outline on the globe
+
+NSW's outline in `src/shared/outlines.ts` is made like Victoria's: Natural Earth 1:10m, simplified to 0.01° (416
+points), and Lord Howe Island (12 points). Along the common border it has Victoria's own 134 points, so the two meet
+without a gap. The ACT and Jervis Bay Territory are inside it, because their cells are built with NSW. The app draws
+it once NSW is marked built (section 6, step 9).
 
 ## 3. The source: NSW Hydrography
 
@@ -385,16 +442,17 @@ same day.
 | ACT, more than 200 m inside its edge | features | 15,619 lines, 550 areas, 40 swamps, 19 flood flats, 12 waterfalls, rapids and springs: covered |
 | Jervis Bay Territory | features outside NSW | 160 lines (76 km), 152 of them wholly; Lake Windermere (46 ha), Lake McKenzie (10 ha): covered |
 | Lord Howe Island, `S32E159` | features in the cell | 110 lines, 7 areas, 5 swamps: covered |
+| South Australia, along 141°E | lines in a strip 50–470 m west of 141°E, from 33.9°S to 29.6°S | 227 lines: the data runs past the border, so the strips of South Australia in the NSW cells are covered |
 
 **The outline used to measure this** is the union of the 132 council areas in NSW's own `LocalGovernmentArea` layer
 (`NSW_Administrative_Boundaries_Theme_multiCRS/FeatureServer/8`; same custodian and credit):
 
 - it lies a median of 1 m from Queensland's official border line west of 151.5°E, and 15 m east of it (95 % within
   87 m);
-- 97 % of the Murray's river area is inside it, so it follows the Victorian bank, as the border does;
+- 96.8 % of the Murray's river area is inside it, so it follows the Victorian bank, as the border does;
 - it leaves out the ACT (2,358 km²) and Jervis Bay Territory.
 
-It is a good candidate for the official boundary (section 7, check 4).
+The official boundary chosen later that day is another dataset, which covers every state (section 2.1).
 
 ### 3.8 Licence and credit
 
@@ -405,8 +463,9 @@ It is a good candidate for the official boundary (section 7, check 4).
   > © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For
   > current information go to spatial.nsw.gov.au.
 
-- **Proposed credit in the app:** that text, then "Licensed under CC BY 4.0. Changes: clipped to 1° regions,
-  simplified (≤ 4 m) and re-encoded."
+- **The credit in the app** (`src/shared/credits.ts`, since 29 Dec 2026) has that text, the licence, and "Changes:
+  clipped to 1° regions, simplified (≤ 4 m) and re-encoded." The app's menu shows it from the next app version on. A
+  region file carries it only if NSW's data is in it.
 - **Beside OSM under the ODbL:** the licence is the same as Vicmap's, so the position is the same as for Victoria's
   files.
 - **ACT-sourced features** (source 12) are 45 in all: 2 lines, 20 areas and 23 points. They come under the same terms.
@@ -477,10 +536,8 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
    only other waters the rule changes are 5 small man-made ones (3 ha in all).
 3. **Wetlands and flood flats come from the sister service** (3.1). Without it NSW has no wetlands. The dry swamps
    (17,924; 444,374 ha) are left out.
-4. **`S29E148` (Mungindi) follows the 15 km² rule:** 18.3 km² of NSW on the better outline, against 4.4 km² in Natural
-   Earth (section 2). It becomes the 97th cell, shared with Queensland, if the official boundary confirms it (section
-   6, step 4).
-
+4. **`S29E148` (Mungindi) follows the 15 km² rule:** it has 18.6 km² of NSW on the official boundary, against 4.4 km² in
+   Natural Earth. So it is the 97th cell, shared with Queensland (section 2.2).
 5. **Mainly dry river areas look like the dry lakes.** Asked and agreed later the same day. They are 1,559 areas,
    129,958 ha, in 46 cells. The biggest is not a river but a chain of dry lakes on Willandra Creek: 38,429 ha in
    `S34E143`, among dry lakes. They are drawn sand, with the creek's line on top. River areas have no name label, so
@@ -493,8 +550,7 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
   cells.
 - **Not reachable on the day:** data.gov.au (back on 4 Jan 2027, by its notice), the ABS boundary service, and the
   SEED portal's page for this dataset.
-- **The official state boundary is not settled.** The council-area outline (3.7) is a candidate. The ABS one could
-  not be compared.
+- **The ABS boundary could not be compared** with the one that was chosen (section 2.1).
 - **Not tested:** a download from GitHub's machines, where the Regions workflow runs. All tests ran from the session.
 - **Not measured:** the size of a NSW file. That needs the pilots.
 
@@ -508,19 +564,22 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
     on the Victorian side.
   - The two sources were compared on the same ground on 29 Dec 2026: they hold the same lines (section 3.6).
 - **Queensland:**
-  - West of Mungindi the border is 29°S, a cell edge, to within about 100 m (section 2). East of it the border follows
-    rivers and ranges to Point Danger, which gives the 6 shared cells.
+  - West of Mungindi the border runs 100–130 m north of 29°S, a cell edge (section 2.2). East of it the border follows
+    rivers and ranges to Point Danger, which gives the 7 shared cells.
   - NSW Hydrography stops at the border (section 3.7, 29 Dec 2026). So the Queensland side of those cells shows only
     OSM lakes and 296 small areas, nearly all farm dams (251 ha), and no waterway lines, until Queensland is built
     (core 12.2, rule 2).
   - **The owner decided on 29 Dec 2026: build them now,** with the NSW cells. The Queensland session rebuilds each
     once, as the second state (core 12.2, rule 3). Until then each is one NSW source, uncut, so it needs no
     zones file.
-- **South Australia:** 141°E is a cell edge, so no cell is shared. The Natural Earth artefacts are described in
-  section 2.
+- **South Australia:** the border drifts up to 268 m east of 141°E, so `S33E141` and `S34E141` hold 18 and 26 km² of
+  South Australia, and by the rule they are shared with it (section 2.2). Until it is built, each is one NSW source,
+  uncut, and NSW's data covers the strip. The South Australian session asks the owner whether to rebuild the two cells
+  for strips 129–268 m wide.
 - **ACT:** NSW Hydrography covers it (15,619 lines, 29 Dec 2026), so `S36E148` and `S36E149` take NSW water across the
-  whole cell. The ACT's own data has not been surveyed.
-- **Jervis Bay Territory** (`S36E150`, 76 km²): NSW Hydrography covers it (160 lines, 29 Dec 2026), so the cell
+  whole cell. The ACT's own data has not been surveyed. In the catalogue the ACT and Jervis Bay Territory are entries of
+  their own, without a water source.
+- **Jervis Bay Territory** (`S36E150`, 67 km²): NSW Hydrography covers it (160 lines, 29 Dec 2026), so the cell
   takes NSW water throughout.
 
 ## 6. Session plan (step 4 of core 13.1)
@@ -533,15 +592,15 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
    identical). *Done, 29 Dec 2026:* `pipeline/hydro_nswhydro.py`, 14 tests; the golden test gives 5 of 5 identical. The
    credit moved to step 4: until the catalogue names the source, the encoder would put NSW's credit into every
    Victorian file (it leaves out only the credits of sources it knows from the catalogue).
-4. **Catalogue.** First, with the source: set NSW's `hydro` to `nswhydro` in `src/shared/catalogue.json`, add its
-   `credit`, and add the credit to `src/shared/credits.ts` with `id` `nswhydro` (text: section 3.8). From that change on
-   the 14 cells shared with Victoria cannot be rebuilt without their zones files (step 7), and `test_zones.py` has one
-   line to update (`S36E146` then has two sources). Then, in the same file: list the NSW cells from the official
-   boundary (`nsw_<ID>.topo`, `builtBy: null`), with the names written by hand; add NSW's land to the shared Victorian
-   cells if the official boundary changes it; add a `QLD` state entry (`hydro: null`, `built: false`) for the
-   Queensland land of the 6 cells shared with it, or 7 with `S29E148` (section 4.2); add the outline to
-   `src/shared/outlines.ts`. List Lord Howe Island (`S32E159`) with `"include": ["NSW"]`, whatever the official boundary
-   gives (the owner's decision; section 7, check 5).
+4. **Catalogue.** *Done, 29 Dec 2026* (section 2):
+   - NSW's `hydro` is `nswhydro`, and its credit is in `src/shared/credits.ts` and in the catalogue. So **from now on
+     the 14 cells shared with Victoria cannot be rebuilt without their zones files** (step 7).
+   - 83 cells are new, with names written by hand. The land in the 15 Victorian cells with NSW land comes from the
+     official boundary.
+   - Queensland, the ACT and Jervis Bay Territory have state entries, without a water source.
+   - NSW's outline is in `src/shared/outlines.ts`.
+   - Nothing changes yet in Victoria's files, in the app's grid, outline and welcome line, or on the download page. The
+     app's menu will show NSW's credit from the next app version on.
 5. **Two pilot cells, built locally,** chosen by the owner on 29 Dec 2026:
    - **Inland: `S35E146`** (Griffith and the Murrumbidgee Irrigation Area). It tests channels, and its southern
      edge is the published Victorian cell `S36E146`. So it also tests edge matching, and a water seam between
@@ -551,15 +610,18 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
 
    Run every gate in core section 10, compare the size with similar Victorian cells, look at both in the app,
    and report.
-6. **The NSW-only cells.** Build them in a few runs (for example by rows), each run one batch on one OSM extract.
-   After each run: the publish check, and edge joins against every built neighbour.
+6. **The NSW-only cells,** with Lord Howe Island and the 2 cells with a strip of South Australia: 73 in all, less the
+   pilots. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run: the
+   publish check, and edge joins against every built neighbour.
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
-   2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (core 12.2).
+   2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (section 2.1; core 12.2). The
+      tool reads one GeoJSON with each state's code in `properties.state`. Look at the Murray first (section 2.1), and
+      settle where the boundary's own credit goes.
    3. Build with the border method, locally first.
    4. Compare each with its old file, per class.
    5. Publish in one run (the workflow keeps the old files), and run edge joins.
-8. **The 6 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
+8. **The 7 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
    **and the ACT and Jervis Bay cells,** as decided in section 5.
 9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first
    cells. The app's grid, outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file
@@ -577,7 +639,8 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
 Answered by the survey (29 Dec 2026): the licence and credit (3.8), the coordinates (3.2), paging and speed (3.2),
 density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3.7), and outages (3.9).
 
-Settled later that day: the look of the mainly dry river areas (section 4.2).
+Settled later that day: the look of the mainly dry river areas (section 4.2), the official boundary (section 2.1) and
+Lord Howe Island (section 2.2).
 
 Still open:
 
@@ -587,12 +650,6 @@ Still open:
    km of its lines named RIVER lie inside river areas. Look at it there.
 3. **Bays and harbours held as lakes** (3.3). Check on the Sydney pilot how they look over the sea that comes from
    OSM.
-4. **The official state boundary dataset:** source, licence and accuracy. It is used for the catalogue and the border
-   method. Candidate: the council-area outline (3.7). Compare it with the ABS boundary when that service is back.
-5. **Lord Howe Island** (`S32E159`): included, by the owner's decision of 29 Dec 2026, whatever the official boundary
-   gives (16.6 km² on the council-area outline). List it with `"include": ["NSW"]`: the catalogue code then counts NSW
-   in the cell even under 15 km² (`catalogue.states_in`, since 29 Dec 2026), so the cell builds from NSW's water. The
-   globe window must reach 159°E (section 6, step 9).
 6. **The size of the dense cells** (3.5). Measure it on the pilots, and again on `S31E152` before the coast is built.
 7. **The download from GitHub's machines.** Not tested. The first run of the pilots' cells there will show it.
 8. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
@@ -600,7 +657,7 @@ Still open:
 ## 8. Counts of each cell
 
 The baseline for the recovery check, taken on 29 December 2026 at 11:23 UTC. The box is the cell with 0.005° added on
-each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. Columns:
+each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. `S29E148` was added at 13:35 UTC the same day. Columns:
 
 - `lines`: HydroLine; `areas`: HydroArea;
 - `wet`: DLSArea, wet swamps and flood flats (`classsubtype IN (2,8)`);
@@ -609,6 +666,7 @@ each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. Columns:
 
 ```
 cell      lines  areas  wet pts  <=10 15-20 worse
+S29E148      63     58    2   0    44    43    13
 S29E149    3156   1229    7   0    13    86     0
 S29E150    3644   1903   40   0    18    75     7
 S29E151    3248    584    5   0    38     4    58
@@ -716,6 +774,8 @@ S38E150      97      2    0   0   100     0     0
   [NSW Water theme](https://www.nsw.gov.au/environment-land-and-water/spatial-data-and-mapping/foundation-spatial-data-framework/water)
 - [NSW_Water_Theme_multiCRS FeatureServer](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Water_Theme_multiCRS/FeatureServer) ·
   [NSW_Physiography_Category_multiCRS FeatureServer](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Physiography_Category_multiCRS/FeatureServer)
+- [Geoscape Administrative Boundaries, State](https://services-ap1.arcgis.com/ypkPEy1AmwPKGNNv/arcgis/rest/services/State/FeatureServer/11)
+  (Digital Atlas of Australia)
 - [Spatial Services status page](https://spatialnsw.instatus.com) · product sheets of May 2018:
   [Hydro Line](https://data.nsw.gov.au/data/dataset/f04b2ae2-7cd4-41f9-93fa-ce68a15555e6/resource/9176747e-611a-4a7c-8169-c88dfbf3b8b1/download/datasetproducttitle_nsw-hydro-line.pdf),
   [Hydro Area](https://data.nsw.gov.au/data/dataset/db92c4b8-83dc-41d9-a0a4-740df838f24f/resource/90849e20-a947-4132-af90-f20300ada2f5/download/datasetproducttitle_hsw-hydro-area.pdf)

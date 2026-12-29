@@ -14,7 +14,7 @@ This file is the shared core. The other two documents are:
 |---|---|---|
 | `CLAUDE.md` (repository root) | the short brief every build session reads first | in use |
 | `docs/states/VIC.md` | Victoria: catalogue, Vicmap Hydro, border cells, outages, build history, limits | built: 40 cells published |
-| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey and adapter done, 29 Dec 2026; no cell built |
+| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; no cell built |
 
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
@@ -203,18 +203,21 @@ states share is in section 12.
 ```
 
 - **The rule:** every cell holding at least `shareMinKm2` (15 km²) of a state's land is listed. A state with less
-  than that in a cell does not share it (the sliver rule, 12.2). Today the land is measured on the Natural Earth
-  1:10m state outlines (`landSource`); an official boundary replaces them when one is available. Victoria has 40
-  cells (see `docs/states/VIC.md` section 2).
+  than that in a cell does not share it (the sliver rule, 12.2). The land is measured on the official boundary (12.2)
+  in every cell with New South Wales land, and still on the Natural Earth 1:10m state outlines in Victoria's other 25
+  cells (`landSource`). The catalogue has 123 cells: Victoria's 40, all built, and 83 of New South Wales, listed on
+  29 Dec 2026 and not built. New South Wales has 97 in all, because it shares 14 of Victoria's.
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
-  (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
+  (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 52, NSW 10,014.
 - `file` is the file name; `builtBy` is the state session that built the cell (`null` until it is built).
 - `include` (optional) names states that share the cell whatever their land: the owner's exceptions to the rule.
-  The one planned is Lord Howe Island (`S32E159`, 14.3 km² of NSW), by the owner's decision of 29 Dec 2026.
+  The only one is Lord Howe Island (`S32E159`, 16 km² of NSW), by the owner's decision of 29 Dec 2026.
+- A state or territory with land in a listed cell needs a state entry, even if it has no water source yet (`hydro: null`):
+  South Australia, Queensland, the ACT and Jervis Bay Territory today.
 - `states[].hydro` names the state's hydro adapter (13.4); `built` makes the app and the page show the state.
 - `sample: "S38E145"` is the cell the done-checks load.
-- The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code.
+- The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code (13.3).
 - `python pipeline/catalogue.py check` (also a unit test) checks it: ids, file names, prefixes, land, adapters.
 
 Who reads the catalogue:
@@ -573,7 +576,7 @@ new format version, and an app that reads it, before any file uses it.
   - flying to a cell (`flyToRegion`, 338–341).
 - **Files outside the catalogue** **[built]:** a valid file whose id is not a built cell still loads. It is drawn,
   outlined on the globe from its own bounds and name (`src/main.ts` 231–235), and flown to from its own bounds.
-- **The default view** `[140, -40, 150, -33]` (`src/map/style.ts` 35) applies only before any region is loaded.
+- **The default view** `[140, -40, 150, -33]` (`src/map/style.ts` 37) applies only before any region is loaded.
 - **State-neutral calculations** **[built]:**
   - geodesics (Karney);
   - MGA2020 grid references, by the general UTM zone rule (zones 49–56 all work);
@@ -701,7 +704,7 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (93 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (13): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells. `test_hydro_nswhydro.py` (14): NSW's mapping and download. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| Pipeline unit tests | `pipeline/test_*.py` (94 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (13): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells. `test_hydro_nswhydro.py` (15): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
 | App unit tests | `tests/unit/*.test.ts` (47 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
@@ -842,25 +845,24 @@ for the water.
 A cell is shared when it holds land of two states or territories. Where a border runs along a whole degree it is
 a cell edge, no cell is shared, and the neighbours only meet, as in section 11.
 
-The cell counts below were measured on the Natural Earth 1:10m state outlines on 23 December 2026, with km² on an
-equal-area projection.
+New South Wales's borders were measured on the official boundary (12.2) on 29 December 2026. The other rows were measured
+on the Natural Earth 1:10m state outlines on 23 December 2026, with km² on an equal-area projection.
 
 | Border | Where it runs | Shared cells |
 |---|---|---|
 | Victoria / South Australia | a surveyed line about 3 km west of 141°E, from the coast to the Murray | the five Victorian "border strips" `S35E140`–`S39E140`, 91–97 % South Australian land |
 | Victoria / New South Wales | the Murray (the border is the top of its southern bank, so the river is in NSW), then a straight line from the river's source to Cape Howe | 15 Victorian cells hold NSW land, 14 of them at least 15 km². Six are mostly NSW. |
-| New South Wales / South Australia | 141°E, a cell edge | none. Natural Earth is about 300 m off the line, and that gives the five 35–36 km² "South Australian" shares in `S30E141`–`S34E141`: artefacts. |
-| New South Wales / Queensland | 29°S west of Mungindi (a cell edge), then rivers and ranges to Point Danger | six: `S29E149`–`S29E153` and `S30E151` |
-| New South Wales / ACT | inside NSW | `S36E148` (ACT 1,132 km²) and `S36E149` (ACT 1,217 km²). NSW Hydrography also covers the ACT (`docs/states/NSW.md`). |
-| New South Wales / Jervis Bay Territory | inside NSW | `S36E150` (76 km²) |
+| New South Wales / South Australia | close to 141°E, a cell edge: 62 m west of it near Cameron Corner, 268 m east of it at the Murray | two, by a strip of South Australia 129–268 m wide: `S33E141` (18 km²) and `S34E141` (26 km²). `S30E141`–`S32E141` hold less than 15 km² of it. |
+| New South Wales / Queensland | 100–130 m north of 29°S (a cell edge) west of Mungindi, then rivers and ranges to Point Danger | seven: `S29E148`–`S29E153` and `S30E151` |
+| New South Wales / ACT | inside NSW | `S36E148` (ACT 1,177 km²) and `S36E149` (ACT 1,181 km²). NSW Hydrography also covers the ACT (`docs/states/NSW.md`). |
+| New South Wales / Jervis Bay Territory | inside NSW | `S36E150` (67 km²) |
 | Victoria / Tasmania | across Bass Strait | none in Natural Earth. Small Tasmanian islands south of Wilsons Promontory (`S40E146`) are to be checked against an official boundary. |
-| Whole-degree borders elsewhere | WA at 129°E, NT / SA at 26°S, Queensland / NT at 138°E | none expected; confirm against an official boundary |
+| Whole-degree borders elsewhere | WA at 129°E, NT / SA at 26°S, Queensland / NT at 138°E | not measured. The surveyed line can lie a few hundred metres off the degree, as at 141°E, so measure them on the official boundary |
 
 The details for each state are in its state file:
 
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
-- New South Wales's 96 cells (95 by the rule, and Lord Howe Island by the owner's decision): `docs/states/NSW.md`
-  section 2.
+- New South Wales's 97 cells: `docs/states/NSW.md` section 2.
 
 ### 12.2 The method **[step 2]**
 
@@ -886,16 +888,16 @@ This is the best practice the owner asked for. Step 2 built it; the New South Wa
   exercise the code): `S38E149` Cape Howe, Victoria 6,674.6 km² (3,784.3 of land and 2,890.3 of sea) and NSW
   3,139.5 km² (2,939.4 and 200.1); `S36E146` 26.3 / 10,040.1; `S37E145` 9,938.1 / 3.6; `S35E141` 8,956.7 / 1,231.3.
   Overlap and gap 0.000000 km² in each.
-- **Still open:** the official boundary dataset. The ABS boundaries on data.gov.au have been unavailable since
-  about 23 Dec 2026 ("unavailable as part of precautionary measures"). For Victoria's side, Vicmap Admin
-  (`ad_lga_area_polygon` on the same DataVic WFS) is an official alternative; the NSW session chooses, checks
-  licence and accuracy, and records it in `docs/states/NSW.md`.
+- **The official boundary dataset** (chosen 29 Dec 2026): Geoscape Administrative Boundaries, State Boundaries, from the
+  Digital Atlas of Australia. CC BY 4.0, GDA2020, edition of February 2026, updated every quarter. It covers every state,
+  and New South Wales and its neighbours fit each other with no overlap. Where to get it, its credit, and how far it lies
+  from other official lines: `docs/states/NSW.md` section 2.1. For Victoria's side, Vicmap Admin (`ad_lga_area_polygon` on the DataVic WFS) is
+  another official line to compare with when the first zones are made.
 
 1. **Each state's water is used only inside that state.**
    - Each adapter's output is cut along one accurate state boundary, and the pieces are merged.
-   - The boundary must come from an official dataset. Candidates: the ABS state and territory boundaries, or
-     Geoscape Administrative Boundaries; licence and accuracy are to be checked.
-   - Natural Earth is not accurate enough: it is about 300 m off along 141°E.
+   - The boundary must come from an official dataset: the one chosen above.
+   - Natural Earth is not accurate enough: it draws the South Australian border on 141°E, up to 268 m off.
 2. **Until the neighbour state is built, its side keeps the current coverage.**
    - Whatever the built state's source maps beyond its border stays. For example, the five strips keep Vicmap on
      the South Australian side until South Australia is built.
@@ -926,7 +928,7 @@ Decided by the owner on 29 Dec 2026, as recommended (`catalogue.states_in` keeps
   neighbour's cells. Cutting it leaves that strip without waterway lines until the neighbour is rebuilt.
   Decided: a cell with less than 15 km² of a state (the catalogue rule) takes its main state's source uncut over
   the whole cell.
-- **Cells the second state hardly touches.** For example, `S37E145` holds 3.7 km² of NSW. Decided: such a cell is
+- **Cells the second state hardly touches.** For example, `S37E145` holds 4.3 km² of NSW. Decided: such a cell is
   not shared, by the sliver rule, so it is not rebuilt.
 
 ### 12.3 What a sliver costs
@@ -940,8 +942,7 @@ states, not once for each.
 ### 12.4 Catalogue, file names and release **[step 2]**
 
 1. **One national catalogue keyed by cell id:** `src/shared/catalogue.json` (section 4). Each cell lists:
-   - the states it touches, with their land area (`land`, km²; Natural Earth until an official boundary is
-     available, then from it);
+   - the states it touches, with their land area (`land`, km²; section 4 says on which boundary);
    - its name;
    - its file name;
    - the state session that built it (`builtBy`).
@@ -970,7 +971,7 @@ states, not once for each.
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey and adapter done, 29 Dec 2026; no cell built |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; no cell built |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
@@ -1008,7 +1009,7 @@ file). Now a state plugs in here:
 | File | What a state adds |
 |---|---|
 | `src/shared/catalogue.json` | its state entry (`code`, `name`, `prefix`, `hydro`, `built`, `credit`) and its cells (`id`, `name`, `file`, `builtBy`, `land`) |
-| `src/shared/outlines.ts` | its outline for the highlight on the globe (Natural Earth 1:10m, simplified) |
+| `src/shared/outlines.ts` | its outline for the highlight on the globe: Natural Earth 1:10m, simplified to 0.01°, with the neighbour's own points along a border they share, so the two meet without a gap |
 | `pipeline/hydro_<source>.py` | its adapter (13.4), and the fetcher it runs; one line in `pipeline/hydro.py` `ADAPTERS` |
 | `src/shared/credits.ts` | its source's credit, with `id` equal to the adapter's `SOURCE`: the encoder embeds a state source's credit only in the files built from it (12.2, rule 6) |
 | `pipeline/zones/<ID>.geojson` | one per cell it shares with a built state, made with `make_zones.py` (12.2) |
@@ -1020,7 +1021,7 @@ Victorian still, in shared code, and to be changed (with the owner's approval) w
 |---|---|---|
 | `pipeline/RELEASE_NOTES.md` | Victoria text and credits; used only when the release is created | national text |
 | `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
-| `src/map/style.ts` 35 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
+| `src/map/style.ts` 37 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
 | `.github/workflows/app.yml` 19–20 | `SAMPLE_REGION: S38E145` (a unit test checks it equals the catalogue's `sample`) | nothing |
 | `src/worker/tiles.ts` 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
 
@@ -1094,7 +1095,7 @@ docstring:
    - the state entry: `code`, `name`, `prefix`, `hydro` (the adapter's `SOURCE`), `built: false` until its first
      cells are published, and a one-line `credit`;
    - cells with at least 15 km² of the state's land, measured on the official boundary, with `land` for every
-     state in the cell, the file name `<prefix>_<ID>.topo` and `builtBy: null`;
+     state in the cell (each needs a state entry), the file name `<prefix>_<ID>.topo` and `builtBy: null`;
    - hand-written names, and the outline in `src/shared/outlines.ts`;
    - mark the cells shared with states already built, because they come last;
    - for each decision on the catalogue (for example a small island), ask the owner;
