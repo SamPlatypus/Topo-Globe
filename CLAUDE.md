@@ -36,8 +36,8 @@ the same release and the same app.
 
 - **Your branch.** Work on the branch your session was given, and push only there. New sessions start from the
   default branch (today `ccr-b4fed5af-s3mplh`).
-- **`[skip ci]` in every commit subject.** Without it a push starts an App run (a new version number). A push that
-  touches `pipeline/**` also rebuilds and republishes `S38E145`.
+- **`[skip ci]` in every commit subject.** Without it a push starts an App run (a new version number). Pushes no
+  longer build or publish region files.
 - **Pull requests.** Hand work back through a pull request when the owner asks for one. Don't open one unasked.
 - **Merge before building an APK.** Before dispatching the App workflow from a state branch, merge the default
   branch into it.
@@ -45,23 +45,24 @@ the same release and the same app.
   release.
 - **Before you finish,** commit and push your work: the session's container is not kept.
 
-## Building and publishing: by hand until step 2
+## Building and publishing
 
-Step 2 of the state sequence (core 13.1) builds these rules into the workflows. Until it is built, keep them by
-hand:
+Step 2 of the state sequence (core 13.1) is built: the Regions workflow keeps the publishing rules (core 9.4). It
+builds only when dispatched; a state code or `all` needs the `confirm_many` box. It runs the golden test first, so
+shared code that changes Victoria's files stops it. It waits while another run publishes, fits each cell to its
+published neighbours (edge matching), keeps each file it replaces on the release `regions-archive`, and checks
+what it published.
 
-- **State sessions: is step 2 built?** If not, stop and ask the owner before building any cell.
-- **Never replace a published cell without the owner's agreement for that exact cell.** Dispatch `regions=all`
-  only when the owner says so.
-- **One publish at a time, across all branches.** Before dispatching a Regions run, check that none is queued or
-  in progress:
+The golden test reads its saved inputs from the prerelease `golden-v1`. If that release does not exist, the golden
+step fails, and with it every Regions run: ask the owner before going on.
 
-  ```sh
-  gh api "repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/runs?status=in_progress" --jq .total_count
-  gh api "repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/runs?status=queued" --jq .total_count
-  ```
+What stays by hand:
 
-- **Keep the current file of each cell before it is replaced.** Download it, and keep it under its date.
+- **State sessions: is step 2 built?** `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py`
+  are on the default branch, and the release `golden-v1` exists. If not, stop and ask the owner before building
+  any cell.
+- **Never replace a published cell without the owner's agreement for that exact cell.** Dispatch a state code or
+  `all` only when the owner says so.
 - **Dispatch builds by hand,** for exactly the agreed cells, in one run:
 
   ```sh
@@ -69,8 +70,9 @@ hand:
   ```
 
 - **After every run:**
-  - run the publish check (core 9.4, step 7);
-  - run edge joins against every built neighbour (`tools/checks/edge-joins.mts`).
+  - read the build log and the edge reports (the run's artifact `regions`);
+  - run edge joins against every built neighbour (`tools/checks/edge-joins.mts`);
+  - compare the new files with the kept ones, per class (core 9.4, step 5).
 - **After a region-only publish, refresh the download page.** Dispatch the App workflow from the default branch:
 
   ```sh
@@ -82,21 +84,24 @@ hand:
   - edge rules are frozen;
   - published cells are never rebuilt to suit a newcomer;
   - a content change rebuilds only the cells that have that content.
-- **A state session changes only its own parts:**
-  - its hydro adapter;
-  - its cells in the catalogue;
+- **A state session changes only its own parts** (core 13.2 and 13.3):
+  - its hydro adapter (`pipeline/hydro_<source>.py`, and one line in `hydro.ADAPTERS`);
+  - its state entry and cells in `src/shared/catalogue.json`, and its outline in `src/shared/outlines.ts`;
+  - the zones files of the cells it shares with a built state (`pipeline/zones/`);
   - its state file;
-  - its credit;
+  - its credit (`src/shared/credits.ts`);
   - its known sea places.
 
-  A change to shared code needs the owner's approval, and proof that Victoria comes out identical.
+  A change to shared code needs the owner's approval, and the golden test passing (Victoria identical). Do not run
+  `golden.py --update` without the owner's agreement.
 
 ## The app
 
 - **The app makes no network calls.** It has no INTERNET permission, and CI checks this. Never add a network call.
 - **Tests:**
   - `npm test` for the app;
-  - `python -m unittest discover -s pipeline -p 'test_*.py' -v` for the pipeline.
+  - `python -m unittest discover -s pipeline -p 'test_*.py' -v` for the pipeline;
+  - `python pipeline/golden.py --work work/golden` for the golden test.
 
 ## Environment notes (cloud sessions)
 

@@ -1,0 +1,70 @@
+{
+  "about": "Golden test (pipeline/golden.py): the SHA-256 of each cell's vectors JSON rebuilt from the saved inputs, with the pipeline as at commit c8413e1 (29 Dec 2026). The inputs are a release asset, not in git.",
+  "repo": "SamPlatypus/Topo-Globe",
+  "inputs": {
+    "release": "golden-v1",
+    "asset": "golden-inputs-v1.tar.xz",
+    "folder": "golden-inputs-v1",
+    "sha256": "bee087ddce05725da456444145c85beeeb2f5ee75196cbf3d768f266a425e262",
+    "bytes": 47397492,
+    "osm": "OpenStreetMap Australia extract, download.openstreetmap.fr, replication timestamp 2026-12-23T01:11:15Z",
+    "vicmap": "Vicmap Hydro, DataVic WFS, fetched 2026-12-23 (S39E144) and 2026-12-29 (the others)"
+  },
+  "cells": {
+    "S39E144": {
+      "why": "Geelong and the Bellarine: suburbs and links, the sea, salt lakes marked from OSM, the disused salt ponds",
+      "sha256": "9a9150ea2011e26f1849d0816183b8b44530a52a2b50d9b298bf95648face00f",
+      "bytes": 9794406,
+      "counts": {
+        "roads": 71885,
+        "waterLines": 4776,
+        "waterAreas": 4878,
+        "pois": 1056
+      }
+    },
+    "S36E142": {
+      "why": "Ouyen and Sea Lake: Mallee salt lakes (Lake Tyrrell), 8 lakes marked salt from OSM",
+      "sha256": "b8d866ec7539589734cf50c67423a0389e0dbdbd63d6d5519c61860569d51930",
+      "bytes": 3207468,
+      "counts": {
+        "roads": 8731,
+        "waterLines": 4404,
+        "waterAreas": 3715,
+        "pois": 90
+      }
+    },
+    "S36E146": {
+      "why": "Corowa: a cell shared with New South Wales, the Murray, irrigation water",
+      "sha256": "5e5adc4a59b222436b6c5685da51c45b66027dec1e2ec1bc3689ef03a1712cfc",
+      "bytes": 5614794,
+      "counts": {
+        "roads": 7750,
+        "waterLines": 9406,
+        "waterAreas": 16145,
+        "pois": 191
+      }
+    },
+    "S39E140": {
+      "why": "Nelson border strip: the smallest file, the sea, a cell shared with South Australia",
+      "sha256": "a585d71a7330c92c848437334f040c96460465d1f6c3d3507cc20dda4d886d87",
+      "bytes": 136855,
+      "counts": {
+        "roads": 627,
+        "waterLines": 51,
+        "waterAreas": 161,
+        "pois": 32
+      }
+    },
+    "S37E143": {
+      "why": "St Arnaud and Wedderburn: 643 flood flats under OSM water, 43,031 watercourses, 16 OSM lakes added",
+      "sha256": "954b2ec6f10a34db0c14ff6e67debf7c3ab001ddaf3a073698d41da58f840e57",
+      "bytes": 11171146,
+      "counts": {
+        "roads": 15791,
+        "waterLines": 33349,
+        "waterAreas": 5760,
+        "pois": 222
+      }
+    }
+  }
+}

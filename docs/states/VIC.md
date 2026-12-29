@@ -27,8 +27,9 @@ Facts are dated. Numbers were measured on the published files, the build logs an
 
 ## 2. The catalogue
 
-`src/shared/regions-vic.ts` lists every cell holding at least 15 km² of Victorian land, measured on the Natural
-Earth 1:10m state outline. There are 40 cells:
+The national catalogue, `src/shared/catalogue.json` (core section 4), lists every cell holding at least 15 km² of
+Victorian land, measured on the Natural Earth 1:10m state outline. Until 29 December 2026 the list was
+`src/shared/regions-vic.ts`; its 40 cells, names and areas moved over unchanged. There are 40 cells:
 
 | Kind | Cells |
 |---|---|
@@ -36,11 +37,12 @@ Earth 1:10m state outline. There are 40 cells:
 | Holding New South Wales land: 15 | section 5 |
 | Holding South Australian land: 5 | the "border strips" `S35E140`–`S39E140`, section 5 |
 
-The catalogue's `vicKm2` was recomputed on 23 December 2026, on an equal-area projection. It agrees within about
+The catalogue's Victorian land (`land.VIC`, formerly `vicKm2`) was recomputed on 23 December 2026, on an
+equal-area projection. It agrees within about
 1 %, except in the five strips: there the recomputed areas are 286–306 km², against the catalogue's 315–333 km².
 
-Today's naming is `vic_<ID>.topo`. Under the proposed national catalogue (core 12.4) these 40 files keep their
-names.
+The files are named `vic_<ID>.topo`, and keep their names in the national catalogue (core 12.4). Each Victorian
+cell also lists the other state's land in it (`land.NSW`, `land.SA`), from section 5.
 
 ## 3. The hydro source: Vicmap Hydro
 
@@ -81,8 +83,10 @@ from `src/shared/credits.ts` 26–31, is embedded in every file and shown in the
 
 ### 3.3 Mapping into the generic classes **[built]**
 
-This is `load_vicmap` in `pipeline/prepare_vectors.py` 959. The generic rules it applies are in core 6.4. The table
-below is the Victorian part, which a new state's adapter reproduces with its own source.
+This is Victoria's adapter, `pipeline/hydro_vicmap.py` (core 13.4). Until 29 December 2026 it was `load_vicmap` in
+`pipeline/prepare_vectors.py`; the split changed no file (the golden test, core section 10). The generic rules it
+feeds are in core 6.4 (`pipeline/hydro.py`). The table below is the Victorian part, which a new state's adapter
+reproduces with its own source.
 
 **Water areas** (`hy_water_area_polygon.feature_type_code` → class, `AREA_CLS`):
 

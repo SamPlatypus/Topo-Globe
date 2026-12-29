@@ -7,7 +7,7 @@ Offline 3D topographic maps of Victoria for Android (Capacitor). The app opens o
 ## Downloads
 
 - Test APKs: the GitHub Pages download page of this repository (`https://samplatypus.github.io/Topo-Globe/`), rebuilt by the **App** workflow on every push together with the automated done-check results. The workflow deploys the page itself, which needs **Settings → Pages → Source: GitHub Actions** (GitHub does not deploy branch pushes made by a workflow). Every APK is also kept on the `gh-pages` branch, e.g. `https://raw.githubusercontent.com/SamPlatypus/Topo-Globe/gh-pages/apk/topo-globe-0.1.11.apk`.
-- Region files: release **`regions-v1`** (`vic_<ID>.topo`), built by the **Regions** workflow.
+- Region files: release **`regions-v1`** (`vic_<ID>.topo`), built by the **Regions** workflow. It runs only when dispatched for named cells, keeps each file it replaces on the release `regions-archive`, and runs the golden test first (`docs/BUILD_BLUEPRINT.md` 9.2 and 9.4).
 
 ## Regions
 
@@ -31,6 +31,8 @@ npm ci
 python pipeline/build_region.py --id S38E145 --osm australia-latest.osm.pbf --out dist-regions
 ```
 
+Add `--neighbours <folder>` with the published files of the cell's neighbours to fit its edges to them (`pipeline/edge_match.ts`). The cells, their names and file names are in the national catalogue, `src/shared/catalogue.json`; each state's water comes through its adapter, `pipeline/hydro_<source>.py` (Victoria: `hydro_vicmap.py`).
+
 ## Calculations (all offline, on the phone)
 
 - **Distance, bearing, area** – WGS84 ellipsoid, Karney's algorithms (GeographicLib); cross-checked against Vincenty in the tests.
@@ -51,7 +53,9 @@ python pipeline/build_region.py --id S38E145 --osm australia-latest.osm.pbf --ou
 
 ```sh
 npm ci
-npm test                 # unit tests: codecs, geodesy, MGA2020, WMM2025, contours, Tobler, A*
+npm test                 # unit tests: codecs, geodesy, MGA2020, WMM2025, contours, Tobler, A*, edge matching
+python -m unittest discover -s pipeline -p 'test_*.py'   # pipeline unit tests
+python pipeline/golden.py --work work/golden             # golden test: Victoria's vectors unchanged
 npx vite build           # web bundle in dist/
 npx cap sync android && (cd android && ./gradlew assembleDebug)
 node tests/e2e/serve.mjs dist 4173 & node tests/e2e/browser-donecheck.mjs http://127.0.0.1:4173/ vic_S38E145.topo out

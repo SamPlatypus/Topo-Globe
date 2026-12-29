@@ -13,6 +13,7 @@ import { encodeDem, decodeDemBlock, blockCount, DEM_UNIT_M } from '../src/shared
 import { encodeChunk, decodeChunk, type ChunkInput, type InLine, COORD_SCALE } from '../src/shared/vectorcodec';
 import { writeRegion, readRegion, type ChunkRef } from '../src/shared/regionfile';
 import { CREDITS } from '../src/shared/credits';
+import { STATES } from '../src/shared/catalogue';
 
 function arg(name: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -121,6 +122,7 @@ const nameBytes = deflateSync(new TextEncoder().encode(names.join('\n')), { leve
 console.error(`Vectors: ${vecBytes.length} bytes (${totalPts} points, ${(vecBytes.length * 8 / totalPts).toFixed(1)} bits/pt), names ${names.length} -> ${nameBytes.length} bytes, ${Date.now() - t} ms`);
 
 // ---------------------------------------------------------------- container
+const hydroSources = new Set(STATES.map((st) => st.hydro).filter((h): h is string => !!h));
 const file = writeRegion({
   format: 1,
   id: meta.id,
@@ -128,7 +130,8 @@ const file = writeRegion({
   bounds: meta.bounds,
   created: new Date().toISOString(),
   sources: meta.sources,
-  credits: CREDITS.map((c) => c.text),
+  // every credit, except the state hydrography sources this file was not built from (core 12.2, rule 6)
+  credits: CREDITS.filter((c) => !hydroSources.has(c.id) || c.id in meta.sources).map((c) => c.text),
   dem: {
     north: meta.north, west: meta.west, dLat: meta.dLat, dLon: meta.dLon, unit: DEM_UNIT_M,
     minElev: Math.round(minE * 10) / 10, maxElev: Math.round(maxE * 10) / 10,

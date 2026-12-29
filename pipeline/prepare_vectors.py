@@ -2,8 +2,9 @@
 """Prepare vector layers for one region file.
 
 Inputs
-  * OpenStreetMap .osm.pbf (roads, tracks, paths + a few walker POIs)
-  * Vicmap Hydro GeoJSON from fetch_vicmap.py (watercourses, water areas, points)
+  * OpenStreetMap .osm.pbf (roads, tracks, paths, the coastline + a few walker POIs)
+  * the state hydrography of every state built in the cell, through its adapter
+    (hydro_<source>.py: watercourses, water areas, points), drawn by the hydro brick (hydro.py)
 
 Output: a compact JSON consumed by encode_region.ts
 
@@ -25,11 +26,10 @@ from shapely.strtree import STRtree
 from shapely.validation import make_valid
 from shapely import wkb as shapely_wkb
 
-COORD_SCALE = 50000   # 2e-5 degree grid (~2 m; rounding <= 1.1 m)
+import hydro
+from vecgeom import COORD_SCALE, dp_simplify, m_per_deg, q  # noqa: F401  (COORD_SCALE, m_per_deg: also used by tools/checks)
+
 OSM_TOL_M = 2.0        # Douglas-Peucker tolerance for roads/tracks (OSM traces are +-5 m)
-HYDRO_TOL_M = 4.0      # ... for Vicmap watercourses (1:25,000 product, ~12 m accuracy)
-AREA_TOL_M = 3.0       # ... for Vicmap water areas
-MIN_WATER_AREA_M2 = 150.0
 
 # ---------------------------------------------------------------- OSM classes
 # class ids shared with src/shared/vector.ts
@@ -61,7 +61,6 @@ POI_TYPES = {  # (key, value) -> poi class id (src/shared/vector.ts)
     ('tourism', 'camp_site'): 6, ('amenity', 'drinking_water'): 7, ('tourism', 'viewpoint'): 8,
     ('amenity', 'toilets'): 9,
 }
-VIC_POI = {'waterfall': 10, 'rapid': 11, 'spring': 12}
 
 
 def classify_way(t):
@@ -144,54 +143,6 @@ def way_attrs(t):
 
 class Collector(osmium.SimpleHandler):
     pass
-
-
-def m_per_deg(lat):
-    a = 6378137.0
-    f = 1 / 298.257223563
-    e2 = f * (2 - f)
-    p = math.radians(lat)
-    w = math.sqrt(1 - e2 * math.sin(p) ** 2)
-    N = a / w
-    M = a * (1 - e2) / w ** 3
-    return math.radians(1) * N * math.cos(p), math.radians(1) * M
-
-
-def dp_simplify(pts, tol_m, lat0):
-    """Douglas-Peucker on lon/lat points using a local metric scale. Keeps endpoints."""
-    if len(pts) <= 2:
-        return pts
-    kx, ky = m_per_deg(lat0)
-    keep = [False] * len(pts)
-    keep[0] = keep[-1] = True
-    stack = [(0, len(pts) - 1)]
-    tol2 = tol_m * tol_m
-    while stack:
-        i, j = stack.pop()
-        ax, ay = pts[i][0] * kx, pts[i][1] * ky
-        bx, by = pts[j][0] * kx, pts[j][1] * ky
-        dx, dy = bx - ax, by - ay
-        L2 = dx * dx + dy * dy
-        best, bi = -1.0, -1
-        for k in range(i + 1, j):
-            px, py = pts[k][0] * kx - ax, pts[k][1] * ky - ay
-            if L2 == 0:
-                d2 = px * px + py * py
-            else:
-                tt = max(0.0, min(1.0, (px * dx + py * dy) / L2))
-                ex, ey = px - tt * dx, py - tt * dy
-                d2 = ex * ex + ey * ey
-            if d2 > best:
-                best, bi = d2, k
-        if best > tol2:
-            keep[bi] = True
-            stack.append((i, bi))
-            stack.append((bi, j))
-    return [p for p, k in zip(pts, keep) if k]
-
-
-def q(v):
-    return int(round(v * COORD_SCALE))
 
 
 def load_osm(path, W, S, E, N):
@@ -846,266 +797,20 @@ def build_graph(ways, lat0, bbox=None):
     return len(qpos), chains
 
 
-def title_case(s):
-    if not s:
-        return ''
-    out = []
-    for w in s.split(' '):
-        if not w:
-            continue
-        lw = w.lower()
-        if lw.startswith('mc') and len(w) > 3:
-            out.append('Mc' + lw[2].upper() + lw[3:])
-        else:
-            parts = lw.split("'")
-            parts = [p[:1].upper() + p[1:] for p in parts]
-            ww = "'".join(parts)
-            ww = '-'.join(p[:1].upper() + p[1:] for p in ww.split('-'))
-            out.append(ww)
-    return ' '.join(out)
-
-
-# Vicmap watercourse classes (src/shared/vector.ts)
-W_RIVER, W_STREAM, W_CHANNEL, W_CONNECTOR = 0, 1, 2, 3
-HIER = {'H': 2, 'M': 1, 'L': 0, None: 0}
-
-
-# Vicmap water-area types -> water-area class (src/shared/vectorcodec.ts AC).  Class 1 is the sea, from
-# the OSM coastline (see sea_areas); pondages are drawn like lakes.  Salt lakes and salt pans are lakes
-# that are also marked salt: the region header lists them per chunk (encode_region.ts, ChunkRef.salt),
-# so the app can draw and label them apart while older app versions still draw them as lakes.
-# 'flat_sti' (flats subject to inundation) is left out.
-AREA_CLS = {'wb_lake': 0, 'wb_lake_salt': 0, 'reservoir': 0, 'pondage': 0, 'pondage_sewerage': 0, 'pondage_saltpan': 0,
-            'watercourse_area_river': 2, 'watercourse_area_channel_drain': 2, 'watercourse_area_drain': 2,
-            'watercourse_area_channel': 2, 'wetland_swamp': 3}
-SALT_AREAS = {'wb_lake_salt', 'pondage_saltpan'}
-
-
-def area_class(feature_type_code):
-    """(water-area class, salt?) for a Vicmap water-area type, or None for a type left off the map."""
-    cls = AREA_CLS.get(feature_type_code)
-    return None if cls is None else (cls, feature_type_code in SALT_AREAS)
-
-
-OSM_SALT_SHARE = 0.5  # a Vicmap lake is salt where at least this share of it lies in OSM salt water
-LAKE_INSET_M = 10.0   # a named watercourse loses its name where it runs more than this far inside a lake
-
-
-def salt_share(pg, salt_polys):
-    """Share of polygon pg inside the union of salt_polys (same units)."""
-    if not salt_polys or pg.area <= 0:
-        return 0.0
-    return unary_union(salt_polys).intersection(pg).area / pg.area
-
-
-def split_at_lakes(line, lakes):
-    """A line cut where it enters the lakes (polygons, same units): [(piece, inside a lake?), ...]."""
-    if not lakes:
-        return [(line, False)]
-    lk = unary_union(lakes)
-    if not line.intersects(lk):
-        return [(line, False)]
-    out = []
-    for g, inside in ((line.intersection(lk), True), (line.difference(lk), False)):
-        parts = [pt for pt in (getattr(g, 'geoms', None) or [g]) if pt.geom_type == 'LineString' and not pt.is_empty]
-        if len(parts) > 1:
-            m = linemerge(parts)
-            parts = [m] if m.geom_type == 'LineString' else list(m.geoms)
-        out.extend((pt, inside) for pt in parts)
-    return out
-
-
-OSM_LAKE_MIN_M2 = 10000.0     # OSM lakes from 1 ha up can fill a gap in Vicmap
-OSM_LAKE_VICMAP_SHARE = 0.2   # ... when Vicmap water covers less than this share of one
-OSM_LAKE_FLAT_SHARE = 0.3     # ... and Vicmap flood flats (flat_sti) no more than this share
-
-
-def osm_only_lakes(osm_lakes, vic_polys, sea, rect, min_area, flats=(), pond_min_area=None):
-    """The OSM lakes Vicmap leaves out, such as coastal lagoons (Mallacoota Inlet, Sydenham Inlet): [(polygon,
-    name, salt?), ...].  Within the cell, an OSM lake is left out when Vicmap water covers less than
-    OSM_LAKE_VICMAP_SHARE of it; what the coastline already makes sea is cut off.  One that Vicmap's flood
-    flats (flats: flat_sti polygons, not drawn) cover more than OSM_LAKE_FLAT_SHARE of is not added: Vicmap
-    calls it a flat that is only sometimes under water (Lake Buloke).  Bigger lakes go first and count as
-    covered for the rest, so a lagoon mapped both whole and in parts is not drawn twice.  min_area is in
-    the units of the geometries (square degrees).  Salt ponds ('pond' set) are drawn as salt pans: from
-    pond_min_area up (when given; the ponds of a saltworks are small), and whatever flood flats lie under
-    them, since a salt pan is only sometimes wet anyway."""
-    cover = list(vic_polys)
-    tree = STRtree(cover) if cover else None
-    flats = list(flats)
-    flat_tree = STRtree(flats) if flats else None
-    added = []
-    for lk in sorted(osm_lakes, key=lambda lk: -lk['g'].area):
-        pond = lk.get('pond', False)
-        least = pond_min_area if pond and pond_min_area is not None else min_area
-        g = lk['g'].intersection(rect)
-        if g.is_empty or g.area < least:
-            continue
-        near = [cover[i] for i in tree.query(g, predicate='intersects')] if tree is not None else []
-        near += [a for a, _, _ in added if a.intersects(g)]
-        if near and unary_union(near).intersection(g).area >= OSM_LAKE_VICMAP_SHARE * g.area:
-            continue
-        near_flats = [flats[i] for i in flat_tree.query(g, predicate='intersects')] if flat_tree is not None and not pond else []
-        if near_flats and unary_union(near_flats).intersection(g).area > OSM_LAKE_FLAT_SHARE * g.area:
-            continue
-        if sea is not None and not sea.is_empty:
-            g = g.difference(sea)
-        for pg in (getattr(g, 'geoms', None) or [g]):
-            if pg.geom_type == 'Polygon' and pg.area >= least:
-                added.append((pg, lk['n'], lk['s']))
-    return added
-
-
-def load_vicmap(prefix, W, S, E, N, lat0, osm_salt=(), osm_lakes=(), sea=None):
-    """Vicmap watercourses, water areas and points in the cell.  A lake is salt where Vicmap types it so
-    (SALT_AREAS) or where OSM salt water (load_osm_water) covers at least OSM_SALT_SHARE of it: Vicmap types
-    Lake Tyrrell and Lake Corangamite as plain lakes.  Lakes Vicmap does not map at all, such as the coastal
-    lagoons it leaves to the sea, come from OSM (osm_only_lakes; sea: the cell's sea from sea_polygon).  The
-    app draws lakes over the watercourses, which hides a river's course across a lake; its name is also left
-    off there, so no label floats on a lake."""
-    rect = box(W, S, E, N)
-    kx, ky = m_per_deg(lat0)
-    # water areas
-    areas = []
-    lakes = []  # class-0 pieces as drawn (shapely, degrees): watercourses lose their names inside them
-    vic_polys = []  # every Vicmap piece drawn, whatever its class
-    flats = []  # Vicmap flood flats (not drawn): OSM water on them is not added (osm_only_lakes)
-    salt_tree = STRtree(osm_salt) if osm_salt else None
-    from_osm = 0
-    with open(prefix + 'hy_water_area_polygon.geojson') as fh:
-        wa = json.load(fh)['features']
-    for f in wa:
-        p = f['properties']
-        if p.get('feature_type_code') == 'flat_sti':
-            g = shape(f['geometry'])
-            g = (g if g.is_valid else g.buffer(0)).intersection(rect)
-            if not g.is_empty:
-                flats.append(g)
-            continue
-        ac = area_class(p.get('feature_type_code'))
-        if ac is None:
-            continue
-        cls, salt = ac
-        g = shape(f['geometry'])
-        if not g.is_valid:
-            g = g.buffer(0)
-        g = g.intersection(rect)
-        if g.is_empty:
-            continue
-        polys = [g] if g.geom_type == 'Polygon' else [gg for gg in getattr(g, 'geoms', []) if gg.geom_type == 'Polygon']
-        for pg in polys:
-            if pg.area * kx * ky < MIN_WATER_AREA_M2:
-                continue
-            tol_deg = AREA_TOL_M / ky
-            pg2 = pg.simplify(tol_deg, preserve_topology=True)
-            if pg2.is_empty or pg2.geom_type != 'Polygon':
-                continue
-            rings = [list(pg2.exterior.coords)] + [list(r.coords) for r in pg2.interiors]
-            rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
-            if not rings or len(rings[0]) < 3:
-                continue
-            piece_salt = salt
-            if cls == 0 and not salt and salt_tree is not None:
-                near = [osm_salt[i] for i in salt_tree.query(pg, predicate='intersects')]
-                if near and salt_share(pg, near) >= OSM_SALT_SHARE:
-                    piece_salt = True
-                    from_osm += 1
-            area = {'c': cls, 'n': title_case(p.get('name') or ''), 'r': rings}
-            if piece_salt:
-                area['s'] = 1
-            areas.append(area)
-            vic_polys.append(pg)
-            if cls == 0:
-                lakes.append(pg)
-    # lakes Vicmap leaves out, from OSM
-    from_osm_lakes = osm_only_lakes(osm_lakes, vic_polys, sea, rect, OSM_LAKE_MIN_M2 / (kx * ky), flats,
-                                    MIN_WATER_AREA_M2 / (kx * ky))
-    for pg, name, salt_osm in from_osm_lakes:
-        pg2 = pg.simplify(AREA_TOL_M / ky, preserve_topology=True)
-        if pg2.is_empty or pg2.geom_type != 'Polygon':
-            continue
-        rings = [list(pg2.exterior.coords)] + [list(r.coords) for r in pg2.interiors]
-        rings = [[(q(x), q(y)) for x, y in r[:-1]] for r in rings if len(r) >= 4]
-        if not rings or len(rings[0]) < 3:
-            continue
-        area = {'c': 0, 'n': name, 'r': rings}
-        if salt_osm:
-            area['s'] = 1
-        areas.append(area)
-        lakes.append(pg)
-    if from_osm_lakes:
-        named = sorted({n for _, n, _ in from_osm_lakes if n})
-        print(f'OSM lakes: {len(from_osm_lakes)} pieces ({sum(pg.area for pg, _, _ in from_osm_lakes) * kx * ky / 1e6:.1f} km2) '
-              f'that Vicmap does not map, added{": " + ", ".join(named[:12]) if named else ""}', file=sys.stderr)
-    # watercourses
-    lake_tree = STRtree(lakes) if lakes else None
-    insets = {}
-
-    def inset(i):  # lake i shrunk by LAKE_INSET_M (may be empty for a narrow one)
-        if i not in insets:
-            insets[i] = lakes[i].buffer(-LAKE_INSET_M / ky)
-        return insets[i]
-
-    unnamed = 0
-    lines_by_key = defaultdict(list)
-    with open(prefix + 'hy_watercourse.geojson') as fh:
-        wc = json.load(fh)['features']
-    for f in wc:
-        p = f['properties']
-        ft = p.get('feature_type_code') or ''
-        if ft == 'watercourse_river':
-            cls = W_RIVER
-        elif ft == 'watercourse_stream' or ft == 'connector_structure':
-            cls = W_STREAM
-        elif ft in ('watercourse_channel', 'watercourse_drain', 'watercourse_channel_drain'):
-            cls = W_CHANNEL
-        elif ft == 'connector_river':
-            cls = W_CONNECTOR  # river centre-line through mapped river areas: low zooms only
-        else:
-            continue  # other connectors run through lakes/swamps (network links, not channels)
-        g = shape(f['geometry'])
-        key = (cls, title_case(p.get('name') or ''), HIER.get(p.get('hierarchy'), 0))
-        lines_by_key[key].append(g)
-    lines = []
-    for (cls, name, hier), geoms in lines_by_key.items():
-        merged = linemerge(geoms)
-        parts = [merged] if merged.geom_type == 'LineString' else list(merged.geoms)
-        for part in parts:
-            clipped = part.intersection(rect)
-            if clipped.is_empty:
-                continue
-            pieces = [clipped] if clipped.geom_type == 'LineString' else [gg for gg in getattr(clipped, 'geoms', []) if gg.geom_type == 'LineString']
-            for pc in pieces:
-                cut = [(pc, False)]
-                if name and lake_tree is not None:
-                    near = [inset(i) for i in lake_tree.query(pc, predicate='intersects')]
-                    cut = split_at_lakes(pc, [lk for lk in near if not lk.is_empty])
-                for sub, inside in cut:
-                    pts = dp_simplify(list(sub.coords), HYDRO_TOL_M, lat0)
-                    if len(pts) < 2:
-                        continue
-                    unnamed += inside
-                    lines.append({'c': cls, 'n': '' if inside else name, 'h': hier, 'p': [(q(x), q(y)) for x, y in pts]})
-    print(f'Lakes: {len(lakes)} lake pieces, {sum(1 for a in areas if a.get("s"))} salt ({from_osm} of them from '
-          f'{len(osm_salt)} OSM salt areas); {unnamed} named watercourse pieces inside lakes left unnamed', file=sys.stderr)
-    pois = []
-    with open(prefix + 'hy_water_point.geojson') as fh:
-        wp = json.load(fh)['features']
-    for f in wp:
-        p = f['properties']
-        cid = VIC_POI.get(p.get('feature_type_code'))
-        if cid is None:
-            continue
-        x, y = f['geometry']['coordinates'][:2]
-        if W <= x <= E and S <= y <= N:
-            pois.append({'t': cid, 'lon': x, 'lat': y, 'name': title_case(p.get('name') or ''), 'ele': None})
-    return lines, areas, pois
+def read_zones(path):
+    """{state: polygon} from a zones GeoJSON (core 12.2): one feature per state, properties.state."""
+    with open(path) as fh:
+        fc = json.load(fh)
+    return {f['properties']['state']: shape(f['geometry']) for f in fc['features']}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--osm', required=True)
-    ap.add_argument('--vicmap-prefix', required=True)
+    ap.add_argument('--hydro', action='append', default=[], metavar='SOURCE=PREFIX',
+                    help='a state hydro source and the prefix of its raw files, e.g. vicmap=work/S38E145/S38E145_; '
+                         'repeat for each state built in the cell, in catalogue order')
+    ap.add_argument('--zones', help='GeoJSON of the state zones in a cell shared by two built states (core 12.2)')
     ap.add_argument('--bbox', required=True, help='west,south,east,north')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
@@ -1130,20 +835,26 @@ def main():
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
           f'{sum(len(e["p"]) for e in chains)} points, {len(osm_pois)} POIs', file=sys.stderr)
     osm_salt, osm_lakes = load_osm_water(a.osm, W, S, E, N)
-    lines, areas, vic_pois = load_vicmap(a.vicmap_prefix, W, S, E, N, lat0, osm_salt, osm_lakes,
-                                         sea_polygon(coast, W, S, E, N, lat0))
+    sources = []
+    for spec in a.hydro:
+        source_id, prefix = spec.split('=', 1)
+        sources.append(hydro.adapter(source_id).load(prefix))
+    zones = read_zones(a.zones) if a.zones else None
+    lines, areas, water_pois = hydro.load_hydro(sources, W, S, E, N, lat0, osm_salt, osm_lakes,
+                                                sea_polygon(coast, W, S, E, N, lat0), zones)
     sea = sea_areas(coast, W, S, E, N, lat0)
     print(f'Sea: {len(coast)} coastline ways -> {len(sea)} sea pieces '
           f'({sum(len(r) for s_ in sea for r in s_["r"])} pts)', file=sys.stderr)
     areas += sea
-    print(f'Vicmap: {len(lines)} lines ({sum(len(l["p"]) for l in lines)} pts), {len(areas)} areas '
-          f'({sum(sum(len(r) for r in ar["r"]) for ar in areas)} pts), {len(vic_pois)} points', file=sys.stderr)
+    print(f'Water ({", ".join(s_.source for s_ in sources) or "no state source"}{"; zones " + ", ".join(sorted(zones)) if zones else ""}): '
+          f'{len(lines)} lines ({sum(len(l["p"]) for l in lines)} pts), {len(areas)} areas '
+          f'({sum(sum(len(r) for r in ar["r"]) for ar in areas)} pts), {len(water_pois)} points', file=sys.stderr)
     out = {
         'bbox': [W, S, E, N], 'coordScale': COORD_SCALE,
         'sea': True,  # land and sea come from this file: class-1 areas are sea, the rest of the cell is land
         'roads': chains,
         'waterLines': lines, 'waterAreas': areas,
-        'pois': osm_pois + vic_pois,
+        'pois': osm_pois + water_pois,
     }
     with open(a.out, 'w') as fh:
         json.dump(out, fh, separators=(',', ':'))

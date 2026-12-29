@@ -366,7 +366,7 @@ class SeaTest(unittest.TestCase):
         self.assertTrue(ya and ya == yb, (ya, yb))
 
 
-from prepare_vectors import area_class  # noqa: E402
+from hydro_vicmap import area_class  # noqa: E402
 
 
 class WaterAreaClassTest(unittest.TestCase):
@@ -386,7 +386,8 @@ class WaterAreaClassTest(unittest.TestCase):
 
 
 from shapely.geometry import LineString, box as sbox  # noqa: E402
-from prepare_vectors import is_osm_salt, salt_share, split_at_lakes  # noqa: E402
+from prepare_vectors import is_osm_salt  # noqa: E402
+from hydro import salt_share, split_at_lakes  # noqa: E402
 
 
 class OsmSaltTest(unittest.TestCase):
@@ -423,7 +424,7 @@ class LakeCrossingTest(unittest.TestCase):
         self.assertEqual(sum(1 for _, inside in cut if not inside), 3)
 
 
-from prepare_vectors import osm_only_lakes  # noqa: E402
+from hydro import osm_only_lakes  # noqa: E402
 
 
 class OsmOnlyLakeTest(unittest.TestCase):

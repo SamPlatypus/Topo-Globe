@@ -19,16 +19,20 @@ This file is the shared core. The other two documents are:
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
 **Provenance.** The content was extracted from the code at commit `9993e26` (23 December 2026). On 29 December 2026
-it was split into this core and the state files. That was a documentation change only: the code is as it was at
-commit `ecfd67a`. Where the documents and the code disagree, the code wins and the documents should be fixed.
+it was split into this core and the state files, a documentation change only (code as at commit `ecfd67a`). On
+the same day step 2 of the state sequence (13.1) built the shared code it proposed: the national catalogue, the
+hydro adapter interface, the border method, edge matching, the golden test and the publishing rules. Victoria's
+files come out identical. Where the documents and the code disagree, the code wins and the documents should be
+fixed.
 
 Tags used throughout:
 
 - **[built]**: in place and working today.
 - **[VIC]**: Victoria-specific in the code today. Each is a seam a new state plugs into; section 13.3 lists them
   all with file and line.
-- **[proposed]**: not built yet. Step 2 of the state sequence (section 13.1) builds it once the owner approves.
-- **[by hand]**: kept by hand, as `CLAUDE.md` says, until step 2 builds it into the workflows.
+- **[proposed]**: not built yet.
+- **[by hand]**: kept by hand, as `CLAUDE.md` says.
+- **[step 2]**: built in step 2 of the state sequence (13.1), on 29 December 2026.
 
 Contents
 
@@ -70,8 +74,10 @@ The build is a chain of bricks with fixed interfaces between them.
  Catalogue   cells, names, outline        ──┐
                                             ├─► Driver (build_region.py) ─► DEM (prepare_dem.py, Copernicus GLO-30)
  Hydro       fetch + class mapping        ──┤                             ─► OSM (prepare_vectors.py: roads, paths, POIs,
-             (fetch_vicmap.py +             │                                 coastline → sea, OSM lakes/salt)
-              load_vicmap)                  │                             ─► Vectors JSON  ◄── the key interface (6.5)
+             (hydro_vicmap.py +             │                                 coastline → sea, OSM lakes/salt)
+              fetch_vicmap.py)              │                             ─► Hydro (hydro.py: the rules of 6.4, zones)
+                                            │                             ─► Vectors JSON  ◄── the key interface (6.5)
+                                            │                             ─► Edge matching (edge_match.ts, 11.3)
  Credits     licence + attribution text   ──┤                             ─► Encoder (encode_region.ts, app codecs)
  App strings welcome line, default view,  ──┘                             ─► .topo file (format 1) ─► index ─► release
              globe detail window                                          ─► App (reader, tiles, style) ─► download page
@@ -79,12 +85,13 @@ The build is a chain of bricks with fixed interfaces between them.
 
 | Brick | Interface in | Interface out | State-specific? |
 |---|---|---|---|
-| Catalogue | – | cell list `{id, name, west, south, <state>Km2}`, outline | yes |
+| Catalogue | – | `src/shared/catalogue.json`: states, cells `{id, name, file, builtBy, land}`; outlines in `outlines.ts` | one entry per state and cell |
 | DEM | cell id | `<ID>.f32`, 3601 × 3601 float32 heights | no |
 | OSM | national `.osm.pbf` | roads, POIs, coastline, OSM water (in memory) | no |
-| Hydro | cell bbox | water lines, water areas, water points (in memory) | **yes** |
-| Vectors | OSM + Hydro | `<ID>_vectors.json` (section 6.5) | no (the merge rules are generic; the Vicmap names in them are the seam) |
-| Encoder | `.f32` + vectors JSON + meta JSON | `vic_<ID>.topo` | no |
+| Hydro | cell bbox | raw source files; the adapter maps them to a `HydroInput` (13.4) | **yes**: the adapter `hydro_<source>.py` |
+| Vectors | OSM + Hydro | `<ID>_vectors.json` (section 6.5) | no |
+| Edge matching | vectors JSON + DEM + published neighbours | the vectors JSON fitted to them, and a report (11.3) | no |
+| Encoder | `.f32` + vectors JSON + meta JSON | the file the catalogue names, e.g. `vic_<ID>.topo` | no |
 | Index / release | `.topo` files | `regions-index.json`, release assets | naming only |
 | App | `.topo` file picked on the phone | map, routes, profiles | catalogue and strings only |
 
@@ -128,8 +135,9 @@ commit.
 7. **Old apps keep working.** **[built]** The format version is checked (`format: 1`).
    - New facts travel as optional header fields that old apps ignore (`ChunkRef.salt`, `vec.sea`).
    - A change to the coded symbols needs a new format version, and a new app first.
-8. **Licences travel with the data.** **[built]** The credit texts (`src/shared/credits.ts`) are embedded in every
-   region file. They are also shown in the app menu, the README and the release notes. Region files are a derived
+8. **Licences travel with the data.** **[built]** The credit texts (`src/shared/credits.ts`) are embedded in the
+   region files: the national ones in every file, and a state source's in each file built from it. They are also
+   shown in the app menu, the README and the release notes. Region files are a derived
    database of OSM and are released under the ODbL.
 9. **Evidence before change.** Every rule change is measured on real data and reported with numbers (features, km,
    ha, bytes, before and after). Screenshots are added where a person has to judge.
@@ -151,10 +159,10 @@ states share is in section 12.
 ```
  Copernicus S3 ──► prepare_dem.py ──► work/<ID>/<ID>.f32 ─────────────────────────┐
  OSM Australia ──► osmium extract ──► work/<ID>/<ID>.osm.pbf ──┐                  │
- Vicmap WFS ─────► fetch_vicmap.py ─► work/<ID>/<ID>_hy_*.geojson ─► prepare_vectors.py ─► <ID>_vectors.json ─┤
- regions-vic.ts ─► build_region.py ─► work/<ID>/<ID>_meta.json ─────────────────────────────────────────────┤
+ Vicmap WFS ─────► fetch_vicmap.py ─► work/<ID>/<ID>_vicmap_hy_*.geojson ─► prepare_vectors.py ─► <ID>_vectors.json
+ catalogue.json ─► build_region.py ─► work/<ID>/<ID>_meta.json          published neighbours ─► edge_match.ts ─┤
                                                                                                             ▼
-                                       encode_region.ts (app codecs + self-check) ─► dist-regions/vic_<ID>.topo
+                                       encode_region.ts (app codecs + self-check) ─► dist-regions/<file>.topo
                                                                                                             │
      region_index.mjs ─► regions-index.json ─► release regions-v1 (assets overwritten) ◄────────────────────┘
                                                       │
@@ -166,8 +174,9 @@ states share is in section 12.
 |---|---|---|---|
 | DEM | `pipeline/prepare_dem.py` | seconds (tiles cached) | 4 tiles: the cell and its S, E, SE neighbours |
 | OSM cut | `osmium extract` | about a minute | from the 1 GB Australia extract |
-| Hydro | `pipeline/fetch_vicmap.py` **[VIC]** | seconds to minutes | live WFS; blocks the build when down |
+| Hydro | `pipeline/hydro_vicmap.py` (`fetch_vicmap.py`) **[VIC]** | seconds to minutes | live WFS; blocks the build when down |
 | Vectors | `pipeline/prepare_vectors.py` | minutes in the cities | link searches and lake geometry dominate |
+| Edge matching | `pipeline/edge_match.ts` **[step 2]** | 4 s (`S39E144`, 3 neighbours, 29 Dec 2026) | only with `--neighbours` |
 | Encode | `pipeline/encode_region.ts` | seconds to a minute | includes the decode self-check |
 | One cell, locally | `pipeline/build_region.py` | 1 min 26 s (`S39E144`, 23 Dec 2026, extract already on disk) | – |
 | One cell in CI | `.github/workflows/regions.yml` | 5 min 40 s end to end (run 51309319125, `S39E144`, 23 Dec 2026) | tests, OSM download, build, publish |
@@ -185,28 +194,37 @@ states share is in section 12.
 - A cell is about 88 km × 111 km at Victoria's latitudes. The width grows towards the equator: about 105 km at
   19°S and 109 km at 11°S.
 
-**The catalogue.** **[VIC]** Today the catalogue is one file for one state, `src/shared/regions-vic.ts`:
+**The catalogue.** **[step 2]** One national file, `src/shared/catalogue.json`, keyed by cell id (12.4):
 
-```ts
-{ id: 'S39E144', name: "Geelong, Surf Coast & Bellarine", west: 144, south: -39, vicKm2: 2417 }
+```json
+"states": [{ "code": "VIC", "name": "Victoria", "prefix": "vic", "hydro": "vicmap", "built": true, "credit": "…" }, …],
+"cells":  [{ "id": "S39E144", "name": "Geelong, Surf Coast & Bellarine", "file": "vic_S39E144.topo",
+             "builtBy": "VIC", "land": { "VIC": 2417 } }, …]
 ```
 
-- **The rule:** every cell holding at least 15 km² of the state's land is listed. Today the land is measured on
-  the Natural Earth 1:10m state outline. Victoria has 40 cells (see `docs/states/VIC.md` section 2).
+- **The rule:** every cell holding at least `shareMinKm2` (15 km²) of a state's land is listed. A state with less
+  than that in a cell does not share it (the sliver rule, 12.2). Today the land is measured on the Natural Earth
+  1:10m state outlines (`landSource`); an official boundary replaces them when one is available. Victoria has 40
+  cells (see `docs/states/VIC.md` section 2).
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
-- `vicKm2` is the state's land area in the cell.
-- `SAMPLE_REGION = 'S38E145'` is the cell the done-checks load.
-- `VIC_OUTLINE` is the simplified state outline, used for the highlight on the globe.
-- **[proposed]** The plan is one national catalogue keyed by cell id, measured on an official state boundary
-  (section 12.4).
+- `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
+  (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
+- `file` is the file name; `builtBy` is the state session that built the cell (`null` until it is built).
+- `states[].hydro` names the state's hydro adapter (13.4); `built` makes the app and the page show the state.
+- `sample: "S38E145"` is the cell the done-checks load.
+- The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code.
+- `python pipeline/catalogue.py check` (also a unit test) checks it: ids, file names, prefixes, land, adapters.
 
 Who reads the catalogue:
 
 | Reader | What for |
 |---|---|
-| `pipeline/build_region.py` 23 | the region name written into each file |
-| `.github/workflows/regions.yml` 59 | the list behind `regions: all` |
-| `src/main.ts` 20, 219–232, 340, 379–381 | the cell grid on the globe, the "not loaded yet" sheet, flying to a cell |
+| `pipeline/catalogue.py` | the Python reader: `ids`, `neighbours`, `file`, `check`; the sliver rule (`states_in`) and the sources of a cell (`hydro_sources`) |
+| `pipeline/build_region.py` | the cell's name, file name and water sources, and whether it needs a zones file |
+| `.github/workflows/regions.yml` | the cells behind `regions: all` or a state code, and their published neighbours |
+| `src/shared/catalogue.ts` → `src/main.ts` | the cell grid and the state outlines on the globe, the "not loaded yet" sheet, flying to a cell, the welcome line |
+| `pipeline/encode_region.ts` | which state credits a file carries (12.2, rule 6) |
+| `scripts/build-pages.mjs` | the download page's title, its sample file and the state credits |
 
 ---
 
@@ -216,7 +234,7 @@ Who reads the catalogue:
 |---|---|---|---|---|
 | Copernicus DEM GLO-30 | `https://copernicus-dem-30m.s3.amazonaws.com` (public COGs) | `prepare_dem.py`: the tile plus its S, E and SE neighbours; 5 tries, backoff 2–32 s; cached in `work/cop` | Copernicus WorldDEM-30 credit (verbatim in `credits.ts`); heights on the EGM2008 geoid | 403/404 means no tile (open ocean): a missing neighbour repeats the cell's own edge row or column; a cell without its own tile is refused ("all ocean") |
 | OpenStreetMap | Geofabrik `australia-latest.osm.pbf`; mirror `download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf` | CI: 3 rounds of Geofabrik then the mirror; a stall (< 256 kB/s for 3 min) or 40 min ends an attempt. Per cell: `osmium extract -b W-0.05,S-0.05,E+0.05,N+0.05 --strategy complete_ways` | ODbL 1.0, "© OpenStreetMap contributors"; region files are a derived database under the ODbL | both mirrors down: the build stops with an error. On 23 Dec 2026 Geofabrik served 984,478,734 bytes (data of 22 Dec, 21:21 UTC) and the mirror 1,086,195,370 bytes (23 Dec, 01:11 UTC); `S39E144` built from either had identical sections |
-| State hydrography **[VIC]** | one source per state, described in its state file. Victoria: Vicmap Hydro from the DataVic WFS | the state's fetcher (`fetch_vicmap.py`) | the state's credit, with a "Changes:" statement | no cache and no fallback: an outage stops the build (R4) |
+| State hydrography **[VIC]** | one source per state, described in its state file. Victoria: Vicmap Hydro from the DataVic WFS | the state's adapter (`hydro_vicmap.py`, which runs `fetch_vicmap.py`) | the state's credit, with a "Changes:" statement | no cache and no fallback: an outage stops the build (R4) |
 | Natural Earth | bundled `src/assets/world.json`, built by `scripts/build_world.py` | 110m world; 10m land, state borders and big lakes inside the south-east Australia window `box(136, -44, 154, -31)` | public domain | – |
 | WMM2025 | bundled `src/shared/geo/wmm2025.ts` | – | public domain (NOAA NCEI, BGS) | valid to the end of 2029 |
 
@@ -234,11 +252,14 @@ Who reads the catalogue:
 run only.
 
 **Retention.**
-- **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one, and nothing keeps
-  the previous version.
-- **[proposed]** Before a cell is republished, keep its current file. Upload it as `vic_<ID>.<YYYY-MM-DD>.topo` to
-  an archive release, so a bad build can be rolled back without rebuilding from changed inputs.
-- **[by hand]** Until then, download the current file before the run (rule 1 of section 9.4).
+- **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one.
+- **[step 2]** Before it does, the Regions workflow keeps the current file on the archive release
+  `regions-archive` (a prerelease, created by the first run that needs it), as `<file stem>.<YYYY-MM-DD>.topo` with
+  the date the file was published, for example `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets
+  the time as well (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from
+  changed inputs (R5).
+- **[step 2]** The golden test's saved inputs are a release asset too: `golden-inputs-v1.tar.xz` on the prerelease
+  `golden-v1`, named with its SHA-256 in `pipeline/golden.json` (section 10).
 
 **Hydro snapshot.** **[proposed]** Upload each cell's raw hydro GeoJSON next to the file, or as a CI artifact.
 A rebuild could then reuse it when the service is down and the change being shipped does not concern hydro. Today
@@ -257,16 +278,24 @@ tiles, AWS open data)") but no version.
 
 ### 6.1 Driver: `pipeline/build_region.py`
 
-`python pipeline/build_region.py --id S39E144 --osm australia-latest.osm.pbf [--osm-date …] [--work work] [--out dist-regions]`
+`python pipeline/build_region.py --id S39E144 --osm australia-latest.osm.pbf [--osm-date …] [--work work] [--out dist-regions] [--neighbours DIR]`
 
+0. **Plan** **[step 2]**: the cell's name, file name and water sources come from the catalogue. The sources are
+   the states that share the cell (≥ 15 km²) and have a hydro adapter. With two or more, the zones file
+   `pipeline/zones/<ID>.geojson` must exist, or the build stops (12.2).
 1. DEM → `work/<ID>/<ID>.f32`.
-2. Hydro → `work/<ID>/<ID>_hy_*.geojson`. The bbox is ±0.005°, so features crossing the edge are clipped exactly
-   at it.
+2. Hydro → `work/<ID>/<ID>_<source>_*` through each source's adapter (13.4). Vicmap's bbox is ±0.005°, so
+   features crossing the edge are clipped exactly at it.
 3. OSM → `work/<ID>/<ID>.osm.pbf`, with a bbox of ±0.05° and `complete_ways`. Without `osmium` on the PATH the whole
    national file is read; that works but is much slower.
-4. `prepare_vectors.py` → `work/<ID>/<ID>_vectors.json`.
-5. Meta → `work/<ID>/<ID>_meta.json`: id, name from the catalogue, bounds, grid, sources.
-6. `encode_region.ts` → `dist-regions/vic_<ID>.topo` **[VIC]**, and one JSON line `{id, file, bytes}`.
+4. `prepare_vectors.py --hydro <source>=<prefix> … [--zones FILE]` → `work/<ID>/<ID>_vectors.json`.
+5. **Edge matching** **[step 2]**, with `--neighbours`: `edge_match.ts` fits the vectors to the published
+   neighbours in that folder → `<ID>_matched.json` and the report `<ID>_edges.json` (11.3). It stops the build when
+   the terrain disagrees.
+6. Meta → `work/<ID>/<ID>_meta.json`: id, name from the catalogue, bounds, grid, sources (one entry per water
+   source, from its adapter's `source_note`).
+7. `encode_region.ts` → `dist-regions/<file>` (the catalogue's name, e.g. `vic_<ID>.topo`), and one JSON line
+   `{id, file, bytes}`.
 
 ### 6.2 DEM brick: `pipeline/prepare_dem.py` **[built]**
 
@@ -350,24 +379,27 @@ rest of the cell is land.
   intermittent or seasonal.
 - **Salt ponds.** Both lakes and salt ponds can fill gaps in the state hydrography (6.4).
 
-### 6.4 Hydro brick: the state part **[VIC]**
+### 6.4 Hydro brick: adapters and the generic rules **[step 2]**
 
-The hydro brick turns a state's water lines, water areas and water points into the generic vectors. Today it is one
-function, `load_vicmap(prefix, …)` (`pipeline/prepare_vectors.py` 959). It holds both:
+The hydro brick turns a state's water lines, water areas and water points into the generic vectors. It is split
+in two (13.4):
 
-- Victoria's class mapping (`docs/states/VIC.md` section 3);
-- the generic rules below, which every state keeps.
+- **the adapter**, one per source: `pipeline/hydro_<source>.py`. It fetches the source's raw files for a cell and
+  maps them into the fixed classes (Victoria: `hydro_vicmap.py`, `docs/states/VIC.md` section 3);
+- **the generic rules** below, in `pipeline/hydro.py` (`load_hydro`), which every state keeps. In a cell shared by
+  two built states, each source is first cut to its state's zone (12.2).
 
-Section 13.4 proposes splitting the two.
+With one source and no zones, `load_hydro` gives the same result, byte for byte, as Victoria's loader before the
+split (the golden test, section 10).
 
 | Rule | What it does |
 |---|---|
 | Classes | Four water line classes (0 river, 1 stream, 2 channel, 3 connector), hierarchy 0–2, and four water area classes (0 lake, 1 sea, 2 river area, 3 wetland). Area class 1 is the sea and only the sea (7.3). |
-| Areas | Clipped to the cell rectangle (`intersection(rect)`); pieces under 150 m² dropped; simplified 3 m (Douglas-Peucker, which drops vertices and never moves them); quantised. |
+| Areas | Clipped to the cell rectangle (`intersection(rect)`), or to the source's zone in a shared cell; pieces under 150 m² dropped; simplified with the source's `AREA_TOL_M`, 3 m for Vicmap (Douglas-Peucker, which drops vertices and never moves them); quantised. |
 | Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. |
 | Lakes the hydro leaves out (`osm_only_lakes`) | An OSM lake of 1 ha or more is added, with its OSM name, when hydro water covers less than a fifth of it and hydro flood flats no more than 30 %. What the coastline makes sea is cut off. Bigger lakes go first, and each counts as cover for the rest. Salt ponds are added the same way, as salt pans, from 150 m² up, whatever flats lie under them. |
-| Lines | Merged by class, name and hierarchy; clipped to the cell rectangle; simplified with the source's tolerance (4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
-| Points | Waterfalls, rapids and springs become POI types 10, 11 and 12 when they lie in the cell. |
+| Lines | Merged by class, name and hierarchy, per source; clipped to the cell rectangle (or the source's zone); simplified with the source's tolerance (`LINE_TOL_M`: 4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
+| Points | Waterfalls, rapids and springs become POI types 10, 11 and 12 when they lie in the cell (and, in a shared cell, in the source's zone). |
 
 ### 6.5 The vectors JSON: the key interface **[built]**
 
@@ -403,7 +435,9 @@ basis of the proposed golden test (section 10).
   - the result is deflated at level 9.
 - **Salt:** the indices of the salt areas among each chunk's areas go to `ChunkRef.salt`. Areas keep their order
   within a chunk.
-- **Container:** `writeRegion` (section 7.1), with credits from `credits.ts` and sources from the meta JSON.
+- **Container:** `writeRegion` (section 7.1), with credits from `credits.ts` and sources from the meta JSON. A
+  state source's credit (an `id` that is some state's `hydro` in the catalogue) goes only into the files whose
+  `meta.sources` name it; the others go into every file.
 - **Self-check:** before the file counts as built, every DEM block and every chunk is decoded.
   - DEM: every 7th post is compared, and the check fails above 1 m.
   - Chunks: the feature counts must match.
@@ -527,15 +561,14 @@ new format version, and an app that reads it, before any file uses it.
   - From zoom 8, a file with `vec.sea` paints land under its whole cell and its own sea on top.
   - Below zoom 8, and outside loaded regions, the bundled Natural Earth coast is drawn: 1:10M in south-east
     Australia, 1:110M elsewhere.
-- **Catalogue use** **[VIC]:**
-  - the cell grid and outline on the globe;
-  - the "not loaded yet" sheet, which names the file `vic_<ID>.topo`;
-  - the welcome line;
-  - the default view `[140, -40, 150, -33]` when no region is loaded.
-- **Files outside the catalogue** **[built]:** a valid file whose id the catalogue does not list still loads. It
-  is drawn, outlined on the globe from its own bounds and name (`src/main.ts` 231–235), and flown to from its own
-  bounds (`flyToRegion`, 338–341). So today's app already shows a New South Wales file. Only the grid of cells
-  still to load, the "not loaded yet" sheet and the state outline are Victorian.
+- **Catalogue use** **[step 2]** (`src/shared/catalogue.ts`):
+  - the grid of built cells and the outlines of built states on the globe (`src/main.ts` 219–224);
+  - the "not loaded yet" sheet, which names the cell's file from the catalogue (379);
+  - the welcome line, which names the built states (802);
+  - flying to a cell (`flyToRegion`, 338–341).
+- **Files outside the catalogue** **[built]:** a valid file whose id is not a built cell still loads. It is drawn,
+  outlined on the globe from its own bounds and name (`src/main.ts` 231–235), and flown to from its own bounds.
+- **The default view** `[140, -40, 150, -33]` (`src/map/style.ts` 35) applies only before any region is loaded.
 - **State-neutral calculations** **[built]:**
   - geodesics (Karney);
   - MGA2020 grid references, by the general UTM zone rule (zones 49–56 all work);
@@ -562,28 +595,38 @@ curl -L --create-dirs -o work/australia-latest.osm.pbf https://download.openstre
 
 ### 9.2 The Regions workflow (`.github/workflows/regions.yml`) **[built]**
 
-**Triggers:**
-- `workflow_dispatch` with `regions`: ids separated by spaces, or `all`.
-- **Every push that touches `pipeline/**`, the codecs, `credits.ts` or the workflow.** A push carries no input, so
-  it builds `S38E145` and republishes it. This is why every push carries `[skip ci]`.
+**Trigger** **[step 2]**: only `workflow_dispatch`, with two inputs:
+- `regions`: cell ids separated by spaces; or a state code (`VIC`: every cell that state built) or `all` (every
+  built cell), which also need
+- `confirm_many` ticked. Without it the run stops before it builds anything.
+
+There is no push trigger any more (rule 1 of 9.4). Pushes still carry `[skip ci]`, because a push starts an App run.
 
 **Steps:**
 1. Install `osmium-tool`, the pinned Python packages and `npm ci`.
 2. Run the pipeline unit tests.
-3. Download OSM: Geofabrik, then the mirror, with stall and time limits.
-4. Build each cell. `work/<ID>` is deleted after each one.
-5. Write the index.
-6. Publish to release `regions-v1`. On first use the release is created, with its tag on a standalone commit that
-   holds only the release notes, because the workflow token may not tag a commit containing workflow files.
-7. Upload the files with `--clobber`.
-8. Download the release's index, merge the run's index into it, and upload it again.
+3. Which regions: `python pipeline/catalogue.py ids …`, and their published neighbours outside the run
+   (`catalogue.py neighbours`).
+4. **The golden test** **[step 2]** (section 10). A change to shared code that changes Victoria's files stops here.
+5. Download OSM: Geofabrik, then the mirror, with stall and time limits.
+6. Download the published neighbours.
+7. Build each cell with `--neighbours`: each is fitted to the published neighbours, and to the cells built before
+   it in the same run (11.3). `work/<ID>` is deleted after each one; the edge reports are kept.
+8. Write the index.
+9. **Keep the files this run replaces** **[step 2]** on the archive release (section 5, Retention).
+10. Publish to release `regions-v1`, titled "Australia regions" (12.4). On first use a release is created, with its
+    tag on a standalone commit that holds only the release notes, because the workflow token may not tag a commit
+    containing workflow files.
+11. Upload the files with `--clobber`; download the release's index, merge the run's index into it, upload it again.
+12. **Publish check** **[step 2]** (9.4 step 5): each file downloaded back equals the file built and its index
+    entry; every other index entry is unchanged.
+13. Upload the run's index and edge reports as the artifact `regions`.
 
-**Concurrency:** the group is `regions-${{ github.ref }}`, one per branch.
-- A new run on the same branch waits for the running one rather than cancelling it. GitHub keeps one waiting run
-  per group, so a third dispatch replaces the waiting one.
-- **Runs on two different branches do not wait for each other.** If both publish at the same time, the later index
-  upload puts back the old entries for the other run's cells, so the index no longer matches those files. Rule 2
-  in section 9.4 prevents this.
+**Concurrency** **[step 2]**: one group for the repository, `regions-publish`.
+- A run waits while another publishes, whatever its branch. So two runs can no longer publish at once and undo
+  each other's index entries (rule 2 of 9.4).
+- GitHub keeps one waiting run per group: a third dispatch replaces the waiting one, which is cancelled before it
+  builds or publishes anything.
 
 **Timings:**
 - all 40 cells: 55 min (5 Dec 2026);
@@ -612,38 +655,40 @@ curl -L --create-dirs -o work/australia-latest.osm.pbf https://download.openstre
 
 ### 9.4 Publishing rules (how this project ships)
 
-Every state session publishes to the same release. So publishing follows four rules. Until step 2 of the state
-sequence (13.1) builds them into the workflows, they are kept by hand **[by hand]**, as `CLAUDE.md` says.
+Every state session publishes to the same release. So publishing follows four rules. Step 2 of the state sequence
+(13.1) built them into the Regions workflow **[step 2]**. What a workflow cannot know, the owner's agreement, is
+still kept by hand **[by hand]**, as `CLAUDE.md` says.
 
-| # | Rule | Kept today by | Step 2 **[proposed]** |
+| # | Rule | Kept by the workflow **[step 2]** | Kept by hand |
 |---|---|---|---|
-| 1 | A published file is replaced only when a run names it on purpose, after the owner agreed, and the file it replaces is kept first. | `[skip ci]` on every push (a push to `pipeline/**` would republish `S38E145`); dispatching only the ids the owner agreed (`all` only on the owner's word); downloading each current file before the run | an archive release that receives `<file>.<YYYY-MM-DD>.topo` before any overwrite; no push trigger; `all` only with a confirming input |
-| 2 | One publish at a time, across all branches. | before dispatching, checking that no Regions run is queued or in progress on any branch (Appendix B) | one repository-wide concurrency group for publishing |
-| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the owner's review of the pull request | the golden test (section 10) |
-| 4 | One national release, one index, one download page. | release `regions-v1` and its `regions-index.json` | release title "Australia regions"; the page and the app's grid read the national catalogue (12.4) |
+| 1 | A published file is replaced only when a run names it on purpose, after the owner agreed, and the file it replaces is kept first. | no push trigger; a state code or `all` only with `confirm_many` ticked; each file it replaces is kept on the archive release `regions-archive` before the overwrite | dispatching only the ids the owner agreed for those exact cells (`all` only on the owner's word) |
+| 2 | One publish at a time, across all branches. | one concurrency group for the repository, `regions-publish` | – |
+| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built, and on every pull request that touches `pipeline/**` (workflow Golden) | the owner's review of the pull request |
+| 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" by the next run; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
 
-How to ship a change to published cells, today:
+The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). Until that release exists,
+the golden step fails, and with it every Regions run.
 
-1. Every push carries `[skip ci]` in the commit subject. Without it, a push to `pipeline/**` rebuilds and
-   republishes `S38E145`, and any push starts an App run and a new version number.
+How to ship a change to published cells:
+
+1. Every push carries `[skip ci]` in the commit subject. A push no longer builds anything, but any push without it
+   starts an App run and a new version number.
 2. Agree the cells with the owner. Find them by measuring the released files (rule 3 of 11.2).
-3. Check that no Regions run is queued or in progress on any branch.
-4. Download the current file of every cell that will be replaced, and keep it with its date (R5).
-5. Dispatch the Regions workflow for exactly those cells, in one run so they share one OSM extract:
+3. Dispatch the Regions workflow for exactly those cells, in one run so they share one OSM extract:
    `gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/dispatches -f ref=<branch> -f 'inputs[regions]=S39E144'`
-6. Watch the run to the end (`gh api repos/…/actions/runs/<id>`). Read each cell's lines in the build log: Links,
-   OSM, Lakes, Sea, hydro counts, Self-check.
-7. Run the publish check:
-   1. Download the file back.
-   2. Its SHA-256 must equal its entry in the release index.
-   3. Every other index entry must be unchanged.
-   4. Compare its sections with the local build's. They are equal when both builds read the same data. On
-      23 Dec 2026 they were equal, although the two OSM extracts came from different mirrors. Otherwise compare
-      the content per class. The file hashes always differ, because `meta.created` and the source dates differ in
-      every build.
-8. Refresh the download page by dispatching the App workflow from the default branch. Do not re-run an old pages
+   (a state code or `all` also needs `-F 'inputs[confirm_many]=true'`). A run dispatched while another publishes
+   waits for it.
+4. Watch the run to the end (`gh api repos/…/actions/runs/<id>`). Read each cell's lines in the build log: Links,
+   OSM, Lakes, Sea, hydro counts, Edge, Self-check, and the "kept as" line of each replaced file.
+5. The publish check runs in the workflow: each file downloaded back equals the file built and its index entry,
+   and every other index entry is unchanged. By hand, compare its sections with the local build's. They are equal
+   when both builds read the same data. On 23 Dec 2026 they were equal, although the two OSM extracts came from
+   different mirrors. Otherwise compare the content per class. The file hashes always differ, because
+   `meta.created` and the source dates differ in every build.
+6. Read the edge reports (the run's artifact `regions`): every crossing joined, or listed with its position.
+7. Refresh the download page by dispatching the App workflow from the default branch. Do not re-run an old pages
    job (9.3).
-9. Report with numbers (section 10).
+8. Report with numbers (section 10).
 
 ---
 
@@ -651,19 +696,19 @@ How to ship a change to published cells, today:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_prepare_vectors.py` (53 tests: edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds) | all pass; CI runs them before any build |
-| App unit tests | `tests/unit/*.test.ts` (38 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style) | all pass |
+| Pipeline unit tests | `pipeline/test_*.py` (74 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (9): the adapter interface, Vicmap's mapping, shared cells. `test_zones.py` (12): zones, the catalogue, the sliver rule, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| App unit tests | `tests/unit/*.test.ts` (45 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
 | Sea | `tools/checks/osm_sea.py <extract>` (the sea rule on the OSM extract, at known places per cell) and `tools/checks/sea-points.mts` (the built file) | every known place on the right side |
 | Salt lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled; tiles carry them salt |
 | In-app views and routes | `node tools/checks/region-check.mjs <prefix> <spec>` | views draw contours, roads, water and names; routes plan; **0 external requests** |
 | Done-checks | the App workflow | 18 browser checks and 18 Android checks pass |
-| Publish check | after every Regions run (9.4 step 7) | the downloaded file's SHA-256 equals its index entry; the other entries are unchanged; the sections equal the local build's when both read the same data |
+| Publish check | in every Regions run **[step 2]**, plus the section compare by hand (9.4 step 5) | the downloaded file equals the one built, and its SHA-256 its index entry; the other entries are unchanged; the sections equal the local build's when both read the same data |
 | Size | the release itself | reported from the published file, not the local build |
 | Content compare **[proposed]** | today a scratch script; to become `tools/checks/compare-regions.mts` | the old and new file compared per class (features, km, ha, bytes), and the changes explained |
-| Golden test **[proposed]** | step 2: saved inputs (OSM extract, hydro GeoJSON) for a few Victorian cells | `<ID>_vectors.json` byte-identical before and after any shared-code change |
-| Edge-match report **[proposed]** | step 2: every build of a cell next to published ones (11.3) | every crossing matched, or listed with its position |
+| Golden test **[step 2]** | `python pipeline/golden.py`: in every Regions run before the build, and in the Golden workflow on pull requests. Five Victorian cells (`S39E144`, `S36E142`, `S36E146`, `S39E140`, `S37E143`) rebuilt from saved inputs: the OSM cut and the raw Vicmap layers, 47.4 MB as `golden-inputs-v1.tar.xz` on the prerelease `golden-v1` | each `<ID>_vectors.json` has the SHA-256 in `pipeline/golden.json`. `--update` rewrites them, only after the owner agreed to the change in Victoria's files |
+| Edge-match report **[step 2]** | `<ID>_edges.json` from every build with `--neighbours` (11.3); in the Regions run's artifact | terrain within each neighbour's DEM error; every crossing joined, or listed with its position |
 
 **Reporting standard** (how results are handed over):
 
@@ -719,42 +764,63 @@ neighbours' (5 December). `edge-joins.mts` found 0 crossings not joined in 365 c
    neighbours, and lines its crossings up with theirs.
    - A published cell is never rebuilt to suit a newcomer.
    - A crossing that cannot be matched is reported, not fixed by rebuilding.
-   - **[proposed]**: section 11.3.
-   - **[by hand]** until then: build the cell, run `edge-joins.mts` against every published neighbour, and report
-     each crossing that is not joined (R7).
+   - **[step 2]**: section 11.3. Every Regions run fits its cells to their published neighbours.
+   - **[by hand]**: read the edge reports, and report each crossing that is not joined (R7).
 3. **A content change rebuilds only the cells that have that content.** **[by hand]**
    - A new rule for salt ponds rebuilds the cells that have salt ponds (`S39E144` in December 2026), not the
      state.
    - Find those cells by measuring the released files, agree the list with the owner, and rebuild them in one run
      from one OSM extract.
 
-### 11.3 Edge matching **[proposed]**
+### 11.3 Edge matching **[step 2]**
 
-What step 2 builds:
+`pipeline/edge_match.ts` (the rules in `pipeline/edgematch.ts`, tests in `tests/unit/edgematch.test.ts`):
 
-- **Input:** the new cell's vectors before encoding, plus the published files of its built neighbours, downloaded
-  from the release.
-- **Terrain:** the new cell's edge posts are compared with each neighbour's. They must be equal. If they are not,
-  the Copernicus tiles have changed: stop and report.
+```sh
+npx tsx pipeline/edge_match.ts --vectors <ID>_vectors.json --dem <ID>.f32 --neighbours <folder of published files> \
+    --out <ID>_matched.json --report <ID>_edges.json [--water-tol-m 4] [--road-tol-m 25]
+```
+
+- **Input:** the new cell's vectors before encoding and its DEM, plus the published files of its neighbours
+  (those in the folder that share an edge with the cell; the others are ignored). `build_region.py --neighbours`
+  runs it; the Regions workflow downloads the neighbours outside the run, and adds each cell it builds for the
+  cells after it.
+- **Terrain:** the new cell's edge posts (raw) are compared with each neighbour's posts (decoded). Both come from
+  the same Copernicus tiles, so they must agree within the neighbour's DEM error (`meta.dem.maxErrorM`, at most
+  1 m). If they do not, the tiles have changed: the build stops (exit 2) and the report says where.
 - **Roads:**
-  - For each chain that crosses an edge to a built neighbour, find the neighbour's chain at the same crossing.
-  - If the two share a vertex, nothing changes.
-  - If they do not, the new chain takes the neighbour's two vertices at the crossing, so the router joins them.
-  - A crossing with no counterpart (a way the neighbour does not have) stays as it is, and is reported.
-- **Water lines:** an end on the edge moves to the neighbour's end on the same edge when it is within the source's
-  tolerance, and is reported otherwise.
-- **Report:** for each neighbour, the crossings joined as built, joined by matching, and not matched, with
-  positions.
-- **Acceptance:**
-  - On the published Victorian cells, edge matching changes nothing.
-  - A test cell built from an edited extract gets its crossings matched and reported.
+  - A chain that runs out of the cell into a neighbour and shares a vertex with it is joined as built.
+  - If it shares none, the neighbour's crossing nearest along the edge, within 25 m (`ROAD_TOL_M`), is found,
+    and the new chain's end outside the cell is replaced by the neighbour's two vertices at that crossing, so the
+    router joins them.
+  - A crossing with no counterpart (a way the neighbour does not have) stays as it is, and is reported; so is a
+    neighbour's crossing that nothing in the new cell joins.
+- **Water lines:** an end on the shared edge whose next vertex is inside the cell is a crossing. It is joined as
+  built when the neighbour's lines touch the edge at the same point, or at a point that pieces of line lying along
+  the edge (in either cell) connect it to. Those pieces, a metre or two long, are left where a line runs within a
+  grid step of the edge, and are never moved. Otherwise the end moves to the neighbour's nearest crossing when it
+  is within the coarsest tolerance of the cell's sources (`LINE_TOL_M`, 4 m for Vicmap), and is reported if not.
+- **Report** (`<ID>_edges.json`, and one line per neighbour in the build log): for each neighbour, the terrain's
+  largest difference, and the road crossings and water ends joined as built, joined by matching, and not matched,
+  with positions. With nothing to change, the output is the input, byte for byte.
+- **Acceptance** (29 Dec 2026):
+  - On the published Victorian cells (each cell's decoded file against each of its published neighbours, all 64
+    shared edges, both directions): **roads: 7,485 of 7,485 crossings joined as built, none changed. Water: 10,189
+    of 10,207 ends joined as built; 1 would move 3.6 m** (an unnamed stream in `S37E148` that meets the edge two
+    grid steps from the Buchan River's crossing into `S38E148`); **17 have no counterpart within 4 m** and are
+    reported, as are 17 of the neighbours'. `S39E144`'s vectors JSON from its 23 Dec build, against its three
+    published neighbours: 0 changes, the output identical to the input.
+  - A test cell built from an edited extract (`S39E140`, with two OSM nodes of one crossing into `S39E141` moved
+    8 m, one way crossing into `S38E140` deleted, and two watercourses moved 2.6 m and 26 m): the road crossing was
+    joined by matching (`edge-joins.mts`: NOT joined 1 before, 0 after), the deleted way reported from
+    `S38E140`'s side, the water end moved 3.5 m, and the one 26 m off reported.
 
 ### 11.4 Checking a join **[built]**
 
 | What | How |
 |---|---|
 | Roads | `edge-joins.mts` against every built neighbour after every build: the crossings, and any not joined, from both sides |
-| Terrain | `dem-grid.mts` on both files at points on the shared edge: the posts must be equal |
+| Terrain | `dem-grid.mts` on both files at points on the shared edge: each file is within its DEM error (≤ 1 m) of the same raw post, so the two may differ by up to that much. On the 64 published edges 108,470 of 230,464 shared posts differ, by at most 1.00 m. `edge_match.ts` compares the raw posts of a new cell with the neighbour's |
 | Sea | `sea-points.mts` on both files at known places near the edge |
 | Seen in the app | `region-check.mjs`, with views and routes that cross the edge |
 
@@ -790,9 +856,33 @@ The details for each state are in its state file:
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
 - New South Wales's 95 cells: `docs/states/NSW.md` section 2.
 
-### 12.2 The method **[proposed]**
+### 12.2 The method **[step 2]**
 
-This is the best practice the owner asked for, to be built in step 2 and first used by the New South Wales session.
+This is the best practice the owner asked for. Step 2 built it; the New South Wales session is the first to use it.
+
+**How it is built:**
+
+- **Zones.** A cell shared by two or more *built* states (each with at least 15 km² there and a hydro adapter) has
+  a zones file, `pipeline/zones/<ID>.geojson`: one polygon per state (`properties.state`), which together cover
+  the cell with no gap and no overlap. `python pipeline/make_zones.py --id <ID> --boundaries <official.geojson>`
+  makes it from an official boundary dataset (rule 1): each state's land is its zone; the rest of the cell (the
+  sea, the land of states not built, gaps in the dataset) goes to the nearest built state's land, by Voronoi cells
+  of points every 0.001° (about 100 m) along each state's coast and other outer borders. The line between two
+  built states is not sampled, so the sea between their coasts is split by distance from the coasts alone.
+- **The cut.** `build_region.py` passes the zones file to `prepare_vectors.py --zones`; `load_hydro` cuts each
+  source's areas, flats, lines and points to its state's zone (and the cell), and then applies the rules of 6.4 to
+  the union. A shared cell without its zones file does not build.
+- **One built state.** Without a zones file nothing is cut: the built state's source covers the whole cell, as
+  today (rule 2).
+- **The sliver rule** is in the catalogue: a state with less than `shareMinKm2` (15 km²) in a cell does not share it.
+- **Tried on four real cells** with the Natural Earth outlines (not accurate enough for real zones; only to
+  exercise the code): `S38E149` Cape Howe, Victoria 6,674.6 km² (3,784.3 of land and 2,890.3 of sea) and NSW
+  3,139.5 km² (2,939.4 and 200.1); `S36E146` 26.3 / 10,040.1; `S37E145` 9,938.1 / 3.6; `S35E141` 8,956.7 / 1,231.3.
+  Overlap and gap 0.000000 km² in each.
+- **Still open:** the official boundary dataset. The ABS boundaries on data.gov.au have been unavailable since
+  about 23 Dec 2026 ("unavailable as part of precautionary measures"). For Victoria's side, Vicmap Admin
+  (`ad_lga_area_polygon` on the same DataVic WFS) is an official alternative; the NSW session chooses, checks
+  licence and accuracy, and records it in `docs/states/NSW.md`.
 
 1. **Each state's water is used only inside that state.**
    - Each adapter's output is cut along one accurate state boundary, and the pieces are merged.
@@ -823,7 +913,8 @@ Rejected alternatives:
 - **One national hydrography** (Geoscience Australia Surface Hydrology, 1:250 000): consistent across borders, but
   far coarser than the state sources (Vicmap is 1:25 000).
 
-Open questions for the owner, with recommendations:
+Open questions for the owner, with recommendations. Step 2 built the recommendations (`catalogue.states_in`), so
+they are the default until the owner decides otherwise:
 
 - **Slivers.** A border that runs a few hundred metres off a whole degree leaves a thin strip of one state in its
   neighbour's cells. Cutting it leaves that strip without waterway lines until the neighbour is rebuilt.
@@ -840,23 +931,27 @@ each, and are 14 MB in all. Terrain is 93–97 % of each of the four large strip
 the state's land" keeps them. A national catalogue lists each cell once, so a strip is built once for both
 states, not once for each.
 
-### 12.4 Catalogue, file names and release **[proposed]**
+### 12.4 Catalogue, file names and release **[step 2]**
 
-1. **One national catalogue keyed by cell id.** Each cell lists:
-   - the states it touches, with their land area from the official boundary;
+1. **One national catalogue keyed by cell id:** `src/shared/catalogue.json` (section 4). Each cell lists:
+   - the states it touches, with their land area (`land`, km²; Natural Earth until an official boundary is
+     available, then from it);
    - its name;
    - its file name;
-   - the state session that built it.
+   - the state session that built it (`builtBy`).
 
-   `regions: all`, the app's grid, the "not loaded yet" sheet and the download page all read it.
+   `regions: all` (or a state code), the app's grid, the "not loaded yet" sheet and the download page all read it.
+   A state session adds its cells there, with its state entry (`prefix`, `hydro`, `built`, `credit`).
 2. **File names.**
    - Keep `vic_<ID>.topo` for the 40 published Victorian cells, including the shared ones after they are rebuilt,
      so existing links and phones keep working.
    - A new cell takes the prefix of the state that first builds it (`nsw_<ID>.topo`).
    - The app reads `meta.id`, not the file name (7.4).
-3. **One release:** `regions-v1`, retitled "Australia regions"; one index keyed by id, and one download page.
-4. **The app** draws the grid of cells to load and the outlines from the national catalogue, and its welcome line
-   and default view no longer name Victoria.
+3. **One release:** `regions-v1`; the Regions workflow sets its title to "Australia regions" at its next publish.
+   One index keyed by id, and one download page.
+4. **The app** draws the grid of the built cells and the outlines of the built states (`outlines.ts`) from the
+   catalogue. Its welcome line and the page's title name the built states: today "Victoria", as before; with New
+   South Wales built, "Victoria and New South Wales". The default view (the whole globe) names no state.
 
 ---
 
@@ -867,12 +962,14 @@ states, not once for each.
 | Step | Where | What | Status |
 |---|---|---|---|
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
-| 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | waiting for the owner's approval |
+| 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The golden inputs' release `golden-v1` is to be created with the owner's approval |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | – |
 | 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | – |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
-A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`).
+A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
+is built when `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` exist on the default branch
+and the release `golden-v1` exists.
 
 ### 13.2 Sessions, branches and pull requests
 
@@ -884,10 +981,12 @@ A state session that finds step 2 not built stops, and asks the owner before it 
 - **Region files are not in git.** They live on the release, and every state publishes to the same one (rule 4 of
   9.4).
 - **A state session changes only its own parts:**
-  - its adapter (`pipeline/fetch_<source>.py` and its mapping table, with unit tests);
-  - its cells in the catalogue;
+  - its adapter (`pipeline/hydro_<source>.py` and its fetcher, registered in `pipeline/hydro.py` `ADAPTERS`, with
+    unit tests);
+  - its state entry and its cells in `src/shared/catalogue.json`, and its outline in `src/shared/outlines.ts`;
+  - the zones files of the cells it shares with a built state (`pipeline/zones/<ID>.geojson`);
   - its state file;
-  - its credit text;
+  - its credit (`src/shared/credits.ts`, and the short line in the catalogue);
   - its known land and sea places in `tools/checks/osm_sea.py`.
 
   Everything else is shared code: the core pipeline, the format, the app and the workflows. A change to it needs
@@ -895,51 +994,64 @@ A state session that finds step 2 not built stops, and asks the owner before it 
 - **Merge before building an APK.** Before dispatching the App workflow from a state branch, merge the default
   branch into it (9.3).
 
-### 13.3 Where Victoria is wired into the code (the seams) **[VIC]**
+### 13.3 Where a state plugs in (the seams) **[step 2]**
 
-Line numbers are as at commit `ecfd67a`. Step 2 replaces these with the national catalogue and the adapter
-interface.
+Before step 2 Victoria was wired into a dozen files (the list as at commit `ecfd67a` is in the git history of this
+file). Now a state plugs in here:
 
-| File | Line | Victorian today | For a new state |
-|---|---|---|---|
-| `src/shared/regions-vic.ts` | all | `VIC_REGIONS`, `SAMPLE_REGION`, `VIC_OUTLINE` | the national catalogue (12.4) |
-| `pipeline/build_region.py` | 23 | name read from `regions-vic.ts` | read the catalogue that lists the cell |
-| `pipeline/build_region.py` | 50, 66 | runs `fetch_vicmap.py`; `sources.vicmap` | run the hydro adapter(s) for the cell; record each source |
-| `pipeline/build_region.py` | 73 | output `vic_<ID>.topo` | the file name from the catalogue (12.4) |
-| `pipeline/fetch_vicmap.py` | all | DataVic WFS, three layers | the state's fetcher |
-| `pipeline/prepare_vectors.py` | 30, 64, 849–881, 959–1102, 1108 | `HYDRO_TOL_M` 4 m for 1:25 000, `VIC_POI`, `title_case`, `HIER`, `AREA_CLS`, `SALT_AREAS`, `flat_sti`, `load_vicmap`, `--vicmap-prefix` | the state's mapping into the same classes; the tolerance from the source's scale |
-| `src/shared/credits.ts` | 26–31 | Vicmap credit | each source's credit and "Changes:" text |
-| `pipeline/RELEASE_NOTES.md` | all | Victoria text and credits | national text |
-| `.github/workflows/regions.yml` | 10, 31, 58–59, 111 | default `S38E145`, tag `regions-v1`, `all` from `regions-vic.ts`, title "Victoria regions (v1)" | the national list; title "Australia regions" |
-| `.github/workflows/app.yml` | 19–20 | `RELEASE_TAG`, `SAMPLE_REGION` | sample cell per release |
-| `src/main.ts` | 20, 219–232, 340, 379–381, 802 | catalogue import, globe overlay, "not loaded" sheet, welcome line | the national catalogue; neutral strings |
-| `src/map/style.ts` | 35, 167 | default bounds `[140, -40, 150, -33]`; `vic-fill` highlight | bounds of the catalogue; highlight per state |
-| `scripts/build_world.py` | 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
-| `tools/checks/osm_sea.py` | 22 | `KNOWN` land and sea places for Victorian cells | known places for each coastal cell |
-| `src/worker/tiles.ts` | 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
+| File | What a state adds |
+|---|---|
+| `src/shared/catalogue.json` | its state entry (`code`, `name`, `prefix`, `hydro`, `built`, `credit`) and its cells (`id`, `name`, `file`, `builtBy`, `land`) |
+| `src/shared/outlines.ts` | its outline for the highlight on the globe (Natural Earth 1:10m, simplified) |
+| `pipeline/hydro_<source>.py` | its adapter (13.4), and the fetcher it runs; one line in `pipeline/hydro.py` `ADAPTERS` |
+| `src/shared/credits.ts` | its source's credit, with `id` equal to the adapter's `SOURCE`: the encoder embeds a state source's credit only in the files built from it (12.2, rule 6) |
+| `pipeline/zones/<ID>.geojson` | one per cell it shares with a built state, made with `make_zones.py` (12.2) |
+| `tools/checks/osm_sea.py` | `KNOWN` land and sea places for each of its coastal cells |
 
-### 13.4 The hydro adapter interface **[proposed]**
+Victorian still, in shared code, and to be changed (with the owner's approval) when a state needs it:
 
-Today the Victorian mapping lives inside `prepare_vectors.py`. Before a second state, step 2 splits it, so that
-the generic rules of 6.4 work on a normalised input.
+| File | Victorian today | For a new state |
+|---|---|---|
+| `pipeline/RELEASE_NOTES.md` | Victoria text and credits; used only when the release is created | national text |
+| `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
+| `src/map/style.ts` 35 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
+| `.github/workflows/app.yml` 19–20 | `SAMPLE_REGION: S38E145` (a unit test checks it equals the catalogue's `sample`) | nothing |
+| `src/worker/tiles.ts` 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
 
-**The fetcher.** `fetch_<source>.py --bbox W,S,E,N --out <prefix>` writes normalised GeoJSON:
+### 13.4 The hydro adapter interface **[step 2]**
 
-- lines with `cls` (0 river, 1 stream, 2 channel, 3 connector), `hier` (0–2) and `name` (proper case);
-- areas with `cls` (0 lake, 2 river area, 3 wetland), `salt` (bool) and `name`, plus flats (not drawn);
-- points with `poi` (10 waterfall, 11 rapid, 12 spring) and `name`;
-- its source credit and fetch date.
+The generic rules of 6.4 (`pipeline/hydro.py`) work on a normalised input that each source's adapter makes.
 
-**The loader.**
-- `load_hydro(prefix, …)` replaces `load_vicmap`, with the source's simplification tolerance as a parameter.
-- In a shared cell, each source is cut to its state's boundary before the merge (12.2).
+**The adapter** is one module, `pipeline/hydro_<source>.py`, registered in `hydro.ADAPTERS`
+(`{'vicmap': 'hydro_vicmap'}` today). It provides:
 
-**Victoria first.**
-- Victoria's adapter becomes `fetch_vicmap.py` plus its mapping table.
-- The acceptance test for the split: `<ID>_vectors.json` for a few Victorian cells is identical before and after,
-  from the same saved inputs. This is the golden test.
+| Name | What it is |
+|---|---|
+| `SOURCE` | the source id, e.g. `'vicmap'`: the key in `meta.sources`, the catalogue's `states[].hydro`, and the `id` of its credit in `src/shared/credits.ts` |
+| `STATE` | the state whose water it is, e.g. `'VIC'` (12.2) |
+| `LINE_TOL_M`, `AREA_TOL_M` | the simplification tolerances from the source's scale: 4 m and 3 m for Vicmap's 1:25 000 |
+| `fetch(bbox, prefix)` | downloads the raw files for the cell into files starting with `prefix` (Vicmap: `fetch_vicmap.py`, three GeoJSON layers) |
+| `load(prefix)` | maps them into a `HydroInput` |
+| `source_note(date)` | the text for `meta.sources[SOURCE]`, e.g. "Vicmap Hydro via DataVic open data WFS, fetched 2026-12-29" |
 
-**Tests.** Each adapter gets unit tests for its mapping table, like `WaterAreaClassTest`.
+`HydroInput` holds the source's water for one cell, mapped into the fixed classes:
+
+- `lines`: `(cls, name, hier, line)` with `cls` 0 river, 1 stream, 2 channel, 3 connector, and `hier` 0–2;
+- `areas`: `(cls, salt, name, polygon)` with `cls` 0 lake, 2 river area, 3 wetland;
+- `flats`: flood flats, not drawn; an OSM lake on one is not added (6.4);
+- `points`: `(poi, name, lon, lat)` with `poi` 10 waterfall, 11 rapid, 12 spring.
+
+Names are proper case (`hydro.title_case` for a source that names in capitals). Area class 1, the sea, never
+comes from a source (7.3).
+
+**The loader.** `load_hydro(sources, W, S, E, N, …, zones=None)` applies the rules of 6.4 to one or more
+`HydroInput`s. In a shared cell each source is first cut to its state's zone (12.2).
+
+**Victoria first.** `hydro_vicmap.py` is the first adapter. The acceptance test of the split was the golden test:
+the five Victorian cells' `<ID>_vectors.json` are identical before and after, from the same saved inputs.
+
+**Tests.** Each adapter gets unit tests for its mapping table, like `VicmapMappingTest` in
+`pipeline/test_hydro.py`, and `AdapterRegistryTest` checks that every registered adapter has the interface.
 
 **Survey a source before writing its adapter.** Record the answers in the state file and in the adapter's
 docstring:
@@ -969,18 +1081,22 @@ docstring:
 
 1. **Read:** `CLAUDE.md`, this core, and the state's file. If there is no state file, start one with the layout of
    `docs/states/NSW.md`.
-2. **Check step 2 is built.** If it is not, stop and ask the owner.
+2. **Check step 2 is built** (13.1). If it is not, stop and ask the owner.
 3. **Survey the source** (13.4, six questions). Record the answers in the state file, with dates and counts.
-4. **Catalogue:**
-   - cells with at least 15 km² of the state's land, measured on the official boundary;
-   - hand-written names and the outline;
+4. **Catalogue** (`src/shared/catalogue.json`):
+   - the state entry: `code`, `name`, `prefix`, `hydro` (the adapter's `SOURCE`), `built: false` until its first
+     cells are published, and a one-line `credit`;
+   - cells with at least 15 km² of the state's land, measured on the official boundary, with `land` for every
+     state in the cell, the file name `<prefix>_<ID>.topo` and `builtBy: null`;
+   - hand-written names, and the outline in `src/shared/outlines.ts`;
    - mark the cells shared with states already built, because they come last;
-   - for each decision on the catalogue (for example a small island), ask the owner.
-5. **Adapter:**
+   - for each decision on the catalogue (for example a small island), ask the owner;
+   - `python pipeline/catalogue.py check` passes.
+5. **Adapter** (13.4): `pipeline/hydro_<source>.py`, one line in `hydro.ADAPTERS`, and:
    - a fetcher with paging, a count check, retries and a User-Agent;
    - a mapping table into the fixed classes;
-   - a tolerance from the source scale;
-   - a credit text;
+   - tolerances from the source scale;
+   - a credit in `src/shared/credits.ts` with `id` equal to `SOURCE`;
    - unit tests.
 6. **Pilot cells.** Build one inland and one coastal cell locally. Then:
    - run every gate in section 10, plus edge matching against the published neighbours;
@@ -991,9 +1107,12 @@ docstring:
    each run:
    - the publish check;
    - edge joins against every built neighbour.
-8. **The cells shared with states already built,** once (12.2), with the owner's approval and the old files kept.
-9. **App changes** (catalogue, outline, strings, default view, globe window, sample cell) are made only as
-   shared-code changes (rule 3 of 9.4).
+8. **The cells shared with states already built,** once (12.2): a zones file for each
+   (`make_zones.py --id <ID> --boundaries <official>`), then one run with the owner's approval. The workflow keeps
+   the old files.
+9. **Mark the state built** (`built: true`, `builtBy` on its cells) in the change that publishes its first cells:
+   the app's grid, its welcome line and the download page follow. Other app changes (strings, globe window, sample
+   cell) are made only as shared-code changes (rule 3 of 9.4).
 10. **Document:**
     - the state file: facts, build history, limits;
     - the README, the release notes and the credits.
@@ -1017,11 +1136,10 @@ Worked example: OSM salt ponds drawn as salt pans (change `9993e26`, cell `S39E1
    - the affected places;
    - sea points and salt lakes;
    - edge joins with every built neighbour.
-6. Get the owner's agreement. Then follow 9.4 steps 3–8:
-   - check that no Regions run is busy;
-   - keep the old files;
-   - dispatch, and watch the run;
-   - run the publish check;
+6. Get the owner's agreement. Then follow 9.4 steps 3–7:
+   - dispatch, and watch the run (it waits while another publishes, keeps the old files, and runs the publish
+     check);
+   - read the edge reports;
    - refresh the page.
 7. Repeat the checks of step 5 on the published file, and take the screenshots.
 8. Report with numbers. Say that the rebuild used a newer OSM extract, so other content in the cell may have
@@ -1038,8 +1156,9 @@ Worked example: OSM salt ponds drawn as salt pans (change `9993e26`, cell `S39E1
 
 This happens only when an edge rule changes, and that is the owner's decision (rule 1 of 11.2).
 
-1. Keep every current file first.
-2. Dispatch with `regions=all` (55 min for 40 cells).
+1. Dispatch with `regions=all` and `confirm_many` ticked (55 min for 40 cells in December 2026). The run keeps every
+   current file on the archive release first.
+2. Read the edge reports. The cells of one run fit to each other as they are built.
 3. Afterwards run:
    - `edge-joins.mts` over every neighbouring pair;
    - `sea-points.mts` on the coastal cells;
@@ -1051,10 +1170,12 @@ This happens only when an edge rule changes, and that is the owner's decision (r
 A rebuild with a newer OSM extract can move or add ways near the edge. The neighbour, built from an older extract,
 does not have them.
 
-1. Run `edge-joins.mts` against each neighbour after every rebuild.
-2. If any chain is `NOT joined`, report the crossings, with their positions, to the owner.
-3. Until edge matching (11.3) is built, the fix is to rebuild the neighbours in the same run (one dispatch with
-   all the ids, one OSM extract). That replaces published files, so it needs the owner's approval.
+1. Edge matching (11.3) fits the rebuilt cell to its neighbours: a way both have, moved a little, is joined; a way
+   only one has is reported in the edge report.
+2. Run `edge-joins.mts` against each neighbour after every rebuild. If any chain is `NOT joined`, report the
+   crossings, with their positions, to the owner.
+3. To join a way the neighbour does not have, the neighbour must be rebuilt (in the same run, one dispatch with
+   all the ids, one OSM extract). That replaces a published file, so it needs the owner's approval.
 
 ### R4. A source is down
 
@@ -1073,8 +1194,9 @@ does not have them.
 
 ### R5. Roll back a cell
 
-1. Re-upload the copy kept before the rebuild (section 5, Retention):
-   `gh release upload regions-v1 <file> --clobber`.
+1. Download the copy kept before the rebuild from the archive release (section 5, Retention), rename it to the
+   cell's file name, and re-upload it: `gh release upload regions-v1 <file> --clobber`. The run's log names the
+   copy ("kept as …").
 2. Put its index entry back: run `region_index.mjs` on a folder holding just that file, then `--merge` the result
    into the release index.
 3. Refresh the download page.
@@ -1090,22 +1212,24 @@ Without a kept copy, a rollback is a rebuild from the earlier commit, with today
   - `https://maps.mail.ru/osm/tools/overpass/api/interpreter` answered when `overpass-api.de` did not.
   - Quick repeated queries may come back empty.
 
-### R7. Build a new cell next to published ones **[by hand until 11.3]**
+### R7. Build a new cell next to published ones **[step 2]**
 
-1. Build the cell from the same OSM extract the batch uses.
-2. Download every published neighbour from the release.
-3. Run `edge-joins.mts` against each neighbour, and `dem-grid.mts` at a few points on each shared edge.
+1. Locally: download every published neighbour into a folder, and build with
+   `build_region.py --id <ID> --osm <extract> --neighbours <folder>`. In CI the Regions workflow does this.
+2. Read `<ID>_edges.json` (in CI, the run's artifact `regions`): the terrain within the neighbours' DEM error, and
+   each crossing joined as built, joined by matching, or not matched.
+3. Run `edge-joins.mts` against each neighbour.
 4. Report each crossing that is not joined: where it is, the class, and whether the neighbour has the way at all.
    Do not rebuild the neighbour (rule 2 of 11.2). The owner decides.
 
 ### R8. Replace a published cell on purpose (for example, a shared border cell)
 
 1. Get the owner's approval for the exact cells.
-2. Keep the current files.
+2. For a cell shared by two built states, make its zones file first (12.2).
 3. Build locally and compare each one with the published file, per class: features, km, ha, bytes, and the places
    that change.
 4. Run edge joins with every built neighbour.
-5. Publish (9.4 steps 3–8).
+5. Publish (9.4 steps 3–7). The run keeps the current files.
 6. Report, including the credits the file now carries.
 
 ---
@@ -1125,13 +1249,16 @@ As re-checked on app 0.1.24 and the region files of 5 December 2026 (decided 23 
 
 Other limits of the build as it stands:
 
-- There is no hydro snapshot, no previous-file archive and no DEM version record (section 5).
-- A rebuild always takes today's OSM, so content drifts between cells built on different days (R3).
+- There is no hydro snapshot and no DEM version record (section 5).
+- A rebuild always takes today's OSM, so content drifts between cells built on different days. Edge matching joins
+  what both cells have; a way only one has stays unjoined (R3).
 - Three edge effects follow from the code and have not been measured (11.1):
   - an OSM lake crossing an edge can be drawn on one side only;
   - water area outlines can differ by up to 3 m along an edge;
   - a point exactly on an edge line is in both files.
-- The publishing rules of 9.4 are kept by hand until step 2.
+- The owner's agreement to replace a published cell is kept by hand (9.4).
+- The golden test covers the vectors JSON of five Victorian cells, not the terrain or the encoder; the encoder is
+  checked by its own decode self-check.
 
 ---
 
@@ -1139,18 +1266,20 @@ Other limits of the build as it stands:
 
 | Constant | Value | Where |
 |---|---|---|
-| `COORD_SCALE` | 50000 per degree (2e-5°, rounding ≤ 1.1 m) | `prepare_vectors.py` 28, `vectorcodec.ts` 15 |
-| `OSM_TOL_M` | 2.0 m (roads, paths) | `prepare_vectors.py` 29 |
-| `HYDRO_TOL_M` **[VIC]** | 4.0 m (1:25 000 watercourses) | `prepare_vectors.py` 30 |
-| `AREA_TOL_M` | 3.0 m (water areas) | `prepare_vectors.py` 31 |
-| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `prepare_vectors.py` 32 |
-| `LINK_MAX_M` / `SHORTCUT_MAX_M` / `SHORTCUT_SAVE_M` | 500 / 500 / 1000 m | `prepare_vectors.py` 91–93 |
-| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 578–579 |
-| `OSM_SALT_SHARE` | 0.5 | `prepare_vectors.py` 890 |
-| `LAKE_INSET_M` | 10 m | `prepare_vectors.py` 891 |
-| `OSM_LAKE_MIN_M2` / `OSM_LAKE_VICMAP_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `prepare_vectors.py` 918–920 |
-| Hydro bbox margin / OSM extract margin | 0.005° / 0.05° | `build_region.py` 50, 54 |
-| DEM grid | 3601 × 3601, 1/3600° | `build_region.py` 62–63 |
+| `COORD_SCALE` | 50000 per degree (2e-5°, rounding ≤ 1.1 m) | `vecgeom.py` 7, `vectorcodec.ts` 15 |
+| `OSM_TOL_M` | 2.0 m (roads, paths) | `prepare_vectors.py` 32 |
+| `LINE_TOL_M` / `AREA_TOL_M` **[VIC]** | 4.0 m / 3.0 m (Vicmap's 1:25 000) | `hydro_vicmap.py` 25–26 |
+| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `hydro.py` 36 |
+| `LINK_MAX_M` / `SHORTCUT_MAX_M` / `SHORTCUT_SAVE_M` | 500 / 500 / 1000 m | `prepare_vectors.py` 90–92 |
+| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 529–530 |
+| `OSM_SALT_SHARE` | 0.5 | `hydro.py` 38 |
+| `LAKE_INSET_M` | 10 m | `hydro.py` 39 |
+| `OSM_LAKE_MIN_M2` / `OSM_LAKE_COVER_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `hydro.py` 40–42 |
+| Hydro bbox margin **[VIC]** / OSM extract margin | 0.005° / 0.05° | `hydro_vicmap.py` 27, `build_region.py` 22 |
+| `ROAD_TOL_M` / water tolerance (edge matching) | 25 m / the largest `LINE_TOL_M` of the cell's sources | `edgematch.ts` 26, `build_region.py` |
+| Terrain tolerance (edge matching) | the neighbour's `meta.dem.maxErrorM` + 0.001 m | `edge_match.ts` |
+| Zones window / boundary sampling | 0.25° around the cell / every 0.001° | `make_zones.py` |
+| DEM grid | 3601 × 3601, 1/3600° | `build_region.py` 110 |
 | DEM unit / steps / contour shift / block | 0.25 m / 0.5, 1, 2 m / 3 m / 240 | `demcodec.ts` 27–30, `encode_region.ts` |
 | Vector chunks | 8 × 8 | `encode_region.ts` |
 | WFS page **[VIC]** | 5000 features | `fetch_vicmap.py` 17 |
@@ -1159,7 +1288,7 @@ Other limits of the build as it stands:
 | Thinning | toilets 256/128/85 px, fountains 128/128/85 px at 13/14/15; all from 16 | `tiles.ts` 215, 226–229 |
 | Lake labels | from zoom 8, ≥ 3000 px², pieces within 2000 m share one | `tiles.ts` 275–279, 390 |
 | Region coastline from zoom | 8 | `style.ts` 32 |
-| Catalogue rule | ≥ 15 km² of the state's land in the cell | `src/shared/regions-vic.ts` 5 |
+| Catalogue rule (`shareMinKm2`) | ≥ 15 km² of the state's land in the cell | `src/shared/catalogue.json` |
 
 ## Appendix B: commands
 
@@ -1168,27 +1297,42 @@ Other limits of the build as it stands:
 python -m unittest discover -s pipeline -p 'test_*.py' -v
 npm test
 
-# one cell
-python pipeline/build_region.py --id S39E144 --osm work/australia-latest.osm.pbf --out dist-regions
+# the golden test (fetches the saved inputs from the release golden-v1; --inputs <folder> uses a local copy)
+python pipeline/golden.py --work work/golden
+
+# the catalogue: check it; cells of a spec; their published neighbours; a cell's file name
+python pipeline/catalogue.py check
+python pipeline/catalogue.py ids VIC
+python pipeline/catalogue.py neighbours S39E140
+python pipeline/catalogue.py file S39E144
+
+# one cell, fitted to its published neighbours (downloaded into work/neighbours)
+python pipeline/build_region.py --id S39E144 --osm work/australia-latest.osm.pbf --out dist-regions --neighbours work/neighbours
+
+# edge matching on its own
+npx tsx pipeline/edge_match.ts --vectors work/S39E144/S39E144_vectors.json --dem work/S39E144/S39E144.f32 \
+    --neighbours work/neighbours --out work/S39E144/S39E144_matched.json --report work/S39E144/S39E144_edges.json
+
+# a zones file for a cell shared by two built states (from an official boundary GeoJSON with a state property)
+python pipeline/make_zones.py --id S36E146 --boundaries work/boundaries/states.geojson
 
 # index
 node pipeline/region_index.mjs dist-regions > dist-regions/regions-index.json
 node pipeline/region_index.mjs --merge old-index.json dist-regions/regions-index.json > merged-index.json
 
-# before dispatching a Regions run: nothing queued or in progress on any branch (both must print 0)
+# is a Regions run busy? (a new run waits for it anyway)
 gh api "repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/runs?status=in_progress" --jq .total_count
 gh api "repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/runs?status=queued" --jq .total_count
 
-# keep the current file before replacing it
-curl -L --create-dirs -o work/keep/vic_S39E144.$(date -u +%F).topo \
-  https://github.com/SamPlatypus/Topo-Globe/releases/download/regions-v1/vic_S39E144.topo
+# the copies the workflow kept before replacing files
+gh api repos/SamPlatypus/Topo-Globe/releases/tags/regions-archive --jq '.assets[].name'
 
-# dispatch (push with [skip ci] first)
+# dispatch (push with [skip ci] first); a state code or all also needs -F 'inputs[confirm_many]=true'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/dispatches -f ref=<branch> -f 'inputs[regions]=S39E144'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/app.yml/dispatches -f ref=<default branch>
 gh api "repos/SamPlatypus/Topo-Globe/actions/runs?branch=<branch>&per_page=5"
 
-# publish check: the file and the index as published
+# publish check by hand (the Regions workflow runs it too): the file and the index as published
 curl -L --create-dirs -o work/check/vic_S39E144.topo https://github.com/SamPlatypus/Topo-Globe/releases/download/regions-v1/vic_S39E144.topo
 curl -L --create-dirs -o work/check/regions-index.json https://github.com/SamPlatypus/Topo-Globe/releases/download/regions-v1/regions-index.json
 sha256sum work/check/vic_S39E144.topo        # must equal the index entry's sha256
@@ -1209,24 +1353,33 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `docs/BUILD_BLUEPRINT.md` | this shared core |
 | `docs/states/VIC.md`, `docs/states/NSW.md` | one file per state |
 | `pipeline/build_region.py` | driver for one cell |
+| `pipeline/catalogue.py` | the catalogue's Python reader and checker; `ids`, `neighbours`, `file`, `check` |
 | `pipeline/prepare_dem.py` | Copernicus tiles → 3601² grid |
-| `pipeline/fetch_vicmap.py` **[VIC]** | Vicmap Hydro WFS → GeoJSON |
-| `pipeline/prepare_vectors.py` | OSM and hydro → vectors JSON (the Vicmap mapping is inside) |
+| `pipeline/hydro.py` | the generic water rules (6.4), the zones cut (12.2) and the adapter registry |
+| `pipeline/hydro_vicmap.py` **[VIC]** | Victoria's adapter: Vicmap's classes and names into the fixed classes |
+| `pipeline/fetch_vicmap.py` **[VIC]** | Vicmap Hydro WFS → raw GeoJSON |
+| `pipeline/prepare_vectors.py` | OSM and hydro → vectors JSON |
+| `pipeline/vecgeom.py` | shared geometry: the coordinate grid, metres per degree, simplification |
+| `pipeline/edgematch.ts`, `pipeline/edge_match.ts` | edge matching: the rules, and the command (11.3) |
+| `pipeline/make_zones.py`, `pipeline/zones/` | zones files for cells shared by built states (12.2) |
+| `pipeline/golden.py`, `pipeline/golden.json` | the golden test and its expected hashes (section 10) |
 | `pipeline/encode_region.ts` | vectors + DEM → `.topo`, self-check |
 | `pipeline/region_index.mjs` | index and merge |
-| `pipeline/test_prepare_vectors.py` | pipeline unit tests |
+| `pipeline/test_prepare_vectors.py`, `test_hydro.py`, `test_zones.py` | pipeline unit tests |
 | `pipeline/requirements.txt` | numpy 2.5.4, rasterio 1.5.2, shapely 2.2.0, osmium 4.3.2 |
 | `pipeline/RELEASE_NOTES.md` **[VIC]** | release text |
 | `src/shared/regionfile.ts`, `demcodec.ts`, `vectorcodec.ts`, `rangecoder.ts`, `intcoder.ts`, `crc32.ts` | format and codecs (shared by encoder and app) |
-| `src/shared/credits.ts` | credit texts (embedded in every file) |
-| `src/shared/regions-vic.ts` **[VIC]** | the catalogue |
+| `src/shared/credits.ts` | credit texts (embedded in the files; a state source's only in the files built from it) |
+| `src/shared/catalogue.json`, `catalogue.ts` | the national catalogue, and its reader for the app and the encoder |
+| `src/shared/outlines.ts` | the state outlines for the globe |
 | `src/worker/region.ts`, `tiles.ts` | reading files and making tiles on the phone |
 | `src/map/style.ts` | map style |
 | `src/main.ts`, `src/app/platform.ts`, `android/…/TopoNativePlugin.java` | app, file picker import, storage |
 | `scripts/build_world.py` | globe base map |
 | `scripts/build-pages.mjs` | download page |
-| `.github/workflows/regions.yml`, `app.yml` | CI |
+| `.github/workflows/regions.yml`, `app.yml`, `golden.yml` | CI: publishing, the app, the golden test on pull requests |
 | `tests/e2e/*` | done-checks, release download helper, static server |
+| `tests/unit/*.test.ts` | app unit tests, and the edge-matching rules |
 | `tools/checks/*` | region checks (see its README) |
 
 ## Appendix D: glossary
@@ -1240,8 +1393,11 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 - **Edge matching:** building a new cell so that its crossings line up with its published neighbours' (11.3).
 - **Edge node:** a node either side of a cell edge, kept in both neighbouring files so routes join.
 - **Flats:** flood-prone flats (`flat_sti` in Vicmap), never drawn. They stop OSM water being added as a lake.
-- **Golden test:** saved inputs for a few Victorian cells, whose vectors JSON must stay byte-identical across
-  shared-code changes.
+- **Golden test:** saved inputs for five Victorian cells, whose vectors JSON must stay byte-identical across
+  shared-code changes (`pipeline/golden.py`).
+- **Adapter:** a state source's module, `pipeline/hydro_<source>.py`: fetches the raw files and maps them into the
+  fixed classes (13.4).
+- **Archive release:** `regions-archive`, where the Regions workflow keeps each file before it replaces it.
 - **Hydro:** a state's authoritative hydrography (Vicmap Hydro in Victoria).
 - **Link:** a car-park aisle, driveway, sidewalk, crossing or pedestrian area. It is off the map unless it joins
   networks or is a short cut.
@@ -1249,6 +1405,8 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
   (9.4).
 - **Salt pan:** a salt lake or salt pond, drawn grey, and listed per chunk in `ChunkRef.salt`.
 - **Shared cell:** a cell holding land of two states or territories (section 12).
+- **Zones file:** `pipeline/zones/<ID>.geojson`, one polygon per built state; each state's water is cut to its
+  zone in a shared cell (12.2).
 - **Sliver:** a thin strip of one state in a neighbour's cell, left by a border that runs just off a whole degree.
 - **State session:** a build session for one state, on its own branch, handing back through a pull request.
 

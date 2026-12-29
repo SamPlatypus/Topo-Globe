@@ -1,5 +1,5 @@
 /**
- * Topo Globe – offline 3D topographic maps of Victoria.
+ * Topo Globe – offline 3D topographic maps, built state by state (src/shared/catalogue.json).
  *
  * Opens on a 3D globe.  Region files (.topo) are added from the phone's file
  * picker; tapping a loaded region flies into the 3D terrain map.  Everything
@@ -17,7 +17,7 @@ import { registerProtocols } from './map/protocols';
 import { buildStyle, poiFilter } from './map/style';
 import { FrameGovernor } from './map/governor';
 import * as P from './app/platform';
-import { VIC_REGIONS, VIC_OUTLINE, regionBounds } from './shared/regions-vic';
+import { BUILT_CELLS, CELLS, builtCellAt, builtOutlines, builtStatesText, cellBounds } from './shared/catalogue';
 import { CREDITS } from './shared/credits';
 import { inverse, direct, polygonArea, geodesicCircle } from './shared/geo/geodesic';
 import { magneticField, decimalYear } from './shared/geo/wmm';
@@ -216,9 +216,9 @@ function setData(src: string, fc: GeoJSON.FeatureCollection): void {
 function refreshOverlays(): void {
   if (!map || !styleReady) return;
   const feats: GeoJSON.Feature[] = [];
-  feats.push({ type: 'Feature', properties: { k: 'vic' }, geometry: { type: 'MultiPolygon', coordinates: VIC_OUTLINE.map((r) => [r]) } });
-  for (const c of VIC_REGIONS) {
-    const [w, s, e, n] = regionBounds(c);
+  feats.push({ type: 'Feature', properties: { k: 'state' }, geometry: { type: 'MultiPolygon', coordinates: builtOutlines().map((r) => [r]) } });
+  for (const c of BUILT_CELLS) {
+    const [w, s, e, n] = cellBounds(c);
     const loaded = state.regions.has(c.id);
     feats.push({ type: 'Feature', properties: { k: loaded ? 'loaded' : 'cell', id: c.id, name: c.name }, geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
   }
@@ -229,7 +229,7 @@ function refreshOverlays(): void {
     feats.push({ type: 'Feature', properties: { k: 'landbase', id: r.id }, geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
   }
   for (const r of state.regions.values()) {
-    if (VIC_REGIONS.some((c) => c.id === r.id)) continue;
+    if (BUILT_CELLS.some((c) => c.id === r.id)) continue;
     const [w, s, e, n] = r.bounds;
     feats.push({ type: 'Feature', properties: { k: 'loaded', id: r.id, name: r.name }, geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
   }
@@ -337,8 +337,8 @@ async function removeRegion(id: string): Promise<void> {
 
 function flyToRegion(id: string, overview = false): void {
   const r = state.regions.get(id);
-  const cell = VIC_REGIONS.find((c) => c.id === id);
-  const b = r?.bounds ?? (cell ? regionBounds(cell) : null);
+  const cell = CELLS.find((c) => c.id === id);
+  const b = r?.bounds ?? (cell ? cellBounds(cell) : null);
   if (!b) return;
   closeMenu();
   const centre: [number, number] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
@@ -376,9 +376,9 @@ function onMapClick(e: MapMouseEvent): void {
       flyToRegion(String(hits[0].properties?.id));
       return;
     }
-    const cell = VIC_REGIONS.find((c) => lngLat[0] >= c.west && lngLat[0] < c.west + 1 && lngLat[1] >= c.south && lngLat[1] < c.south + 1);
+    const cell = builtCellAt(lngLat[0], lngLat[1]);
     if (cell && map.getZoom() >= 4) {
-      showSheet(`<h2>${cell.id} · ${esc(cell.name)}</h2><p>This region is not loaded yet. Download <b>vic_${cell.id}.topo</b> from the Topo Globe download page, then use <b>Add region</b> in the menu.</p>${btn('close', 'Close')}`);
+      showSheet(`<h2>${cell.id} · ${esc(cell.name)}</h2><p>This region is not loaded yet. Download <b>${esc(cell.file)}</b> from the Topo Globe download page, then use <b>Add region</b> in the menu.</p>${btn('close', 'Close')}`);
       return;
     }
   }
@@ -799,7 +799,7 @@ function renderMenu(page: MenuPage = 'main'): void {
   let html = '';
   if (page === 'main') {
     html = `
-      ${state.welcome ? `<p class="welcome">Offline 3D topographic maps of Victoria. Tap anywhere to start.</p>` : ''}
+      ${state.welcome ? `<p class="welcome">Offline 3D topographic maps of ${esc(builtStatesText())}. Tap anywhere to start.</p>` : ''}
       ${btn('add-region', 'Add region')}
       ${btn('gps', state.gps.on ? (currentFix() ? 'Centre on my location' : 'Stop GPS') : 'My location (GPS)')}
       ${btn('waypoint', 'Drop waypoint')}

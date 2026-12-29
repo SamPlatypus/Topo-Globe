@@ -1,0 +1,72 @@
+{
+  "about": "The national catalogue of 1-degree cells (docs/BUILD_BLUEPRINT.md sections 4 and 12.4). One entry per cell, named by its south-west corner like the Copernicus DEM tiles. land: km2 of each state or territory in the cell. A state with less than shareMinKm2 in a cell does not share it (the sliver rule, 12.2). builtBy: the state session that built the cell, null until it is built. The pipeline, the Regions workflow, the app and the download page all read this file.",
+  "landSource": "Natural Earth 1:10m state outlines, equal-area km2, measured 23 December 2026 (an official boundary replaces them when one is available: core 12.2)",
+  "shareMinKm2": 15,
+  "sample": "S38E145",
+  "states": [
+    {
+      "code": "VIC",
+      "name": "Victoria",
+      "prefix": "vic",
+      "hydro": "vicmap",
+      "built": true,
+      "credit": "Vicmap Hydro © State of Victoria (Department of Transport and Planning), CC BY 4.0."
+    },
+    {
+      "code": "NSW",
+      "name": "New South Wales",
+      "prefix": "nsw",
+      "hydro": null,
+      "built": false
+    },
+    {
+      "code": "SA",
+      "name": "South Australia",
+      "prefix": "sa",
+      "hydro": null,
+      "built": false
+    }
+  ],
+  "cells": [
+    {"id": "S40E146", "name": "Wilsons Promontory", "file": "vic_S40E146.topo", "builtBy": "VIC", "land": {"VIC": 173}},
+    {"id": "S39E140", "name": "Nelson border strip", "file": "vic_S39E140.topo", "builtBy": "VIC", "land": {"VIC": 21, "SA": 223}},
+    {"id": "S39E141", "name": "Portland & Lower Glenelg", "file": "vic_S39E141.topo", "builtBy": "VIC", "land": {"VIC": 2582}},
+    {"id": "S39E142", "name": "Warrnambool & Port Fairy", "file": "vic_S39E142.topo", "builtBy": "VIC", "land": {"VIC": 4368}},
+    {"id": "S39E143", "name": "Otways, Colac & Twelve Apostles", "file": "vic_S39E143.topo", "builtBy": "VIC", "land": {"VIC": 7051}},
+    {"id": "S39E144", "name": "Geelong, Surf Coast & Bellarine", "file": "vic_S39E144.topo", "builtBy": "VIC", "land": {"VIC": 2417}},
+    {"id": "S39E145", "name": "Mornington Peninsula & Phillip Island", "file": "vic_S39E145.topo", "builtBy": "VIC", "land": {"VIC": 5164}},
+    {"id": "S39E146", "name": "Latrobe Valley & Strzelecki Ranges", "file": "vic_S39E146.topo", "builtBy": "VIC", "land": {"VIC": 7297}},
+    {"id": "S39E147", "name": "Sale & Ninety Mile Beach", "file": "vic_S39E147.topo", "builtBy": "VIC", "land": {"VIC": 1808}},
+    {"id": "S38E140", "name": "Penola border strip", "file": "vic_S38E140.topo", "builtBy": "VIC", "land": {"VIC": 315, "SA": 8075}},
+    {"id": "S38E141", "name": "Casterton & Glenelg", "file": "vic_S38E141.topo", "builtBy": "VIC", "land": {"VIC": 9831}},
+    {"id": "S38E142", "name": "Grampians (Gariwerd) & Hamilton", "file": "vic_S38E142.topo", "builtBy": "VIC", "land": {"VIC": 9831}},
+    {"id": "S38E143", "name": "Ballarat & Pyrenees", "file": "vic_S38E143.topo", "builtBy": "VIC", "land": {"VIC": 9831}},
+    {"id": "S38E144", "name": "Melbourne, Macedon & Daylesford", "file": "vic_S38E144.topo", "builtBy": "VIC", "land": {"VIC": 9590}},
+    {"id": "S38E145", "name": "Melbourne East & Yarra Ranges", "file": "vic_S38E145.topo", "builtBy": "VIC", "land": {"VIC": 9825}},
+    {"id": "S38E146", "name": "Mt Buller, Eildon & Baw Baw", "file": "vic_S38E146.topo", "builtBy": "VIC", "land": {"VIC": 9831}},
+    {"id": "S38E147", "name": "Dargo & Omeo High Country", "file": "vic_S38E147.topo", "builtBy": "VIC", "land": {"VIC": 9677}},
+    {"id": "S38E148", "name": "Buchan, Orbost & Snowy River", "file": "vic_S38E148.topo", "builtBy": "VIC", "land": {"VIC": 7929, "NSW": 169}},
+    {"id": "S38E149", "name": "Errinundra & Coopracambra", "file": "vic_S38E149.topo", "builtBy": "VIC", "land": {"VIC": 3791, "NSW": 2951}},
+    {"id": "S37E140", "name": "Bordertown border strip", "file": "vic_S37E140.topo", "builtBy": "VIC", "land": {"VIC": 322, "SA": 9646}},
+    {"id": "S37E141", "name": "Little Desert & Nhill", "file": "vic_S37E141.topo", "builtBy": "VIC", "land": {"VIC": 9962}},
+    {"id": "S37E142", "name": "Horsham & Wimmera", "file": "vic_S37E142.topo", "builtBy": "VIC", "land": {"VIC": 9962}},
+    {"id": "S37E143", "name": "St Arnaud & Wedderburn", "file": "vic_S37E143.topo", "builtBy": "VIC", "land": {"VIC": 9962}},
+    {"id": "S37E144", "name": "Bendigo & Echuca", "file": "vic_S37E144.topo", "builtBy": "VIC", "land": {"VIC": 9576, "NSW": 387}},
+    {"id": "S37E145", "name": "Shepparton & Goulburn Valley", "file": "vic_S37E145.topo", "builtBy": "VIC", "land": {"VIC": 9958, "NSW": 3.7}},
+    {"id": "S37E146", "name": "Mt Buffalo, Bright & Wangaratta", "file": "vic_S37E146.topo", "builtBy": "VIC", "land": {"VIC": 9553, "NSW": 410}},
+    {"id": "S37E147", "name": "Bogong High Plains & Falls Creek", "file": "vic_S37E147.topo", "builtBy": "VIC", "land": {"VIC": 9598, "NSW": 365}},
+    {"id": "S37E148", "name": "Snowy River & Suggan Buggan", "file": "vic_S37E148.topo", "builtBy": "VIC", "land": {"VIC": 1683, "NSW": 8228}},
+    {"id": "S36E140", "name": "Murrayville border strip", "file": "vic_S36E140.topo", "builtBy": "VIC", "land": {"VIC": 328, "SA": 9767}},
+    {"id": "S36E141", "name": "Big Desert & Murrayville", "file": "vic_S36E141.topo", "builtBy": "VIC", "land": {"VIC": 10089}},
+    {"id": "S36E142", "name": "Ouyen & Sea Lake", "file": "vic_S36E142.topo", "builtBy": "VIC", "land": {"VIC": 10089}},
+    {"id": "S36E143", "name": "Swan Hill & Kerang", "file": "vic_S36E143.topo", "builtBy": "VIC", "land": {"VIC": 7784, "NSW": 2302}},
+    {"id": "S36E144", "name": "Gunbower & Murray", "file": "vic_S36E144.topo", "builtBy": "VIC", "land": {"VIC": 1408, "NSW": 8649}},
+    {"id": "S36E145", "name": "Cobram & Murray", "file": "vic_S36E145.topo", "builtBy": "VIC", "land": {"VIC": 1067, "NSW": 8995}},
+    {"id": "S36E146", "name": "Corowa border", "file": "vic_S36E146.topo", "builtBy": "VIC", "land": {"VIC": 26, "NSW": 10040}},
+    {"id": "S36E147", "name": "Upper Murray (Jingellic)", "file": "vic_S36E147.topo", "builtBy": "VIC", "land": {"VIC": 169, "NSW": 9898}},
+    {"id": "S35E140", "name": "Pinnaroo border strip", "file": "vic_S35E140.topo", "builtBy": "VIC", "land": {"VIC": 333, "SA": 9886}},
+    {"id": "S35E141", "name": "Murray-Sunset & Lindsay", "file": "vic_S35E141.topo", "builtBy": "VIC", "land": {"VIC": 8978, "NSW": 1238}},
+    {"id": "S35E142", "name": "Mildura & Hattah-Kulkyne", "file": "vic_S35E142.topo", "builtBy": "VIC", "land": {"VIC": 5192, "NSW": 5011}},
+    {"id": "S35E143", "name": "Boundary Bend & Murray", "file": "vic_S35E143.topo", "builtBy": "VIC", "land": {"VIC": 972, "NSW": 9198}}
+  ]
+}

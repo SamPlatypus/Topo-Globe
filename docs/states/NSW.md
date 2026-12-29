@@ -15,7 +15,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 | | |
 |---|---|
 | Status | not started (29 Dec 2026). New South Wales is the next state after Victoria, by the owner's choice. |
-| Starts | after step 2 of the state sequence (core 13.1). If step 2 is not built, stop and ask the owner. |
+| Starts | after step 2 of the state sequence (core 13.1), built on 29 Dec 2026. Check it as `CLAUDE.md` says; if it is not built, stop and ask the owner. |
 | Cells | 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m. They are to be re-measured on the official boundary (section 2). |
 | Of which | 72 NSW only; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
 | Hydro source (candidate) | NSW Hydrography (Spatial Services), ArcGIS REST (section 3) |
@@ -240,10 +240,13 @@ to be confirmed.
 
 1. **Read** `CLAUDE.md`, the core and this file. Check that step 2 is built; if not, stop and ask the owner.
 2. **Survey.** Finish section 4 with dates and counts, and report to the owner.
-3. **Adapter.** Write `pipeline/fetch_<source>.py` and its mapping table into the fixed classes, with unit tests.
-   The golden test must still pass (Victoria identical).
-4. **Catalogue.** List the NSW cells from the official boundary. Write the names by hand. Mark the shared cells,
-   and ask the owner about Lord Howe Island.
+3. **Adapter.** Write `pipeline/hydro_<source>.py` (core 13.4): `fetch`, `load` into the fixed classes,
+   `source_note`, the tolerances; add it to `hydro.ADAPTERS`, its credit to `src/shared/credits.ts` (with `id`
+   equal to its `SOURCE`), and unit tests. The golden test must still pass (Victoria identical).
+4. **Catalogue.** In `src/shared/catalogue.json`: set NSW's `hydro` to the adapter's `SOURCE` and add its
+   `credit`; list the NSW cells from the official boundary (`nsw_<ID>.topo`, `builtBy: null`), with the names
+   written by hand; add NSW's land to the shared Victorian cells if the official boundary changes it; add the
+   outline to `src/shared/outlines.ts`. Ask the owner about Lord Howe Island.
 5. **Two pilot cells, built locally.** Choose them with the owner. Suggested:
    - **Inland: `S35E146`** (Griffith and the Murrumbidgee Irrigation Area). It tests channels, and its southern
      edge is the published Victorian cell `S36E146`. So it also tests edge matching, and a water seam between
@@ -257,18 +260,17 @@ to be confirmed.
    After each run: the publish check, and edge joins against every built neighbour.
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
-   2. Keep the old files.
-   3. Build with the border method.
+   2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (core 12.2).
+   3. Build with the border method, locally first.
    4. Compare each with its old file, per class.
-   5. Run edge joins, and publish.
+   5. Publish in one run (the workflow keeps the old files), and run edge joins.
 8. **The Queensland-shared, ACT and Jervis Bay cells,** as decided in section 5.
-9. **App changes, as shared code** (rule 3 of core 9.4):
-   - the national catalogue and outline;
-   - neutral strings and the default view;
+9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first
+   cells. The app's grid, outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file
+   names and the download page follow from the catalogue. Still shared code (rule 3 of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
      and Lord Howe Island 159°E;
-   - the "not loaded yet" file names;
-   - the release title, release notes and credits.
+   - the release notes (`pipeline/RELEASE_NOTES.md`) and the README.
 10. **Document:** finish this file (facts, build history, limits), and update the README.
 11. **Pull request** when the owner asks for one.
 

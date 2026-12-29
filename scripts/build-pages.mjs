@@ -6,6 +6,13 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
+// the national catalogue (src/shared/catalogue.json): the states built so far, their credits, the sample cell
+const catalogue = JSON.parse(readFileSync(new URL('../src/shared/catalogue.json', import.meta.url), 'utf8'));
+const builtStates = catalogue.states.filter((s) => s.built);
+const stateNames = builtStates.map((s) => s.name);
+const statesText = stateNames.length > 1 ? `${stateNames.slice(0, -1).join(', ')} and ${stateNames[stateNames.length - 1]}` : (stateNames[0] ?? 'Australia');
+const sampleFile = catalogue.cells.find((c) => c.id === catalogue.sample)?.file ?? `vic_${catalogue.sample}.topo`;
+
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, a) => (v.startsWith('--') ? [...acc, [v.slice(2), a[i + 1]]] : acc), []));
 const site = args.site;
 mkdirSync(join(site, 'apk'), { recursive: true });
@@ -72,7 +79,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 4px;
 .shots img{width:100%;border:2px solid #111;border-radius:8px;background:#000}
 ol li{margin:6px 0}
 </style></head><body><main>
-<h1>Topo Globe – offline topo maps of Victoria</h1>
+<h1>Topo Globe – offline topo maps of ${esc(statesText)}</h1>
 <p class="muted">Android test builds. The app has no internet permission and makes no network calls. by @SamAndNinjaCat</p>
 <div class="card">
 <a class="btn" href="${latest.file}" download>Download test APK ${esc(latest.version)} (${mb(latest.bytes)})</a>
@@ -87,7 +94,7 @@ ol li{margin:6px 0}
 <li>Download the region file(s) too.</li>
 <li>Turn on <b>airplane mode</b>. Keep Location on (Quick Settings).</li>
 <li>Open Topo Globe: it opens on the globe with the menu open; tap anywhere to fold it to the three dots.</li>
-<li>Three dots → <b>Add region</b> → pick <code>vic_S38E145.topo</code>. Tap the orange square on the globe to fly into 3D terrain; 10 m contours appear as you zoom in.</li>
+<li>Three dots → <b>Add region</b> → pick <code>${esc(sampleFile)}</code>. Tap the orange square on the globe to fly into 3D terrain; 10 m contours appear as you zoom in.</li>
 <li>Three dots → <b>My location</b>. Without phone signal the first fix can take several minutes outdoors.</li>
 <li><b>Drop waypoint</b>, <b>Measure line &amp; profile</b> (tap points), <b>Plan walking route</b> (tap a destination).</li>
 <li>Restart the phone, open Topo Globe: Three dots → Waypoints – your waypoint is still there.</li>
@@ -100,8 +107,8 @@ ol li{margin:6px 0}
 <h2>Data credits</h2>
 <div class="card"><p><small>Roads, tracks, paths and POIs © OpenStreetMap contributors, Open Database Licence (ODbL) 1.0 – openstreetmap.org/copyright. Region files are a derived database, also under the ODbL.</small></p>
 <p><small>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small></p>
-<p><small>Vicmap Hydro © State of Victoria (Department of Transport and Planning), CC BY 4.0.</small></p>
-<p><small>World Magnetic Model WMM2025 (NOAA NCEI / BGS). Natural Earth (public domain).</small></p></div>
+${builtStates.filter((s) => s.credit).map((s) => `<p><small>${esc(s.credit)}</small></p>
+`).join('')}<p><small>World Magnetic Model WMM2025 (NOAA NCEI / BGS). Natural Earth (public domain).</small></p></div>
 </main></body></html>
 `;
 writeFileSync(join(site, 'index.html'), html);

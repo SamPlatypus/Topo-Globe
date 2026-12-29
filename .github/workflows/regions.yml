@@ -1,34 +1,38 @@
 name: Regions
 
-# Builds Victorian region files (.topo) from Copernicus GLO-30, Vicmap Hydro and
-# OpenStreetMap, and posts them as downloads on the "regions-v1" release.
+# Builds region files (.topo) of the national catalogue (src/shared/catalogue.json) from Copernicus GLO-30,
+# the hydrography of every built state and OpenStreetMap, and publishes them on the "regions-v1" release.
+#
+# The publishing rules (docs/BUILD_BLUEPRINT.md 9.4) are built in:
+#  1. It runs only when dispatched by hand, for the cells named. A state code or "all" needs the confirm box.
+#     Every published file it replaces is kept first on the archive release, as <file>.<date published>.topo.
+#  2. One publish at a time, across all branches: one concurrency group for the repository.
+#  3. The pipeline tests and the golden test pass before anything is built.
+#  4. One national release ("Australia regions"), one index, one download page.
+# Each cell is fitted to its published neighbours before it is encoded (edge matching, 11.3).
 on:
   workflow_dispatch:
     inputs:
       regions:
-        description: 'Region ids (space separated), or "all" for every Victorian region'
-        default: 'S38E145'
+        description: 'Cell ids, space separated (e.g. S38E145 S39E144); or a state code (e.g. VIC) or "all", with the box below ticked'
         required: true
-  push:
-    paths:
-      - 'pipeline/**'
-      - 'src/shared/demcodec.ts'
-      - 'src/shared/vectorcodec.ts'
-      - 'src/shared/regionfile.ts'
-      - 'src/shared/rangecoder.ts'
-      - 'src/shared/intcoder.ts'
-      - 'src/shared/credits.ts'
-      - '.github/workflows/regions.yml'
+      confirm_many:
+        description: 'Tick to confirm a state code or "all": every one of those published cells is rebuilt and replaced'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: regions-${{ github.ref }}
+  # one group for the whole repository: a run waits while another publishes, whatever its branch (rule 2)
+  group: regions-publish
   cancel-in-progress: false
 
 env:
   RELEASE_TAG: regions-v1
+  RELEASE_TITLE: Australia regions
+  ARCHIVE_TAG: regions-archive
 
 jobs:
   build:
@@ -53,12 +57,28 @@ jobs:
         run: python -m unittest discover -s pipeline -p 'test_*.py' -v
       - name: Which regions
         id: ids
+        env:
+          REGIONS: ${{ github.event.inputs.regions }}
+          CONFIRM: ${{ github.event.inputs.confirm_many }}
         run: |
-          IDS="${{ github.event.inputs.regions }}"
-          if [ -z "$IDS" ]; then IDS="S38E145"; fi
-          if [ "$IDS" = "all" ]; then IDS=$(grep -o "id: 'S[0-9]*E[0-9]*'" src/shared/regions-vic.ts | grep -o "S[0-9]*E[0-9]*" | tr '\n' ' '); fi
+          set -euo pipefail
+          REQ=$(echo "$REGIONS" | xargs)
+          case "$REQ" in
+            all|[A-Z][A-Z]|[A-Z][A-Z][A-Z])
+              if [ "$CONFIRM" != "true" ]; then
+                echo "::error::\"$REQ\" rebuilds and replaces many published cells: tick the confirm box to run it (9.4, rule 1)"
+                exit 1
+              fi ;;
+          esac
+          IDS=$(python pipeline/catalogue.py ids $REQ)
+          NB=$(python pipeline/catalogue.py neighbours $IDS)
           echo "ids=$IDS" >> "$GITHUB_OUTPUT"
+          echo "neighbours=$NB" >> "$GITHUB_OUTPUT"
           echo "Building: $IDS"
+          echo "Fitting to the published neighbours: ${NB:-none}"
+      - name: Golden test
+        # Victoria's cells, rebuilt from saved inputs, must come out byte-identical (core 10; rule 3 of 9.4)
+        run: python pipeline/golden.py --work work/golden
       - name: Download OpenStreetMap (Australia)
         # A slow or stalled mirror must not hold the build up: an attempt gives up when the transfer
         # stays under 256 kB/s for 3 minutes (a stall) or runs past 40 minutes in all, and the other
@@ -83,16 +103,58 @@ jobs:
           ls -la work/australia-latest.osm.pbf
           osmium fileinfo -e work/australia-latest.osm.pbf | grep -E "Timestamp|Number of" | head -8 || true
           echo "OSM_DATE=$(osmium fileinfo -g header.option.osmosis_replication_timestamp work/australia-latest.osm.pbf 2>/dev/null || date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
-      - name: Build regions
+      - name: Published neighbours
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEIGHBOURS: ${{ steps.ids.outputs.neighbours }}
         run: |
-          mkdir -p dist-regions
-          for id in ${{ steps.ids.outputs.ids }}; do
-            python pipeline/build_region.py --id "$id" --osm work/australia-latest.osm.pbf --osm-date "$OSM_DATE" --work work --out dist-regions
+          mkdir -p work/neighbours
+          for f in $NEIGHBOURS; do
+            gh release download "$RELEASE_TAG" -p "$f" -D work/neighbours || echo "not published yet: $f"
+          done
+          ls -la work/neighbours
+      - name: Build regions
+        env:
+          IDS: ${{ steps.ids.outputs.ids }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-regions edge-reports
+          for id in $IDS; do
+            python pipeline/build_region.py --id "$id" --osm work/australia-latest.osm.pbf --osm-date "$OSM_DATE" --work work --out dist-regions --neighbours work/neighbours
+            cp "work/$id/${id}_edges.json" edge-reports/
+            # the cells built after this one in the run fit to it
+            cp "dist-regions/$(python pipeline/catalogue.py file "$id")" work/neighbours/
             rm -rf "work/$id"
           done
           ls -la dist-regions
       - name: Region index
         run: node pipeline/region_index.mjs dist-regions > dist-regions/regions-index.json && cat dist-regions/regions-index.json
+      - name: Keep the files this run replaces
+        # rule 1 of 9.4: every published file is kept on the archive release before it is overwritten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$ARCHIVE_TAG" >/dev/null 2>&1; then
+            NOTE="Region files replaced on ${RELEASE_TAG}, each kept as <file>.<date published>.topo before it was overwritten (docs/BUILD_BLUEPRINT.md 9.4 and R5). For rolling a cell back, not for the app."
+            BLOB=$(gh api "repos/${GITHUB_REPOSITORY}/git/blobs" -f content="$NOTE" -f encoding=utf-8 --jq .sha)
+            TREE=$(gh api "repos/${GITHUB_REPOSITORY}/git/trees" -f 'tree[][path]=README.md' -f 'tree[][mode]=100644' -f 'tree[][type]=blob' -f "tree[][sha]=${BLOB}" --jq .sha)
+            TARGET=$(gh api "repos/${GITHUB_REPOSITORY}/git/commits" -f message="Archived region files" -f tree="${TREE}" --jq .sha)
+            gh release create "$ARCHIVE_TAG" --title "Archived region files" --prerelease --latest=false --target "$TARGET" --notes "$NOTE"
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" --jq '.assets[] | [.name, .updated_at] | @tsv' > published.tsv || true
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${ARCHIVE_TAG}" --jq '.assets[].name' > archived.txt
+          mkdir -p archive
+          for f in dist-regions/*.topo; do
+            name=$(basename "$f")
+            ts=$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' published.tsv)
+            if [ -z "$ts" ]; then echo "$name: not published before"; continue; fi
+            keep="${name%.topo}.${ts:0:10}.topo"
+            if grep -qxF "$keep" archived.txt; then keep="${name%.topo}.${ts:0:10}-$(echo "${ts:11:8}" | tr -d :).topo"; fi
+            gh release download "$RELEASE_TAG" -p "$name" -O "archive/$keep"
+            gh release upload "$ARCHIVE_TAG" "archive/$keep"
+            echo "$name: kept as $keep on $ARCHIVE_TAG"
+          done
       - name: Publish to release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,18 +167,53 @@ jobs:
             else
               BLOB=$(gh api "repos/${GITHUB_REPOSITORY}/git/blobs" -f content="$(cat pipeline/RELEASE_NOTES.md)" -f encoding=utf-8 --jq .sha)
               TREE=$(gh api "repos/${GITHUB_REPOSITORY}/git/trees" -f 'tree[][path]=README.md' -f 'tree[][mode]=100644' -f 'tree[][type]=blob' -f "tree[][sha]=${BLOB}" --jq .sha)
-              TARGET=$(gh api "repos/${GITHUB_REPOSITORY}/git/commits" -f message="Victoria region files (v1), built from ${GITHUB_SHA}" -f tree="${TREE}" --jq .sha)
+              TARGET=$(gh api "repos/${GITHUB_REPOSITORY}/git/commits" -f message="Region files (v1), built from ${GITHUB_SHA}" -f tree="${TREE}" --jq .sha)
               echo "Release tag target: ${TARGET}"
             fi
-            gh release create "$RELEASE_TAG" --title "Victoria regions (v1)" ${TARGET:+--target "$TARGET"} --notes-file pipeline/RELEASE_NOTES.md
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TITLE" ${TARGET:+--target "$TARGET"} --notes-file pipeline/RELEASE_NOTES.md
           fi
+          # one national release (rule 4 of 9.4; 12.4)
+          gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE"
           gh release upload "$RELEASE_TAG" dist-regions/*.topo --clobber
           # merge this run's index into the release index
           gh release download "$RELEASE_TAG" -p regions-index.json -O old-index.json 2>/dev/null || echo '{"regions":[]}' > old-index.json
           node pipeline/region_index.mjs --merge old-index.json dist-regions/regions-index.json > merged-index.json
           cp merged-index.json dist-regions/regions-index.json
           gh release upload "$RELEASE_TAG" dist-regions/regions-index.json --clobber
+      - name: Publish check
+        # 9.4 step 7: each file as published equals the one built and its index entry; no other entry changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IDS: ${{ steps.ids.outputs.ids }}
+        run: |
+          set -euo pipefail
+          mkdir -p check
+          gh release download "$RELEASE_TAG" -p regions-index.json -O check/regions-index.json
+          for f in dist-regions/*.topo; do
+            name=$(basename "$f")
+            gh release download "$RELEASE_TAG" -p "$name" -O "check/$name"
+            cmp "$f" "check/$name"
+            got=$(sha256sum "check/$name" | cut -d' ' -f1)
+            want=$(node -e 'const i = require(require("path").resolve(process.argv[1])); const r = i.regions.find((r) => r.file === process.argv[2]); console.log(r ? r.sha256 : "")' check/regions-index.json "$name")
+            if [ "$got" != "$want" ]; then echo "::error::$name: published SHA-256 $got, index entry $want"; exit 1; fi
+            echo "$name: published, SHA-256 $got equals its index entry"
+          done
+          node -e '
+            const path = require("path");
+            const [oldPath, nowPath, ...ids] = process.argv.slice(1);
+            const run = new Set(ids), now = require(path.resolve(nowPath)).regions;
+            let bad = 0, same = 0;
+            for (const r of require(path.resolve(oldPath)).regions) {
+              if (run.has(r.id)) continue;
+              const m = now.find((x) => x.id === r.id);
+              if (!m || m.sha256 !== r.sha256) { console.error(`::error::index entry ${r.id} changed`); bad++; } else same++;
+            }
+            console.log(`other index entries unchanged: ${same}`);
+            process.exit(bad ? 1 : 0);
+          ' old-index.json check/regions-index.json $IDS
       - uses: actions/upload-artifact@v5
         with:
           name: regions
-          path: dist-regions/regions-index.json
+          path: |
+            dist-regions/regions-index.json
+            edge-reports/

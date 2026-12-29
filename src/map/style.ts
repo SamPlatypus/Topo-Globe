@@ -164,7 +164,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     );
   }
   layers.push(
-    { id: 'vic-fill', type: 'fill', source: 'regions', filter: ['==', ['get', 'k'], 'vic'], maxzoom: 9, paint: { 'fill-color': '#ffd56b', 'fill-opacity': z([[2, 0.55], [8, 0.15], [9, 0]]) } },
+    { id: 'state-fill', type: 'fill', source: 'regions', filter: ['==', ['get', 'k'], 'state'], maxzoom: 9, paint: { 'fill-color': '#ffd56b', 'fill-opacity': z([[2, 0.55], [8, 0.15], [9, 0]]) } },
     { id: 'state-border', type: 'line', source: 'world', filter: ['==', ['get', 'k'], 'state'], paint: { 'line-color': '#6d4c8d', 'line-width': z([[3, 0.6], [9, 1.6], [14, 2.2]]), 'line-dasharray': [4, 2] } },
     { id: 'country-border', type: 'line', source: 'world', filter: ['==', ['get', 'k'], 'border'], maxzoom: 8, paint: { 'line-color': '#7d7d7d', 'line-width': 0.8 } },
     { id: 'cell-outline', type: 'line', source: 'regions', filter: ['==', ['get', 'k'], 'cell'], minzoom: 4, maxzoom: 11, paint: { 'line-color': '#4a5b6d', 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': z([[4, 0], [5, 0.7], [10, 0.7], [11, 0]]) } },
