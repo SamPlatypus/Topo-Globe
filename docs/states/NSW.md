@@ -270,7 +270,7 @@ Measured, 4 pages at a time. Every download was complete: rows = count, no row t
 | `S29E153` | 49,058 in 25 | 6,640 in 4 | 21 s | 43 MB |
 | `S30E151` | 46,654 in 24 | 9,916 in 5 | 16 s | 39 MB |
 
-- The 96 cells and `S37E145` are 1,725 pages of lines and areas: about 20 minutes in all at this speed.
+- The 97 cells and `S37E145` are 1,727 pages of lines and areas: about 20 minutes in all at this speed.
 - About 1,600 requests were sent on 29 December. None needed a retry.
 
 **Position.** The data is stored in GDA94, and the service gives it in GDA2020. `outSR=7844` and `outSR=4326` give the
@@ -437,8 +437,8 @@ same day.
 | Where | Measured | Result |
 |---|---|---|
 | Victoria: the 14 shared cells and `S37E145` | features wholly more than 100 m outside NSW | 1 line (of 177,513) and 32 areas (of 56,903): it stops at the border |
-| Queensland: the 6 shared cells | features wholly more than 1 km north of the border | no line; 296 areas, 251 ha, nearly all farm dams (257 of them in `S29E150`) |
-| | lines more than 100 m north of the border | 7 km, of the border rivers themselves (Macintyre, Dumaresq) |
+| Queensland: the 7 shared cells | features wholly more than 1 km north of the border | no line; 304 areas, 254 ha, nearly all farm dams (257 of them in `S29E150`) |
+| | lines more than 100 m north of the border | 7.7 km: nearly all of it the border rivers themselves (Macintyre, Dumaresq), and 0.6 km of the Narran River |
 | ACT, more than 200 m inside its edge | features | 15,619 lines, 550 areas, 40 swamps, 19 flood flats, 12 waterfalls, rapids and springs: covered |
 | Jervis Bay Territory | features outside NSW | 160 lines (76 km), 152 of them wholly; Lake Windermere (46 ha), Lake McKenzie (10 ha): covered |
 | Lord Howe Island, `S32E159` | features in the cell | 110 lines, 7 areas, 5 swamps: covered |
@@ -567,7 +567,7 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
   - West of Mungindi the border runs 100–130 m north of 29°S, a cell edge (section 2.2). East of it the border follows
     rivers and ranges to Point Danger, which gives the 7 shared cells.
   - NSW Hydrography stops at the border (section 3.7, 29 Dec 2026). So the Queensland side of those cells shows only
-    OSM lakes and 296 small areas, nearly all farm dams (251 ha), and no waterway lines, until Queensland is built
+    OSM lakes and 304 small areas, nearly all farm dams (254 ha), and no waterway lines, until Queensland is built
     (core 12.2, rule 2).
   - **The owner decided on 29 Dec 2026: build them now,** with the NSW cells. The Queensland session rebuilds each
     once, as the second state (core 12.2, rule 3). Until then each is one NSW source, uncut, so it needs no

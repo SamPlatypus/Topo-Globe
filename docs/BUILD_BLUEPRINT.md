@@ -897,7 +897,8 @@ This is the best practice the owner asked for. Step 2 built it; the New South Wa
 1. **Each state's water is used only inside that state.**
    - Each adapter's output is cut along one accurate state boundary, and the pieces are merged.
    - The boundary must come from an official dataset: the one chosen above.
-   - Natural Earth is not accurate enough: it draws the South Australian border on 141°E, up to 268 m off.
+   - Natural Earth is not accurate enough: it draws the South Australian border on 141°E (10 m east of it), which is up
+     to about 260 m off.
 2. **Until the neighbour state is built, its side keeps the current coverage.**
    - Whatever the built state's source maps beyond its border stays. For example, the five strips keep Vicmap on
      the South Australian side until South Australia is built.
