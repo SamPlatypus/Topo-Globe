@@ -177,7 +177,7 @@ on 23 December 2026.
   `S40E146` (161,824 bytes) holds no named place on them.
 - **What happens next** (core 12.2):
   - the New South Wales session rebuilds the 14 NSW-shared cells once;
-  - `S37E145` is left as it is (recommended sliver rule);
+  - `S37E145` is left as it is (the sliver rule, decided by the owner on 29 Dec 2026);
   - the South Australia session rebuilds the five strips once.
 
 ## 6. DataVic: outages and recovery checks

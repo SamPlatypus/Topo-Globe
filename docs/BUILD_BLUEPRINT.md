@@ -205,7 +205,8 @@ states share is in section 12.
 - **The rule:** every cell holding at least `shareMinKm2` (15 km²) of a state's land is listed. A state with less
   than that in a cell does not share it (the sliver rule, 12.2). Today the land is measured on the Natural Earth
   1:10m state outlines (`landSource`); an official boundary replaces them when one is available. Victoria has 40
-  cells (see `docs/states/VIC.md` section 2).
+  cells (see `docs/states/VIC.md` section 2). One exception, by the owner's decision of 29 Dec 2026: Lord Howe
+  Island (`S32E159`, 14.3 km² of NSW) is to be listed too (`docs/states/NSW.md` section 7, check 7).
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
   (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
@@ -854,7 +855,8 @@ equal-area projection.
 The details for each state are in its state file:
 
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
-- New South Wales's 95 cells: `docs/states/NSW.md` section 2.
+- New South Wales's 96 cells (95 by the rule, and Lord Howe Island by the owner's decision): `docs/states/NSW.md`
+  section 2.
 
 ### 12.2 The method **[step 2]**
 
@@ -913,15 +915,14 @@ Rejected alternatives:
 - **One national hydrography** (Geoscience Australia Surface Hydrology, 1:250 000): consistent across borders, but
   far coarser than the state sources (Vicmap is 1:25 000).
 
-Open questions for the owner, with recommendations. Step 2 built the recommendations (`catalogue.states_in`), so
-they are the default until the owner decides otherwise:
+Decided by the owner on 29 Dec 2026, as recommended (`catalogue.states_in` keeps them):
 
 - **Slivers.** A border that runs a few hundred metres off a whole degree leaves a thin strip of one state in its
   neighbour's cells. Cutting it leaves that strip without waterway lines until the neighbour is rebuilt.
-  Recommended: a cell with less than 15 km² of a state (the catalogue rule) takes its main state's source uncut
-  over the whole cell.
-- **Cells the second state hardly touches.** For example, `S37E145` holds 3.7 km² of NSW. Recommended: such a cell
-  is not shared, by the sliver rule, so it is not rebuilt.
+  Decided: a cell with less than 15 km² of a state (the catalogue rule) takes its main state's source uncut over
+  the whole cell.
+- **Cells the second state hardly touches.** For example, `S37E145` holds 3.7 km² of NSW. Decided: such a cell is
+  not shared, by the sliver rule, so it is not rebuilt.
 
 ### 12.3 What a sliver costs
 
