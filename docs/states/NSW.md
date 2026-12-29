@@ -16,17 +16,17 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 |---|---|
 | Status | not started (29 Dec 2026). New South Wales is the next state after Victoria, by the owner's choice. |
 | Starts | after step 2 of the state sequence (core 13.1), built on 29 Dec 2026. Check it as `CLAUDE.md` says; if it is not built, stop and ask the owner. |
-| Cells | 96: the 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m, and Lord Howe Island, included by the owner's decision. They are to be re-measured on the official boundary (section 2). |
-| Of which | 72 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
+| Cells | 95 cells with at least 15 km² of NSW land, from Natural Earth 1:10m. They are to be re-measured on the official boundary (section 2). |
+| Of which | 72 NSW only; 14 shared with Victoria (already published as `vic_` files); 6 shared with Queensland; 2 holding the ACT; 1 holding Jervis Bay Territory |
 | Hydro source (candidate) | NSW Hydrography (Spatial Services), ArcGIS REST (section 3) |
 | File names (proposed) | `nsw_<ID>.topo` for new cells. The 14 shared cells keep `vic_<ID>.topo` (core 12.4). |
-| CI time (estimate) | about 2 hours for 96 cells at Victoria's rate of 55 min for 40, before any difference in service speed |
+| CI time (estimate) | about 2 hours for 95 cells at Victoria's rate of 55 min for 40, before any difference in service speed |
 
 **Decided by the owner on 29 Dec 2026:**
 
 1. **Slivers:** a cell with under 15 km² of a state is not shared; its main state's water covers the whole cell.
    `S37E145` (3.7 km² of NSW) stays Victorian and is not rebuilt (core 12.2).
-2. **Lord Howe Island** (`S32E159`, 14.3 km²) **is included**, although it is under the 15 km² rule (section 7,
+2. **Lord Howe Island** (`S32E159`, 14.3 km²) **is left out**, whatever the official boundary gives (section 7,
    check 7).
 3. **The pilot cells** are `S35E146` (Griffith, inland) and `S34E151` (Sydney, coastal) (section 6, step 5).
 4. **The 6 cells shared with Queensland are built now**, with the NSW cells, not left for the Queensland session
@@ -59,7 +59,7 @@ Key:
 - `Q` shared with Queensland (6)
 - `A` holds ACT land (2)
 - `J` holds Jervis Bay Territory (1)
-- `l` Lord Howe Island: 14.3 km², just under the rule, but included by the owner's decision
+- `l` Lord Howe Island: 14.3 km², just under the rule, and left out by the owner's decision
 - `.` under 15 km² of NSW land
 
 **NSW only (72):**
@@ -125,8 +125,7 @@ the catalogue's.)
 
 **Below the 15 km² rule:**
 
-- Lord Howe Island, `S32E159`: 14.3 km² in Natural Earth. Included all the same, by the owner's decision of
-  29 Dec 2026 (section 7, check 7).
+- Lord Howe Island, `S32E159`: 14.3 km² in Natural Earth. Left out, by the owner's decision of 29 Dec 2026.
 - `S29E148`: 4.4 km².
 - `S29E141`–`S29E147`: 0.7 km² each. These are Natural Earth artefacts along 29°S.
 - `S37E145`: 3.7 km², a Victorian cell. Not shared and not rebuilt: the sliver rule (core 12.2), decided by the
@@ -262,9 +261,8 @@ to be confirmed.
    `credit`; list the NSW cells from the official boundary (`nsw_<ID>.topo`, `builtBy: null`), with the names
    written by hand; add NSW's land to the shared Victorian cells if the official boundary changes it; add a `QLD`
    state entry (`hydro: null`, `built: false`) for the Queensland land of the 6 cells shared with it; add the
-   outline to `src/shared/outlines.ts`. List Lord Howe Island too (`S32E159`, by the owner's decision); if the
-   official boundary also puts it under 15 km², the catalogue code needs a small change first (section 7,
-   check 7).
+   outline to `src/shared/outlines.ts`. Do not list Lord Howe Island (`S32E159`), whatever the official boundary
+   gives (the owner's decision).
 5. **Two pilot cells, built locally,** chosen by the owner on 29 Dec 2026:
    - **Inland: `S35E146`** (Griffith and the Murrumbidgee Irrigation Area). It tests channels, and its southern
      edge is the published Victorian cell `S36E146`. So it also tests edge matching, and a water seam between
@@ -287,8 +285,7 @@ to be confirmed.
 9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first
    cells. The app's grid, outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file
    names and the download page follow from the catalogue. Still shared code (rule 3 of core 9.4):
-   - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
-     and Lord Howe Island 159°E;
+   - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S;
    - the release notes (`pipeline/RELEASE_NOTES.md`) and the README.
 10. **Document:** finish this file (facts, build history, limits), and update the README.
 11. **Pull request** when the owner asks for one.
@@ -309,12 +306,8 @@ to be confirmed.
    centrelines inside river areas are mapped, so that the name shows.
 6. **The official state boundary dataset:** source, licence and accuracy. It is used for the catalogue and the
    border method.
-7. **Lord Howe Island** (`S32E159`, 14.3 km²): included, by the owner's decision of 29 Dec 2026. Measure it on
-   the official boundary. If it is still under 15 km², the shared catalogue code must allow it first. Today
-   `catalogue.py` gives a cell under 15 km² no state (`states_in`), so `build_region.py` finds no water source and
-   stops, and `catalogue.py check` refuses a cell whose builder holds under 15 km² of it. That change is shared
-   code: it needs the owner's approval, and the golden test must pass. The globe window must also reach 159°E
-   (section 6, step 9).
+7. **Lord Howe Island** (`S32E159`, 14.3 km²): left out, by the owner's decision of 29 Dec 2026, whatever the
+   official boundary gives. So the globe window need not reach it.
 8. **The Queensland side of the 6 shared cells:** built now, by the owner's decision of 29 Dec 2026. Measure NSW
    Hydrography's coverage north of the border first, and report it with counts.
 9. **Jervis Bay Territory:** whether NSW data covers it.

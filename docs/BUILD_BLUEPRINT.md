@@ -205,8 +205,7 @@ states share is in section 12.
 - **The rule:** every cell holding at least `shareMinKm2` (15 km²) of a state's land is listed. A state with less
   than that in a cell does not share it (the sliver rule, 12.2). Today the land is measured on the Natural Earth
   1:10m state outlines (`landSource`); an official boundary replaces them when one is available. Victoria has 40
-  cells (see `docs/states/VIC.md` section 2). One exception, by the owner's decision of 29 Dec 2026: Lord Howe
-  Island (`S32E159`, 14.3 km² of NSW) is to be listed too (`docs/states/NSW.md` section 7, check 7).
+  cells (see `docs/states/VIC.md` section 2).
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
   (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
@@ -855,8 +854,8 @@ equal-area projection.
 The details for each state are in its state file:
 
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
-- New South Wales's 96 cells (95 by the rule, and Lord Howe Island by the owner's decision): `docs/states/NSW.md`
-  section 2.
+- New South Wales's 95 cells: `docs/states/NSW.md` section 2. Lord Howe Island (14.3 km²) is left out, by the
+  owner's decision.
 
 ### 12.2 The method **[step 2]**
 
@@ -1014,7 +1013,7 @@ Victorian still, in shared code, and to be changed (with the owner's approval) w
 | File | Victorian today | For a new state |
 |---|---|---|
 | `pipeline/RELEASE_NOTES.md` | Victoria text and credits; used only when the release is created | national text |
-| `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
+| `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S) |
 | `src/map/style.ts` 35 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
 | `.github/workflows/app.yml` 19–20 | `SAMPLE_REGION: S38E145` (a unit test checks it equals the catalogue's `sample`) | nothing |
 | `src/worker/tiles.ts` 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
