@@ -13,6 +13,7 @@ from unittest import mock
 
 from shapely.geometry import LineString, MultiLineString, Point, box, mapping
 
+import catalogue
 import hydro
 import hydro_nswhydro as nsw
 from hydro import load_hydro
@@ -158,6 +159,18 @@ class LoadTest(unittest.TestCase):
             _, areas, _ = load_hydro([src], *CELL, LAT, osm_salt=lakes[:2])
         self.assertEqual({a['n']: (a.get('s'), a.get('d')) for a in areas},
                          {'Lake Macquarie': (None, None), 'Lake Cowal': (1, None), 'Lake Mungo': (None, 1)})
+
+
+class CellsTest(unittest.TestCase):
+    def test_new_south_wales_has_97_cells(self):
+        cat = catalogue.load()
+        mine = [c for c in cat['cells'] if 'NSW' in catalogue.states_in(c, cat)]
+        self.assertEqual(len(mine), 97)
+        for c in mine:
+            self.assertIn(('NSW', nsw.SOURCE), catalogue.hydro_sources(c, cat))
+        # 14 were built by Victoria and keep their file names; the other 83 are New South Wales's
+        self.assertEqual(sum(c['builtBy'] == 'VIC' and c['file'] == f"vic_{c['id']}.topo" for c in mine), 14)
+        self.assertEqual(sum(c['builtBy'] in (None, 'NSW') and c['file'] == f"nsw_{c['id']}.topo" for c in mine), 83)
 
 
 class Service:
