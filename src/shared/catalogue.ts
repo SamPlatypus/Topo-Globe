@@ -8,7 +8,8 @@ import data from './catalogue.json';
 import { OUTLINES } from './outlines';
 
 export interface StateInfo { code: string; name: string; prefix: string; hydro: string | null; built: boolean; credit?: string }
-export interface Cell { id: string; name: string; file: string; builtBy: string | null; land: Record<string, number>; west: number; south: number }
+/** include: states that share the cell whatever their land, by the owner's decision (Lord Howe Island). */
+export interface Cell { id: string; name: string; file: string; builtBy: string | null; land: Record<string, number>; include?: string[]; west: number; south: number }
 
 interface CatalogueJson { states: StateInfo[]; cells: Omit<Cell, 'west' | 'south'>[]; sample: string; shareMinKm2: number }
 const raw = data as unknown as CatalogueJson;

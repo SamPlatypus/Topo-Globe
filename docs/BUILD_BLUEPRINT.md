@@ -210,6 +210,8 @@ states share is in section 12.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
   (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
 - `file` is the file name; `builtBy` is the state session that built the cell (`null` until it is built).
+- `include` (optional) names states that share the cell whatever their land: the owner's exceptions to the rule.
+  The one planned is Lord Howe Island (`S32E159`, 14.3 km² of NSW), by the owner's decision of 29 Dec 2026.
 - `states[].hydro` names the state's hydro adapter (13.4); `built` makes the app and the page show the state.
 - `sample: "S38E145"` is the cell the done-checks load.
 - The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code.
@@ -696,7 +698,7 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (74 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (9): the adapter interface, Vicmap's mapping, shared cells. `test_zones.py` (12): zones, the catalogue, the sliver rule, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| Pipeline unit tests | `pipeline/test_*.py` (75 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (9): the adapter interface, Vicmap's mapping, shared cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
 | App unit tests | `tests/unit/*.test.ts` (45 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
@@ -854,8 +856,8 @@ equal-area projection.
 The details for each state are in its state file:
 
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
-- New South Wales's 95 cells: `docs/states/NSW.md` section 2. Lord Howe Island (14.3 km²) is left out, by the
-  owner's decision.
+- New South Wales's 96 cells (95 by the rule, and Lord Howe Island by the owner's decision): `docs/states/NSW.md`
+  section 2.
 
 ### 12.2 The method **[step 2]**
 
@@ -875,7 +877,8 @@ This is the best practice the owner asked for. Step 2 built it; the New South Wa
   the union. A shared cell without its zones file does not build.
 - **One built state.** Without a zones file nothing is cut: the built state's source covers the whole cell, as
   today (rule 2).
-- **The sliver rule** is in the catalogue: a state with less than `shareMinKm2` (15 km²) in a cell does not share it.
+- **The sliver rule** is in the catalogue: a state with less than `shareMinKm2` (15 km²) in a cell does not share it,
+  unless the cell's `include` list names it (the owner's exceptions: Lord Howe Island).
 - **Tried on four real cells** with the Natural Earth outlines (not accurate enough for real zones; only to
   exercise the code): `S38E149` Cape Howe, Victoria 6,674.6 km² (3,784.3 of land and 2,890.3 of sea) and NSW
   3,139.5 km² (2,939.4 and 200.1); `S36E146` 26.3 / 10,040.1; `S37E145` 9,938.1 / 3.6; `S35E141` 8,956.7 / 1,231.3.
@@ -1013,7 +1016,7 @@ Victorian still, in shared code, and to be changed (with the owner's approval) w
 | File | Victorian today | For a new state |
 |---|---|---|
 | `pipeline/RELEASE_NOTES.md` | Victoria text and credits; used only when the release is created | national text |
-| `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S) |
+| `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
 | `src/map/style.ts` 35 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
 | `.github/workflows/app.yml` 19–20 | `SAMPLE_REGION: S38E145` (a unit test checks it equals the catalogue's `sample`) | nothing |
 | `src/worker/tiles.ts` 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
@@ -1288,7 +1291,7 @@ Other limits of the build as it stands:
 | Thinning | toilets 256/128/85 px, fountains 128/128/85 px at 13/14/15; all from 16 | `tiles.ts` 215, 226–229 |
 | Lake labels | from zoom 8, ≥ 3000 px², pieces within 2000 m share one | `tiles.ts` 275–279, 390 |
 | Region coastline from zoom | 8 | `style.ts` 32 |
-| Catalogue rule (`shareMinKm2`) | ≥ 15 km² of the state's land in the cell | `src/shared/catalogue.json` |
+| Catalogue rule (`shareMinKm2`) | ≥ 15 km² of the state's land in the cell, unless the cell's `include` names the state | `src/shared/catalogue.json`, `catalogue.py` `states_in` |
 
 ## Appendix B: commands
 

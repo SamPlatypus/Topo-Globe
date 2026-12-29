@@ -112,6 +112,25 @@ class CatalogueTest(unittest.TestCase):
         # a cell NSW does not share stays Victoria's alone
         self.assertEqual(build_region.plan('S37E145', cat)[2], [('VIC', 'vicmap')])
 
+    def test_a_cell_can_include_a_state_under_the_sliver_rule(self):
+        # Lord Howe Island (owner's decision, 29 Dec 2026): 14.3 km2 of NSW, listed whatever it measures
+        cat = copy.deepcopy(self.cat)
+        for st in cat['states']:
+            if st['code'] == 'NSW':
+                st.update(hydro='nswtest')
+        lhi = {'id': 'S32E159', 'name': 'Lord Howe Island', 'file': 'nsw_S32E159.topo', 'builtBy': None,
+               'land': {'NSW': 14.3}}
+        cat['cells'].append(lhi)
+        self.assertEqual(catalogue.states_in(lhi, cat), [])
+        with self.assertRaises(SystemExit):           # no source: the build would stop
+            build_region.plan('S32E159', cat)
+        lhi['include'] = ['NSW']
+        self.assertEqual(catalogue.states_in(lhi, cat), ['NSW'])
+        self.assertEqual(build_region.plan('S32E159', cat)[2], [('NSW', 'nswtest')])
+        self.assertEqual(build_region.plan('S32E159', cat)[3], None)   # one source: no zones file
+        lhi['include'] = ['QLD']                       # a state with no land in the cell
+        self.assertIn('S32E159: include must list states that have land in the cell', catalogue.problems(cat))
+
     def test_the_neighbours_of_a_run(self):
         self.assertEqual(catalogue.neighbours(['S39E140'], self.cat), ['vic_S39E141.topo', 'vic_S38E140.topo'])
         self.assertEqual(catalogue.neighbours(catalogue.ids('all', self.cat), self.cat), [])

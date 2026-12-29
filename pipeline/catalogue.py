@@ -49,11 +49,13 @@ def state(code, cat=None):
 
 
 def states_in(c, cat=None):
-    """The states that share cell c: those with at least shareMinKm2 of land in it (the sliver rule, core 12.2).
+    """The states that share cell c: those with at least shareMinKm2 of land in it (the sliver rule, core 12.2),
+    and those the cell names in 'include', whatever their land (the owner's exceptions, e.g. Lord Howe Island).
     The state that built the cell comes first, then the others in the order the cell lists them."""
     cat = cat or load()
     least = cat['shareMinKm2']
-    codes = [code for code, km2 in c['land'].items() if km2 >= least]
+    include = c.get('include', [])
+    codes = [code for code, km2 in c['land'].items() if km2 >= least or code in include]
     first = c.get('builtBy')
     return sorted(codes, key=lambda code: (code != first, codes.index(code)))
 
@@ -149,6 +151,9 @@ def problems(cat=None):
                 out.append(f'{cid}: land of unknown state {code}')
             if not km2 > 0:
                 out.append(f'{cid}: land of {code} is not positive')
+        inc = c.get('include', [])
+        if not isinstance(inc, list) or any(code not in c.get('land', {}) for code in inc):
+            out.append(f'{cid}: include must list states that have land in the cell')
         b = c.get('builtBy')
         if b is not None:
             if b not in codes:
@@ -156,7 +161,8 @@ def problems(cat=None):
             elif not state(b, cat).get('hydro'):
                 out.append(f'{cid}: built by {b}, which has no hydro adapter')
             elif b not in states_in(c, cat):
-                out.append(f'{cid}: built by {b}, which holds less than {cat["shareMinKm2"]} km2 of it')
+                out.append(f'{cid}: built by {b}, which holds less than {cat["shareMinKm2"]} km2 of it '
+                           f'and is not in its include list')
     if cat.get('sample') not in seen:
         out.append('the sample cell is not in the catalogue')
     return out
