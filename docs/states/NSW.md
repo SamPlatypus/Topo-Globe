@@ -2,11 +2,13 @@
 
 This is the New South Wales part of the build docs. Read `CLAUDE.md` and the shared core (`docs/BUILD_BLUEPRINT.md`)
 first. It began as a starter, written before the New South Wales session. On 29 December 2026 that session finished the
-survey of the source, wrote its adapter and listed its cells in the catalogue. No cell is built yet. It holds:
+survey of the source, wrote its adapter, listed its cells in the catalogue and built the two pilot cells, locally. No
+cell is published yet. It holds:
 
 - the official boundary, and the cells (section 2);
 - the source, measured (section 3), and the survey's answers (section 4);
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
+- the two pilot cells, and what they showed (section 4.4);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -16,7 +18,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done (29 Dec 2026); no cell built. New South Wales is the next state after Victoria, by the owner's choice. Next: the two pilot cells, built locally (section 6, step 5), when the owner says so |
+| Status | survey, adapter and catalogue done, and the two pilot cells built locally and checked (29 Dec 2026); no cell published. New South Wales is the next state after Victoria, by the owner's choice. Next: the owner's decision on the land strips at the sea (section 4.4), then the NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -412,7 +414,8 @@ Capture programmes (`capturesourcecode`):
 - **Ten cells have a quarter or more of their lines from 1:50 000 mapping:** `S37E146` 59 %, `S29E151` 58 %, `S34E148`
   37 %, `S30E151` 33 %, `S31E149` and `S32E149` 29 %, `S30E148` 27 %, `S32E148` and `S37E148` 26 %, `S38E148` 25 %.
 - **Density.** 14 cells have more lines than the densest published file (`S37E147`, 88,673 lines, 6.06 MB). The most
-  is 132,315, in `S31E152`. Raw lines get fewer when they are joined. The pilots will show the file sizes.
+  is 132,315, in `S31E152`. Raw lines get fewer when they are joined. Section 4.4 has the
+  pilots' file sizes, and an estimate for that cell.
 
 ### 3.6 The same ground as Vicmap
 
@@ -552,7 +555,84 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
   SEED portal's page for this dataset.
 - **The ABS boundary could not be compared** with the one that was chosen (section 2.1).
 - **Not tested:** a download from GitHub's machines, where the Regions workflow runs. All tests ran from the session.
-- **Not measured:** the size of a NSW file. That needs the pilots.
+- **Not measured by the survey:** the size of a NSW file. The pilots gave it (section 4.4).
+
+### 4.4 The two pilot cells, built locally on 29 Dec 2026
+
+Both are built and checked, and neither is published. They use the OSM extract of 2026-12-29T00:51:57Z and NSW
+Hydrography fetched the same day. Every layer came with the count of section 8.
+
+| | `S35E146` Griffith | `S34E151` Sydney |
+|---|---|---|
+| File | 3,372,304 bytes | 4,037,064 bytes |
+| Terrain, vectors, names (bytes) | 2,864,525, 479,880, 11,289 | 2,092,360, 1,803,744, 124,503 |
+| Build time and memory (both at once) | 1 min 16 s, 3.0 GB | 2 min 17 s, 3.9 GB |
+| Heights | 102.5 to 469.4 m | -19.3 to 649.6 m |
+| Roads, tracks and paths | 12,704, 7,086 km | 260,497, 22,413 km |
+| Water lines | 10,473, 9,635 km | 21,347, 9,236 km |
+| Channels among them | 6,019, 5,282 km | 320, 71 km |
+| Lakes | 8,301, 7,109 ha | 3,780, 31,502 ha |
+| River areas | 114, 4,088 ha | 395, 14,986 ha |
+| Wetlands | 74, 4,441 ha | 133, 1,126 ha |
+| Sea | none | 53 pieces, 587,921 ha |
+| Points | 240 | 6,605 |
+
+**Size.** Griffith is close to its neighbour Corowa (`S36E146`, 3,277,688 bytes). Sydney is about half of Melbourne's
+two cells (`S38E145` 8,011,320 and `S38E144` 7,219,808 bytes): 57 % of it is sea. In these files and in `S37E145` one
+point of a line or an outline takes 1.7 to 2.1 bytes. So `S31E152`, the cell with the most water lines, should come to
+about 5 to 8 MB. That is an estimate.
+
+**The checks of core section 10:**
+
+- **Self-check:** passed in both, with the terrain within 1 m.
+- **Edge with Corowa:** the terrain differs by 0.25 m at most, at 3,601 posts. All roads join, 32 of 32 and 30 of 30. Of
+  the 44 water ends on the edge, 24 join. The other 20:
+  - 12 are lines that stop 8.6 to 60.8 m short of the edge in the published Corowa file (5 streams, 7 channels).
+  - 8 are centrelines inside river areas, which the Corowa file does not have as lines. On Yanco Creek (5) the river
+    areas themselves meet on the edge. On Old Man Creek (3) Corowa's river area stops 13 to 22 m short, like its lines.
+  - So 15 small gaps show on this edge when zoomed in. They can only close when `S36E146` is rebuilt with NSW's water
+    (section 6, step 7).
+  - Corowa has one end without a partner, Muddy Creek. NSW draws the creek as a river area there, and the two meet.
+- **Sea:** 26 known places for `S34E151` are now in `tools/checks/osm_sea.py`. All 26 are right, in the extract and in
+  the file. The harbour is not sea: OSM closes the coastline at the Heads.
+- **Dry lakes:** Griffith has 10 mainly dry lakes (800 ha). The one with a name, Mejum Swamp, is labelled from zoom 11.
+- **Summits** with a mapped height, against the terrain: at Griffith 22 of 23 are within 10 m and all within 25 m, at
+  Sydney 31 of 47 within 10 m and 46 within 25 m. Sydney's lowest point is the old brick pit at Olympic Park.
+- **In the app:** more than 40 views and 4 routes, one of them across the edge into Corowa. 0 external requests.
+- **NSW's shorelines look up to date.** In the Sydney cell 9.9 km of roads and paths lie more than 15 m inside NSW's
+  water without a bridge, in 61 places. The longest are a track across Mannering Lake, wharves and marinas. Griffith
+  has 0.1 km.
+- **Not run:** the Android checks, the publish check and a download from GitHub's machines. Speed on a phone is not
+  measured.
+
+**What the pilots showed.** Three things need the owner's decision, since each is shared code:
+
+1. **A strip of land colour lies across the mouth of Sydney Harbour.** NSW's harbour ends up to 63 m short of the line
+   where OSM's sea begins, along 2.2 km. The Sydney cell has 6 such strips (10.35 ha): the Heads 9.23 ha, Patonga Creek
+   0.45, Narrabeen Lagoon 0.40, Swansea Channel 0.10, Pittwater 0.09 and the Hawkesbury River 0.08.
+   - **Victoria has them too.** The two coastal cells of the golden test were measured: `S39E144` has 5 (3.75 ha, the
+     largest at Barwon Heads, 2.53 ha), and `S39E140` has 1 (the Glenelg's mouth at Nelson, 4.90 ha). Its other coastal
+     cells were not.
+   - **Proposed:** where OSM has water between the state's water and the sea, wider than 6 m, stretch the state's outline
+     to the sea. The rule is switched on source by source, so Victoria stays as it is.
+   - **Tried on a copy, not in the code:** no strip is left. 8 of 4,361 outlines change and none is added; two pieces of
+     one creek line become one; Sydney Harbour goes from 2,709.4 to 2,719.7 ha; the file grows by 40 bytes. Griffith is
+     identical, and so are the 5 golden cells.
+   - The trial rule: take the OSM water that touches both the sea and the state's water, and cut both away from it. Drop
+     what is narrower than 6 m, where the two maps only draw a shore differently. Join each piece left to the lake or
+     river area it touches most, with 4 m of overlap.
+   - It is best settled before the coast is built, because it changes the files.
+2. **The names of the big rivers do not show.** On the Murrumbidgee and on Melbourne's Yarra the name was on screen in 0
+   of 6 views, at zoom 12 and at zoom 13. At zoom 12 the rivers wind too tightly: a name may bend 30° at most, and with
+   that limit off it shows in 3 of 6 views. From zoom 13 the app leaves the name out where a river is drawn as an area.
+   The names are in the files, so this is a change to the app alone. No fix was tried.
+3. **Small brown rings lie on the harbour** along its steep shores. They are 0 m contour lines, from small bumps in the
+   terrain model. The app draws the sea over the contour lines but lakes under them, and NSW's harbours are lakes. With
+   the lakes drawn over the lines the rings are gone (tried in a running app only). This too is the app alone.
+
+**Harbours held as lakes look right otherwise:** they carry their names (Sydney Harbour, Middle Harbour, North Harbour,
+Botany Bay, Broken Bay, Brisbane Water, Lake Macquarie, Tuggerah Lake). Lakes are a slightly stronger blue than the sea,
+so a faint change of blue marks the Heads. A thin line shows where one named water ends and the next begins.
 
 ## 5. Border specifics
 
@@ -609,7 +689,7 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
      Melbourne.
 
    Run every gate in core section 10, compare the size with similar Victorian cells, look at both in the app,
-   and report.
+   and report. *Done, 29 Dec 2026:* section 4.4. The owner decides on the three things found there.
 6. **The NSW-only cells,** with Lord Howe Island and the 2 cells with a strip of South Australia: 73 in all, less the
    pilots. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run: the
    publish check, and edge joins against every built neighbour.
@@ -642,15 +722,13 @@ density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3
 Settled later that day: the look of the mainly dry river areas (section 4.2), the official boundary (section 2.1) and
 Lord Howe Island (section 2.2).
 
+Answered by the pilots (section 4.4), and waiting for the owner's decision: the names of big rivers (check 2), and bays
+and harbours held as lakes (check 3). For the shared cells: NSW names the Murray along its whole length (760 lines, about
+1,890 km, and 26 river areas, 15,843 ha), but the same two rules of the app apply to it.
+
 Still open:
 
-2. **How the names of big rivers show.** NSW names the Murray along its whole length: 760 lines, about 1,890 km, and
-   26 river areas (15,843 ha). So the name can show in the shared cells, where it is missing today. But the app
-   names a connector only at zoom 12, and does not name river areas. The Griffith pilot has the same case: all 208
-   km of its lines named RIVER lie inside river areas. Look at it there.
-3. **Bays and harbours held as lakes** (3.3). Check on the Sydney pilot how they look over the sea that comes from
-   OSM.
-6. **The size of the dense cells** (3.5). Measure it on the pilots, and again on `S31E152` before the coast is built.
+6. **The size of the dense cells** (3.5). The pilots are measured (4.4). Measure `S31E152` before the coast is built.
 7. **The download from GitHub's machines.** Not tested. The first run of the pilots' cells there will show it.
 8. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
 
