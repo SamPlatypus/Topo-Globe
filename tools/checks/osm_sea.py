@@ -109,6 +109,20 @@ KNOWN = {  # cell -> {place: (lon, lat, 'land' | 'sea')}
                 'Macedon': (144.5600, -37.4200, 'land')},
     'S38E145': {'Mentone': (145.0700, -37.9800, 'land'), 'bay off Beaumaris': (145.0100, -37.9900, 'sea'), 'bay off Sandringham': (145.0050, -37.9600, 'sea'),
                 'Dandenongs': (145.3500, -37.8600, 'land')},
+    'S34E151': {'Sydney CBD': (151.20828, -33.86984, 'land'), 'Bondi Beach': (151.27241, -33.89070, 'land'),
+                'Manly': (151.28798, -33.79719, 'land'), 'Mona Vale': (151.30296, -33.67699, 'land'),
+                'Palm Beach': (151.32315, -33.60055, 'land'), 'La Perouse': (151.23208, -33.98863, 'land'),
+                'Hornsby': (151.10058, -33.70403, 'land'), 'Gosford': (151.34173, -33.42502, 'land'),
+                'Terrigal': (151.44277, -33.44833, 'land'), 'The Entrance': (151.49602, -33.34406, 'land'),
+                'Norah Head': (151.56778, -33.28167, 'land'), 'Swansea': (151.63461, -33.08665, 'land'),
+                'Scotland Island (Pittwater)': (151.29117, -33.63975, 'land'), 'Dangar Island (Hawkesbury)': (151.23949, -33.53871, 'land'),
+                'Tuggerah Lake (a lake behind the coast, not sea)': (151.4950, -33.3100, 'land'),
+                'Sydney Harbour (behind the coastline at the Heads: state water, not sea)': (151.2520, -33.8570, 'land'),
+                'between the Heads': (151.2920, -33.8280, 'sea'), 'Botany Bay': (151.2000, -33.9900, 'sea'),
+                'Pittwater': (151.3050, -33.6200, 'sea'), 'Broken Bay': (151.3350, -33.5700, 'sea'),
+                'off Bondi': (151.3000, -33.9000, 'sea'), 'off Manly': (151.3100, -33.7900, 'sea'),
+                'off Terrigal': (151.5000, -33.4600, 'sea'), 'off The Entrance': (151.5300, -33.3500, 'sea'),
+                'off Swansea Heads': (151.6800, -33.1000, 'sea'), 'open ocean': (151.9, -33.5, 'sea')},
 }
 
 if len(sys.argv) < 2:

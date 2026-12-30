@@ -40,6 +40,8 @@ Victorian land, measured on the Natural Earth 1:10m state outline. Until 29 Dece
 The catalogue's Victorian land (`land.VIC`, formerly `vicKm2`) was recomputed on 23 December 2026, on an
 equal-area projection. It agrees within about
 1 %, except in the five strips: there the recomputed areas are 286–306 km², against the catalogue's 315–333 km².
+On 29 December 2026 the 15 cells with New South Wales land got new figures, from the official boundary (section 5).
+The same 40 cells pass the rule on that boundary. The other 25 keep their figures until someone needs better ones.
 
 The files are named `vic_<ID>.topo`, and keep their names in the national catalogue (core 12.4). Each Victorian
 cell also lists the other state's land in it (`land.NSW`, `land.SA`), from section 5.
@@ -139,34 +141,34 @@ Australian side until South Australia is built.
 
 ## 5. Border cells
 
-20 of the 40 cells hold another state's land. This was measured on Natural Earth 1:10m on 23 December 2026, with
-km² on an equal-area projection. The Victorian areas are the catalogue's, and the file sizes are those published
-on 23 December 2026.
+20 of the 40 cells hold another state's land. The 15 with New South Wales land were measured on the official boundary on
+29 December 2026 (`docs/states/NSW.md` section 2.1), and the five strips on Natural Earth 1:10m on 23 December 2026. The
+Victorian areas are the catalogue's, and the file sizes are those published on 23 December 2026.
 
 | Cell | Name | Victoria km² | Other land in the cell (km²) | Not Victorian | File (MB) |
 |---|---|---|---|---|---|
-| `S35E141` | Murray-Sunset & Lindsay | 8,978 | NSW 1,238 | 12.1% | 3.29 |
-| `S35E142` | Mildura & Hattah-Kulkyne | 5,192 | NSW 5,011 | 49.1% | 3.76 |
-| `S35E143` | Boundary Bend & Murray | 972 | NSW 9,198 | 90.5% | 3.22 |
-| `S36E143` | Swan Hill & Kerang | 7,784 | NSW 2,302 | 22.8% | 3.37 |
-| `S36E144` | Gunbower & Murray | 1,408 | NSW 8,649 | 86.0% | 3.77 |
-| `S36E145` | Cobram & Murray | 1,067 | NSW 8,995 | 89.5% | 3.20 |
-| `S36E146` | Corowa border | 26 | NSW 10,040 | 99.7% | 3.28 |
-| `S36E147` | Upper Murray (Jingellic) | 169 | NSW 9,898 | 98.3% | 5.45 |
-| `S37E144` | Bendigo & Echuca | 9,576 | NSW 387 | 3.9% | 4.82 |
-| `S37E145` | Shepparton & Goulburn Valley | 9,958 | NSW 3.7 | 0.0% | 5.07 |
-| `S37E146` | Mt Buffalo, Bright & Wangaratta | 9,553 | NSW 410 | 4.1% | 6.11 |
-| `S37E147` | Bogong High Plains & Falls Creek | 9,598 | NSW 365 | 3.7% | 6.06 |
-| `S37E148` | Snowy River & Suggan Buggan | 1,683 | NSW 8,228 | 82.9% | 5.28 |
-| `S38E148` | Buchan, Orbost & Snowy River | 7,929 | NSW 169 | 2.1% | 5.17 |
-| `S38E149` | Errinundra & Coopracambra | 3,791 | NSW 2,951 | 43.8% | 4.62 |
+| `S35E141` | Murray-Sunset & Lindsay | 9,003 | NSW 1,184, SA 0.6 | 11.6% | 3.29 |
+| `S35E142` | Mildura & Hattah-Kulkyne | 5,143 | NSW 5,045 | 49.5% | 3.76 |
+| `S35E143` | Boundary Bend & Murray | 933 | NSW 9,255 | 90.8% | 3.22 |
+| `S36E143` | Swan Hill & Kerang | 7,750 | NSW 2,317 | 23.0% | 3.37 |
+| `S36E144` | Gunbower & Murray | 1,415 | NSW 8,651 | 85.9% | 3.77 |
+| `S36E145` | Cobram & Murray | 1,167 | NSW 8,900 | 88.4% | 3.20 |
+| `S36E146` | Corowa border | 52 | NSW 10,014 | 99.5% | 3.28 |
+| `S36E147` | Upper Murray (Jingellic) | 192 | NSW 9,875 | 98.1% | 5.45 |
+| `S37E144` | Bendigo & Echuca | 9,620 | NSW 321 | 3.2% | 4.82 |
+| `S37E145` | Shepparton & Goulburn Valley | 9,937 | NSW 4.3 | 0.0% | 5.07 |
+| `S37E146` | Mt Buffalo, Bright & Wangaratta | 9,611 | NSW 330 | 3.3% | 6.11 |
+| `S37E147` | Bogong High Plains & Falls Creek | 9,719 | NSW 222 | 2.2% | 6.06 |
+| `S37E148` | Snowy River & Suggan Buggan | 1,569 | NSW 8,372 | 84.2% | 5.28 |
+| `S38E148` | Buchan, Orbost & Snowy River | 7,773 | NSW 182 | 2.3% | 5.17 |
+| `S38E149` | Errinundra & Coopracambra | 3,666 | NSW 2,945 | 44.5% | 4.62 |
 | `S35E140` | Pinnaroo border strip | 333 | SA 9,886 | 97.0% | 3.31 |
 | `S36E140` | Murrayville border strip | 328 | SA 9,767 | 97.0% | 3.29 |
 | `S37E140` | Bordertown border strip | 322 | SA 9,646 | 97.1% | 3.84 |
 | `S38E140` | Penola border strip | 315 | SA 8,075 | 96.6% | 3.43 |
 | `S39E140` | Nelson border strip | 21 | SA 223 | 91.4% | 0.14 |
 
-- **With New South Wales:** 15 cells. 14 hold at least 15 km² of NSW land. `S37E145` holds 3.7 km², a sliver
+- **With New South Wales:** 15 cells. 14 hold at least 15 km² of NSW land. `S37E145` holds 4.3 km², a sliver
   (core 12.2).
 - **Mostly NSW:** six cells are mostly NSW land: `S35E143`, `S36E144`, `S36E145`, `S36E146`, `S36E147` and
   `S37E148`.
@@ -269,8 +271,8 @@ Other limits:
   missing.
 - **A partly covered OSM salt lake is drawn only where Vicmap has it.** An OSM salt lake that Vicmap covers by a
   fifth or more is drawn only within Vicmap's outline: way 143488975, 56 ha, is 21 % drawn.
-- **Two cells are built in full for slivers of Victoria.** `S36E146` (Corowa) holds 26 km² of Victoria and
-  `S36E147` (Jingellic) 169 km². Their NSW side's water is Vicmap's reach beyond the border (section 4), until the
+- **Two cells are built in full for slivers of Victoria.** `S36E146` (Corowa) holds 52 km² of Victoria and
+  `S36E147` (Jingellic) 192 km². Their NSW side's water is Vicmap's reach beyond the border (section 4), until the
   New South Wales session rebuilds them.
 
 ## 9. Check data for Victoria

@@ -460,7 +460,7 @@ class OsmOnlyLakeTest(unittest.TestCase):
         self.assertEqual([round(pg.area) for pg, _, _ in clipped], [100])
 
 
-from prepare_vectors import is_osm_lake  # noqa: E402
+from prepare_vectors import is_osm_lake, is_osm_water  # noqa: E402
 
 
 class OsmLakeTagTest(unittest.TestCase):
@@ -475,6 +475,13 @@ class OsmLakeTagTest(unittest.TestCase):
         self.assertFalse(is_osm_lake({'natural': 'water', 'water': 'lake', 'seasonal': 'yes'}))
         self.assertFalse(is_osm_lake({'natural': 'water', 'seasonal': 'wet_season'}))
         self.assertFalse(is_osm_lake({'natural': 'wetland'}))
+
+    def test_rivers_count_as_open_water(self):
+        # what closes a strip between a state's water and the sea (hydro.stretch_to_sea)
+        self.assertTrue(is_osm_water({'natural': 'water', 'water': 'river'}))
+        self.assertTrue(is_osm_water({'natural': 'water', 'water': 'harbour'}))
+        self.assertFalse(is_osm_water({'natural': 'water', 'water': 'river', 'intermittent': 'yes'}))
+        self.assertFalse(is_osm_water({'natural': 'wetland'}))
 
 
 class OsmLakeOnFloodFlatTest(unittest.TestCase):

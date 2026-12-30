@@ -31,6 +31,15 @@ export const CREDITS: Credit[] = [
       '1° regions, simplified (≤ 4 m) and re-encoded.',
   },
   {
+    id: 'nswhydro',
+    title: 'Waterways',
+    text:
+      'Waterways and water bodies: NSW Hydrography © State of New South Wales (Spatial Services, a business unit of ' +
+      'the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au. Licensed under ' +
+      'Creative Commons Attribution 4.0 International (CC BY 4.0). Changes: clipped to 1° regions, simplified ' +
+      '(≤ 4 m) and re-encoded.',
+  },
+  {
     id: 'wmm',
     title: 'Magnetic model',
     text: 'Magnetic declination: World Magnetic Model WMM2025, NOAA National Centers for Environmental Information and the British Geological Survey (public domain).',

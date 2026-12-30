@@ -14,7 +14,7 @@ This file is the shared core. The other two documents are:
 |---|---|---|
 | `CLAUDE.md` (repository root) | the short brief every build session reads first | in use |
 | `docs/states/VIC.md` | Victoria: catalogue, Vicmap Hydro, border cells, outages, build history, limits | built: 40 cells published |
-| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | starter: not started |
+| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published, 30 Dec 2026 |
 
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
@@ -133,7 +133,7 @@ commit.
    when a file is picked, before anything is stored. The message is one a walker understands ("the download was
    probably cut short").
 7. **Old apps keep working.** **[built]** The format version is checked (`format: 1`).
-   - New facts travel as optional header fields that old apps ignore (`ChunkRef.salt`, `vec.sea`).
+   - New facts travel as optional header fields that old apps ignore (`ChunkRef.salt`, `ChunkRef.dry`, `vec.sea`).
    - A change to the coded symbols needs a new format version, and a new app first.
 8. **Licences travel with the data.** **[built]** The credit texts (`src/shared/credits.ts`) are embedded in the
    region files: the national ones in every file, and a state source's in each file built from it. They are also
@@ -203,18 +203,21 @@ states share is in section 12.
 ```
 
 - **The rule:** every cell holding at least `shareMinKm2` (15 km²) of a state's land is listed. A state with less
-  than that in a cell does not share it (the sliver rule, 12.2). Today the land is measured on the Natural Earth
-  1:10m state outlines (`landSource`); an official boundary replaces them when one is available. Victoria has 40
-  cells (see `docs/states/VIC.md` section 2).
+  than that in a cell does not share it (the sliver rule, 12.2). The land is measured on the official boundary (12.2)
+  in every cell with New South Wales land, and still on the Natural Earth 1:10m state outlines in Victoria's other 25
+  cells (`landSource`). The catalogue has 123 cells: Victoria's 40, all built, and 83 of New South Wales, listed on
+  29 Dec 2026, 2 of them built since 30 Dec 2026. New South Wales has 97 in all, because it shares 14 of Victoria's.
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
-  (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 26, NSW 10,040.
+  (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 52, NSW 10,014.
 - `file` is the file name; `builtBy` is the state session that built the cell (`null` until it is built).
 - `include` (optional) names states that share the cell whatever their land: the owner's exceptions to the rule.
-  The one planned is Lord Howe Island (`S32E159`, 14.3 km² of NSW), by the owner's decision of 29 Dec 2026.
+  The only one is Lord Howe Island (`S32E159`, 16 km² of NSW), by the owner's decision of 29 Dec 2026.
+- A state or territory with land in a listed cell needs a state entry, even if it has no water source yet (`hydro: null`):
+  South Australia, Queensland, the ACT and Jervis Bay Territory today.
 - `states[].hydro` names the state's hydro adapter (13.4); `built` makes the app and the page show the state.
 - `sample: "S38E145"` is the cell the done-checks load.
-- The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code.
+- The state outlines for the highlight on the globe are in `src/shared/outlines.ts`, one per state code (13.3).
 - `python pipeline/catalogue.py check` (also a unit test) checks it: ids, file names, prefixes, land, adapters.
 
 Who reads the catalogue:
@@ -256,10 +259,10 @@ run only.
 **Retention.**
 - **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one.
 - **[step 2]** Before it does, the Regions workflow keeps the current file on the archive release
-  `regions-archive` (a prerelease, created by the first run that needs it), as `<file stem>.<YYYY-MM-DD>.topo` with
-  the date the file was published, for example `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets
-  the time as well (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from
-  changed inputs (R5).
+  `regions-archive` (a prerelease, created on 30 Dec 2026, empty until a run replaces a file), as
+  `<file stem>.<YYYY-MM-DD>.topo` with the date the file was published, for example
+  `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets the time as well
+  (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from changed inputs (R5).
 - **[step 2]** The golden test's saved inputs are a release asset too: `golden-inputs-v1.tar.xz` on the prerelease
   `golden-v1`, named with its SHA-256 in `pipeline/golden.json` (section 10).
 
@@ -380,6 +383,8 @@ rest of the cell is land.
 - **Lakes:** `natural=water` that is not a river kind (river, canal, stream, ditch, drain, rapids), and is not
   intermittent or seasonal.
 - **Salt ponds.** Both lakes and salt ponds can fill gaps in the state hydrography (6.4).
+- **Rivers and canals:** the other `natural=water` that is there all year. They are used only to close strips at the
+  sea (6.4).
 
 ### 6.4 Hydro brick: adapters and the generic rules **[step 2]**
 
@@ -398,8 +403,10 @@ split (the golden test, section 10).
 |---|---|
 | Classes | Four water line classes (0 river, 1 stream, 2 channel, 3 connector), hierarchy 0–2, and four water area classes (0 lake, 1 sea, 2 river area, 3 wetland). Area class 1 is the sea and only the sea (7.3). |
 | Areas | Clipped to the cell rectangle (`intersection(rect)`), or to the source's zone in a shared cell; pieces under 150 m² dropped; simplified with the source's `AREA_TOL_M`, 3 m for Vicmap (Douglas-Peucker, which drops vertices and never moves them); quantised. |
-| Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. |
+| Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. OSM does not turn a lake salt that its own source calls perennial (since 29 Dec 2026, for New South Wales's coastal lakes; Vicmap's adapter gives no such fact, so Victoria is unchanged). |
+| Dry | A lake or a river area its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, and a lake has "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Wetlands are not marked. |
 | Lakes the hydro leaves out (`osm_only_lakes`) | An OSM lake of 1 ha or more is added, with its OSM name, when hydro water covers less than a fifth of it and hydro flood flats no more than 30 %. What the coastline makes sea is cut off. Bigger lakes go first, and each counts as cover for the rest. Salt ponds are added the same way, as salt pans, from 150 m² up, whatever flats lie under them. |
+| Strips at the sea (`stretch_to_sea`) | The sea ends where OSM draws its coastline across a harbour or a river mouth, and a state's water can end short of that line. Where OSM has water between the two, the state's lake or river area is stretched to the sea. A strip is closed when it is at least 6 m wide and 150 m², lies within 1 km of the sea, and touches both waters (within 3 m). It joins the water it lies against the most, or else the nearest. In a shared cell only what lies in the source's zone counts. It is used only for a source whose adapter asks for it (`join_sea`, 13.4): New South Wales, since 30 Dec 2026. Vicmap's adapter does not, so Victoria is unchanged. |
 | Lines | Merged by class, name and hierarchy, per source; clipped to the cell rectangle (or the source's zone); simplified with the source's tolerance (`LINE_TOL_M`: 4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
 | Points | Waterfalls, rapids and springs become POI types 10, 11 and 12 when they lie in the cell (and, in a shared cell, in the source's zone). |
 
@@ -422,7 +429,7 @@ adapter is done when it produces this for every cell, with the same meanings:
   quantised.
 - `roads[].p` chains share exact coordinates at junctions and at edge crossings (6.3).
 - `waterAreas[].r`: the outer ring first, then the holes. Rings are not closed (the first point is not repeated).
-  `"s": 1` marks salt.
+  `"s": 1` marks salt, `"d": 1` a mainly dry lake or river area.
 - Class 1 in `waterAreas` is the sea, and only the sea.
 
 The vectors JSON holds no build time, so two builds from the same inputs can be compared byte for byte. This is the
@@ -435,8 +442,8 @@ basis of the proposed golden test (section 10).
   - every feature goes to one of 8 × 8 chunks, by the centre of its bounding box;
   - the name table is built in order of first use, chunk by chunk (good delta coding);
   - the result is deflated at level 9.
-- **Salt:** the indices of the salt areas among each chunk's areas go to `ChunkRef.salt`. Areas keep their order
-  within a chunk.
+- **Salt and dry areas:** the indices of the salt areas among each chunk's areas go to `ChunkRef.salt`, and those of
+  the mainly dry lakes and river areas to `ChunkRef.dry`. Areas keep their order within a chunk.
 - **Container:** `writeRegion` (section 7.1), with credits from `credits.ts` and sources from the meta JSON. A
   state source's credit (an `id` that is some state's `hydro` in the catalogue) goes only into the files whose
   `meta.sources` name it; the others go into every file.
@@ -474,8 +481,8 @@ The `meta` object holds:
 
 - `format` (1), `id`, `name`, `bounds` [W, S, E, N], `created`, `sources`, `credits[]`;
 - `dem`: north, west, dLat, dLon, unit, min/max elevation, codec params, block offsets, max error;
-- `vec`: scale, chunksX/Y, `chunks[]` (offset, length, extent, feature counts and optional `salt[]`), `nameCount`,
-  `counts`, and optional `sea`;
+- `vec`: scale, chunksX/Y, `chunks[]` (offset, length, extent, feature counts and optional `salt[]` and `dry[]`),
+  `nameCount`, `counts`, and optional `sea`;
 - `sections`.
 
 ### 7.2 Codecs **[built]**
@@ -507,7 +514,7 @@ The `meta` object holds:
 | Water area class | 2-bit symbol | 4 (lake, sea, river, wetland) | **0** |
 | POI type | 4-bit symbol | 12 (1–12) | 3 (13–15) |
 | POI elevation | unsigned int, whole metres + 1 | – | negative or unknown is stored as none |
-| Salt | header list per chunk | – | open (header) |
+| Salt, mainly dry | header lists per chunk | – | open (header) |
 
 A new state's hydro classes must map into the four line classes and the four area classes. A fifth class means a
 new format version, and an app that reads it, before any file uses it.
@@ -515,8 +522,9 @@ new format version, and an app that reads it, before any file uses it.
 ### 7.4 Compatibility rules **[built]**
 
 - Apps refuse any `format` other than 1, with "needs a newer version of the app".
-- Optional header fields are the way to add facts. There are two precedents:
+- Optional header fields are the way to add facts. There are three precedents:
   - `ChunkRef.salt`;
+  - `ChunkRef.dry` (an app older than 29 Dec 2026 draws those areas as blue water);
   - `vec.sea`, which also changed the meaning of area class 1 from pondage to sea only, in files that set it.
 - The app reads `meta.id` from inside the file. The file name is only a convention.
 
@@ -558,7 +566,8 @@ new format version, and an app that reads it, before any file uses it.
   - Named lakes and wetlands are labelled from the zoom at which they cover 3000 px² (55 × 55), never before 8.
   - There is one label per water body, at its pole of inaccessibility.
   - Pieces with the same name within 2 km share one label, also across a region edge.
-  - Salt ones say "(salt)", unless the name already does ("Salt Lake").
+  - Salt ones say "(salt)", unless the name already does ("Salt Lake"). Mainly dry ones say "(dry)", unless the name
+    has the word "dry" ("Dry Lake").
 - **Sea** **[built]:**
   - From zoom 8, a file with `vec.sea` paints land under its whole cell and its own sea on top.
   - Below zoom 8, and outside loaded regions, the bundled Natural Earth coast is drawn: 1:10M in south-east
@@ -570,7 +579,7 @@ new format version, and an app that reads it, before any file uses it.
   - flying to a cell (`flyToRegion`, 338–341).
 - **Files outside the catalogue** **[built]:** a valid file whose id is not a built cell still loads. It is drawn,
   outlined on the globe from its own bounds and name (`src/main.ts` 231–235), and flown to from its own bounds.
-- **The default view** `[140, -40, 150, -33]` (`src/map/style.ts` 35) applies only before any region is loaded.
+- **The default view** `[140, -40, 150, -33]` (`src/map/style.ts` 37) applies only before any region is loaded.
 - **State-neutral calculations** **[built]:**
   - geodesics (Karney);
   - MGA2020 grid references, by the general UTM zone rule (zones 49–56 all work);
@@ -632,7 +641,7 @@ There is no push trigger any more (rule 1 of 9.4). Pushes still carry `[skip ci]
 
 **Timings:**
 - all 40 cells: 55 min (5 Dec 2026);
-- one cell: 5 min 40 s (23 Dec 2026);
+- one cell: 5 min 40 s (23 Dec 2026); two cells: 4 min 35 s (30 Dec 2026);
 - the 55 runs of 9 Nov to 23 Dec 2026 took from 2.4 to 79.0 minutes each, 13.3 hours in all.
 
 ### 9.3 The App workflow (`.github/workflows/app.yml`) **[built]**
@@ -665,11 +674,15 @@ still kept by hand **[by hand]**, as `CLAUDE.md` says.
 |---|---|---|---|
 | 1 | A published file is replaced only when a run names it on purpose, after the owner agreed, and the file it replaces is kept first. | no push trigger; a state code or `all` only with `confirm_many` ticked; each file it replaces is kept on the archive release `regions-archive` before the overwrite | dispatching only the ids the owner agreed for those exact cells (`all` only on the owner's word) |
 | 2 | One publish at a time, across all branches. | one concurrency group for the repository, `regions-publish` | – |
-| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built, and on every pull request that touches `pipeline/**` (workflow Golden) | the owner's review of the pull request |
-| 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" by the next run; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
+| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built | the golden test on every pull request that touches `pipeline/**` (workflow Golden, started by hand, see below); the owner's review of the pull request |
+| 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" since 30 Dec 2026; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
 
 The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). If that release or its asset
 is missing, the golden step fails, and with it every Regions run.
+
+**On a pull request the golden test has to be started by hand.** GitHub starts no workflow for a pull request whose
+newest commit says `[skip ci]`, and all our commits do (seen on pull request #1, 30 Dec 2026). So dispatch the Golden
+workflow on its branch, after the last push. It publishes nothing.
 
 How to ship a change to published cells:
 
@@ -698,18 +711,18 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (75 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (9): the adapter interface, Vicmap's mapping, shared cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
-| App unit tests | `tests/unit/*.test.ts` (45 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
+| Pipeline unit tests | `pipeline/test_*.py` (105 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (15): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| App unit tests | `tests/unit/*.test.ts` (47 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
 | Sea | `tools/checks/osm_sea.py <extract>` (the sea rule on the OSM extract, at known places per cell) and `tools/checks/sea-points.mts` (the built file) | every known place on the right side |
-| Salt lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled; tiles carry them salt |
+| Salt and dry lakes | `tools/checks/salt-lakes.mts` | no BAD; named salt lakes labelled; tiles carry them salt; the same for the mainly dry lakes and river areas |
 | In-app views and routes | `node tools/checks/region-check.mjs <prefix> <spec>` | views draw contours, roads, water and names; routes plan; **0 external requests** |
 | Done-checks | the App workflow | 18 browser checks and 18 Android checks pass |
 | Publish check | in every Regions run **[step 2]**, plus the section compare by hand (9.4 step 5) | the downloaded file equals the one built, and its SHA-256 its index entry; the other entries are unchanged; the sections equal the local build's when both read the same data |
 | Size | the release itself | reported from the published file, not the local build |
 | Content compare **[proposed]** | today a scratch script; to become `tools/checks/compare-regions.mts` | the old and new file compared per class (features, km, ha, bytes), and the changes explained |
-| Golden test **[step 2]** | `python pipeline/golden.py`: in every Regions run before the build, and in the Golden workflow on pull requests. Five Victorian cells (`S39E144`, `S36E142`, `S36E146`, `S39E140`, `S37E143`) rebuilt from saved inputs: the OSM cut and the raw Vicmap layers, 47.4 MB as `golden-inputs-v1.tar.xz` on the prerelease `golden-v1` | each `<ID>_vectors.json` has the SHA-256 in `pipeline/golden.json`. `--update` rewrites them, only after the owner agreed to the change in Victoria's files |
+| Golden test **[step 2]** | `python pipeline/golden.py`: in every Regions run before the build, and in the Golden workflow, started by hand for a pull request (9.4). Five Victorian cells (`S39E144`, `S36E142`, `S36E146`, `S39E140`, `S37E143`) rebuilt from saved inputs: the OSM cut and the raw Vicmap layers, 47.4 MB as `golden-inputs-v1.tar.xz` on the prerelease `golden-v1` | each `<ID>_vectors.json` has the SHA-256 in `pipeline/golden.json`. `--update` rewrites them, only after the owner agreed to the change in Victoria's files |
 | Edge-match report **[step 2]** | `<ID>_edges.json` from every build with `--neighbours` (11.3); in the Regions run's artifact | terrain within each neighbour's DEM error; every crossing joined, or listed with its position |
 
 **Reporting standard** (how results are handed over):
@@ -744,6 +757,7 @@ The rules below make a cell a brick: built once, it fits its neighbours, whoever
 | Sea | The cell is cut along its own edge, and the edge vertices are pinned when simplified (`_dp_ring`). | Both extracts have the same coastline there. | Coastline edits near the edge. |
 | Lake labels | The app gives pieces with the same name within 2 km one label, across files. | always (at run time) | – |
 | OSM lakes | Each side judges only the part inside its own cell (`osm_only_lakes`). | – | A lake crossing the edge can be added on one side only (not measured). |
+| Strips at the sea (6.4) | Each side judges only the part inside its own cell (`stretch_to_sea`). | No strip crosses the edge. On the New South Wales coast none does: the nearest is 91 m away (`S36E150`). | A strip crossing the edge could be closed on one side only. |
 | Points | Each point goes to the cell it lies in. | always | A point exactly on an edge line is in both files. |
 
 **Evidence.** `S39E144` was rebuilt on 23 December 2026 from an OSM extract about 18 days newer than its
@@ -839,25 +853,24 @@ for the water.
 A cell is shared when it holds land of two states or territories. Where a border runs along a whole degree it is
 a cell edge, no cell is shared, and the neighbours only meet, as in section 11.
 
-The cell counts below were measured on the Natural Earth 1:10m state outlines on 23 December 2026, with km² on an
-equal-area projection.
+New South Wales's borders were measured on the official boundary (12.2) on 29 December 2026. The other rows were measured
+on the Natural Earth 1:10m state outlines on 23 December 2026, with km² on an equal-area projection.
 
 | Border | Where it runs | Shared cells |
 |---|---|---|
 | Victoria / South Australia | a surveyed line about 3 km west of 141°E, from the coast to the Murray | the five Victorian "border strips" `S35E140`–`S39E140`, 91–97 % South Australian land |
 | Victoria / New South Wales | the Murray (the border is the top of its southern bank, so the river is in NSW), then a straight line from the river's source to Cape Howe | 15 Victorian cells hold NSW land, 14 of them at least 15 km². Six are mostly NSW. |
-| New South Wales / South Australia | 141°E, a cell edge | none. Natural Earth is about 300 m off the line, and that gives the five 35–36 km² "South Australian" shares in `S30E141`–`S34E141`: artefacts. |
-| New South Wales / Queensland | 29°S west of Mungindi (a cell edge), then rivers and ranges to Point Danger | six: `S29E149`–`S29E153` and `S30E151` |
-| New South Wales / ACT | inside NSW | `S36E148` (ACT 1,132 km²) and `S36E149` (ACT 1,217 km²). NSW Hydrography also covers the ACT (`docs/states/NSW.md`). |
-| New South Wales / Jervis Bay Territory | inside NSW | `S36E150` (76 km²) |
+| New South Wales / South Australia | close to 141°E, a cell edge: 62 m west of it near Cameron Corner, 268 m east of it at the Murray | two, by a strip of South Australia 129–268 m wide: `S33E141` (18 km²) and `S34E141` (26 km²). `S30E141`–`S32E141` hold less than 15 km² of it. |
+| New South Wales / Queensland | 100–130 m north of 29°S (a cell edge) west of Mungindi, then rivers and ranges to Point Danger | seven: `S29E148`–`S29E153` and `S30E151` |
+| New South Wales / ACT | inside NSW | `S36E148` (ACT 1,177 km²) and `S36E149` (ACT 1,181 km²). NSW Hydrography also covers the ACT (`docs/states/NSW.md`). |
+| New South Wales / Jervis Bay Territory | inside NSW | `S36E150` (67 km²) |
 | Victoria / Tasmania | across Bass Strait | none in Natural Earth. Small Tasmanian islands south of Wilsons Promontory (`S40E146`) are to be checked against an official boundary. |
-| Whole-degree borders elsewhere | WA at 129°E, NT / SA at 26°S, Queensland / NT at 138°E | none expected; confirm against an official boundary |
+| Whole-degree borders elsewhere | WA at 129°E, NT / SA at 26°S, Queensland / NT at 138°E | not measured. The surveyed line can lie a few hundred metres off the degree, as at 141°E, so measure them on the official boundary |
 
 The details for each state are in its state file:
 
 - Victoria's 20 shared cells, with their land and file sizes: `docs/states/VIC.md` section 5.
-- New South Wales's 96 cells (95 by the rule, and Lord Howe Island by the owner's decision): `docs/states/NSW.md`
-  section 2.
+- New South Wales's 97 cells: `docs/states/NSW.md` section 2.
 
 ### 12.2 The method **[step 2]**
 
@@ -883,16 +896,17 @@ This is the best practice the owner asked for. Step 2 built it; the New South Wa
   exercise the code): `S38E149` Cape Howe, Victoria 6,674.6 km² (3,784.3 of land and 2,890.3 of sea) and NSW
   3,139.5 km² (2,939.4 and 200.1); `S36E146` 26.3 / 10,040.1; `S37E145` 9,938.1 / 3.6; `S35E141` 8,956.7 / 1,231.3.
   Overlap and gap 0.000000 km² in each.
-- **Still open:** the official boundary dataset. The ABS boundaries on data.gov.au have been unavailable since
-  about 23 Dec 2026 ("unavailable as part of precautionary measures"). For Victoria's side, Vicmap Admin
-  (`ad_lga_area_polygon` on the same DataVic WFS) is an official alternative; the NSW session chooses, checks
-  licence and accuracy, and records it in `docs/states/NSW.md`.
+- **The official boundary dataset** (chosen 29 Dec 2026): Geoscape Administrative Boundaries, State Boundaries, from the
+  Digital Atlas of Australia. CC BY 4.0, GDA2020, edition of February 2026, updated every quarter. It covers every state,
+  and New South Wales and its neighbours fit each other with no overlap. Where to get it, its credit, and how far it lies
+  from other official lines: `docs/states/NSW.md` section 2.1. For Victoria's side, Vicmap Admin (`ad_lga_area_polygon` on the DataVic WFS) is
+  another official line to compare with when the first zones are made.
 
 1. **Each state's water is used only inside that state.**
    - Each adapter's output is cut along one accurate state boundary, and the pieces are merged.
-   - The boundary must come from an official dataset. Candidates: the ABS state and territory boundaries, or
-     Geoscape Administrative Boundaries; licence and accuracy are to be checked.
-   - Natural Earth is not accurate enough: it is about 300 m off along 141°E.
+   - The boundary must come from an official dataset: the one chosen above.
+   - Natural Earth is not accurate enough: it draws the South Australian border on 141°E (10 m east of it), which is up
+     to about 260 m off.
 2. **Until the neighbour state is built, its side keeps the current coverage.**
    - Whatever the built state's source maps beyond its border stays. For example, the five strips keep Vicmap on
      the South Australian side until South Australia is built.
@@ -923,7 +937,7 @@ Decided by the owner on 29 Dec 2026, as recommended (`catalogue.states_in` keeps
   neighbour's cells. Cutting it leaves that strip without waterway lines until the neighbour is rebuilt.
   Decided: a cell with less than 15 km² of a state (the catalogue rule) takes its main state's source uncut over
   the whole cell.
-- **Cells the second state hardly touches.** For example, `S37E145` holds 3.7 km² of NSW. Decided: such a cell is
+- **Cells the second state hardly touches.** For example, `S37E145` holds 4.3 km² of NSW. Decided: such a cell is
   not shared, by the sliver rule, so it is not rebuilt.
 
 ### 12.3 What a sliver costs
@@ -937,8 +951,7 @@ states, not once for each.
 ### 12.4 Catalogue, file names and release **[step 2]**
 
 1. **One national catalogue keyed by cell id:** `src/shared/catalogue.json` (section 4). Each cell lists:
-   - the states it touches, with their land area (`land`, km²; Natural Earth until an official boundary is
-     available, then from it);
+   - the states it touches, with their land area (`land`, km²; section 4 says on which boundary);
    - its name;
    - its file name;
    - the state session that built it (`builtBy`).
@@ -950,11 +963,11 @@ states, not once for each.
      so existing links and phones keep working.
    - A new cell takes the prefix of the state that first builds it (`nsw_<ID>.topo`).
    - The app reads `meta.id`, not the file name (7.4).
-3. **One release:** `regions-v1`; the Regions workflow sets its title to "Australia regions" at its next publish.
+3. **One release:** `regions-v1`, titled "Australia regions" (the Regions workflow sets the title at each publish).
    One index keyed by id, and one download page.
 4. **The app** draws the grid of the built cells and the outlines of the built states (`outlines.ts`) from the
-   catalogue. Its welcome line and the page's title name the built states: today "Victoria", as before; with New
-   South Wales built, "Victoria and New South Wales". The default view (the whole globe) names no state.
+   catalogue. Its welcome line and the page's title name the built states: "Victoria and New South Wales" since
+   30 Dec 2026, from the next App run on. The default view (the whole globe) names no state.
 
 ---
 
@@ -966,8 +979,8 @@ states, not once for each.
 |---|---|---|---|
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
-| 3 | the owner | Starts the New South Wales session, with this repository attached. | – |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | – |
+| 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and handed back in a first pull request, 30 Dec 2026 |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
@@ -1005,7 +1018,7 @@ file). Now a state plugs in here:
 | File | What a state adds |
 |---|---|
 | `src/shared/catalogue.json` | its state entry (`code`, `name`, `prefix`, `hydro`, `built`, `credit`) and its cells (`id`, `name`, `file`, `builtBy`, `land`) |
-| `src/shared/outlines.ts` | its outline for the highlight on the globe (Natural Earth 1:10m, simplified) |
+| `src/shared/outlines.ts` | its outline for the highlight on the globe: Natural Earth 1:10m, simplified to 0.01°, with the neighbour's own points along a border they share, so the two meet without a gap |
 | `pipeline/hydro_<source>.py` | its adapter (13.4), and the fetcher it runs; one line in `pipeline/hydro.py` `ADAPTERS` |
 | `src/shared/credits.ts` | its source's credit, with `id` equal to the adapter's `SOURCE`: the encoder embeds a state source's credit only in the files built from it (12.2, rule 6) |
 | `pipeline/zones/<ID>.geojson` | one per cell it shares with a built state, made with `make_zones.py` (12.2) |
@@ -1015,9 +1028,9 @@ Victorian still, in shared code, and to be changed (with the owner's approval) w
 
 | File | Victorian today | For a new state |
 |---|---|---|
-| `pipeline/RELEASE_NOTES.md` | Victoria text and credits; used only when the release is created | national text |
+| `pipeline/RELEASE_NOTES.md` | names Victoria and New South Wales, with both credits (30 Dec 2026). It is used only when the release is created, so the text on GitHub is changed by hand, by the owner | its name and its credit |
 | `scripts/build_world.py` 82 | 10m detail only in `box(136, -44, 154, -31)` | widen the window (New South Wales reaches 28.2°S, and Lord Howe Island 159°E) |
-| `src/map/style.ts` 35 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
+| `src/map/style.ts` 37 | default bounds `[140, -40, 150, -33]`, used only before any region is loaded and tiles are off | nothing |
 | `.github/workflows/app.yml` 19–20 | `SAMPLE_REGION: S38E145` (a unit test checks it equals the catalogue's `sample`) | nothing |
 | `src/worker/tiles.ts` 216–224 | thinning cells described in metres for 34–39°S | nothing to change; the cells are in pixels (bigger in metres further north) |
 
@@ -1026,7 +1039,7 @@ Victorian still, in shared code, and to be changed (with the owner's approval) w
 The generic rules of 6.4 (`pipeline/hydro.py`) work on a normalised input that each source's adapter makes.
 
 **The adapter** is one module, `pipeline/hydro_<source>.py`, registered in `hydro.ADAPTERS`
-(`{'vicmap': 'hydro_vicmap'}` today). It provides:
+(`vicmap` and `nswhydro` today). It provides:
 
 | Name | What it is |
 |---|---|
@@ -1040,9 +1053,11 @@ The generic rules of 6.4 (`pipeline/hydro.py`) work on a normalised input that e
 `HydroInput` holds the source's water for one cell, mapped into the fixed classes:
 
 - `lines`: `(cls, name, hier, line)` with `cls` 0 river, 1 stream, 2 channel, 3 connector, and `hier` 0–2;
-- `areas`: `(cls, salt, name, polygon)` with `cls` 0 lake, 2 river area, 3 wetland;
+- `areas`: `Area(cls, salt, name, polygon, water)` with `cls` 0 lake, 2 river area, 3 wetland, and `water` how long it
+  holds water: `PERENNIAL`, `MAINLY_DRY`, or `''` where the source does not say. `water` can be left out;
 - `flats`: flood flats, not drawn; an OSM lake on one is not added (6.4);
-- `points`: `(poi, name, lon, lat)` with `poi` 10 waterfall, 11 rapid, 12 spring.
+- `points`: `(poi, name, lon, lat)` with `poi` 10 waterfall, 11 rapid, 12 spring;
+- `join_sea`: true for a source whose harbours and river mouths can end short of the sea (6.4). Left out, it is false.
 
 Names are proper case (`hydro.title_case` for a source that names in capitals). Area class 1, the sea, never
 comes from a source (7.3).
@@ -1067,12 +1082,13 @@ docstring:
 5. Coverage at the state border: does it stop at the border, or overlap the neighbour's data? Measure it with
    feature counts in strips either side.
 6. Update cadence, outage history, and how recovery can be checked (feature counts per cell, as in R4).
+7. At the coast: do its harbours and river mouths reach OSM's coastline, or end short of it (`join_sea`, 6.4)?
 
 ### 13.5 Candidate sources (surveyed 23 Dec 2026; verify every row before use)
 
 | State | Candidate | Access seen | Licence seen | Notes |
 |---|---|---|---|---|
-| New South Wales | NSW Hydrography (Spatial Services): Hydro Line, Hydro Area | ArcGIS REST (`portal.spatial.nsw.gov.au` NSW_Water_Theme), WMS | CC BY 4.0 on the NSW Water theme page; some listings say CC BY 3.0 AU | measured 23 Dec 2026: `docs/states/NSW.md` section 3 |
+| New South Wales | NSW Hydrography (Spatial Services): Hydro Line, Hydro Area | ArcGIS REST (`portal.spatial.nsw.gov.au` NSW_Water_Theme_multiCRS; NSW_Water_Theme is being retired) | CC BY 4.0 | surveyed 29 Dec 2026, adapter written: `docs/states/NSW.md` sections 3 and 4 |
 | Tasmania | LIST Hydrographic Lines, Areas, Points | ArcGIS REST `services.thelist.tas.gov.au/…/Public/OpenDataWFS/MapServer` (layers 22, 23); 2000 records per request | CC BY 3.0 AU (© State of Tasmania) | the areas include estuaries, mudflats and coastal flats: map them carefully |
 | Queensland | Hydrographic features – Queensland series (watercourse lines, waterbody areas) | ArcGIS `spatial-gis.information.qld.gov.au/…/InlandWaters/WaterCoursesAndBodies/MapServer`; downloads | CC BY 4.0 on Queensland pages; some mirrors "not specified" | waterbodies generally over 625 m² |
 | South Australia | Watercourses in SA; Waterbodies in SA (Department for Environment and Water) | WaterConnect downloads (Shapefile, KMZ, GeoJSON) | CC BY 3.0 AU | updated 2020–2022; mixed capture scales; matters for the five Victorian border strips too |
@@ -1090,7 +1106,7 @@ docstring:
    - the state entry: `code`, `name`, `prefix`, `hydro` (the adapter's `SOURCE`), `built: false` until its first
      cells are published, and a one-line `credit`;
    - cells with at least 15 km² of the state's land, measured on the official boundary, with `land` for every
-     state in the cell, the file name `<prefix>_<ID>.topo` and `builtBy: null`;
+     state in the cell (each needs a state entry), the file name `<prefix>_<ID>.topo` and `builtBy: null`;
    - hand-written names, and the outline in `src/shared/outlines.ts`;
    - mark the cells shared with states already built, because they come last;
    - for each decision on the catalogue (for example a small island), ask the owner;
@@ -1109,7 +1125,9 @@ docstring:
 7. **The state's own cells, in batches.** Use one Regions run per batch, so a batch shares one OSM extract. After
    each run:
    - the publish check;
-   - edge joins against every built neighbour.
+   - edge joins against every built neighbour;
+   - `builtBy` on its cells in the catalogue, before the next run: a run fits its cells only to neighbours that
+     carry it.
 8. **The cells shared with states already built,** once (12.2): a zones file for each
    (`make_zones.py --id <ID> --boundaries <official>`), then one run with the owner's approval. The workflow keeps
    the old files.
@@ -1272,12 +1290,13 @@ Other limits of the build as it stands:
 | `COORD_SCALE` | 50000 per degree (2e-5°, rounding ≤ 1.1 m) | `vecgeom.py` 7, `vectorcodec.ts` 15 |
 | `OSM_TOL_M` | 2.0 m (roads, paths) | `prepare_vectors.py` 32 |
 | `LINE_TOL_M` / `AREA_TOL_M` **[VIC]** | 4.0 m / 3.0 m (Vicmap's 1:25 000) | `hydro_vicmap.py` 25–26 |
-| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `hydro.py` 36 |
+| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `hydro.py` 43 |
 | `LINK_MAX_M` / `SHORTCUT_MAX_M` / `SHORTCUT_SAVE_M` | 500 / 500 / 1000 m | `prepare_vectors.py` 90–92 |
-| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 529–530 |
-| `OSM_SALT_SHARE` | 0.5 | `hydro.py` 38 |
-| `LAKE_INSET_M` | 10 m | `hydro.py` 39 |
-| `OSM_LAKE_MIN_M2` / `OSM_LAKE_COVER_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `hydro.py` 40–42 |
+| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 536–537 |
+| `OSM_SALT_SHARE` | 0.5 | `hydro.py` 45 |
+| `LAKE_INSET_M` | 10 m | `hydro.py` 46 |
+| `OSM_LAKE_MIN_M2` / `OSM_LAKE_COVER_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `hydro.py` 47–49 |
+| `SEA_GAP_M` / `SEA_GAP_REACH_M` | 6 m / 1000 m | `hydro.py` 50–51 |
 | Hydro bbox margin **[VIC]** / OSM extract margin | 0.005° / 0.05° | `hydro_vicmap.py` 27, `build_region.py` 22 |
 | `ROAD_TOL_M` / water tolerance (edge matching) | 25 m / the largest `LINE_TOL_M` of the cell's sources | `edgematch.ts` 26, `build_region.py` |
 | Terrain tolerance (edge matching) | the neighbour's `meta.dem.maxErrorM` + 0.001 m | `edge_match.ts` |
@@ -1333,6 +1352,8 @@ gh api repos/SamPlatypus/Topo-Globe/releases/tags/regions-archive --jq '.assets[
 # dispatch (push with [skip ci] first); a state code or all also needs -F 'inputs[confirm_many]=true'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/dispatches -f ref=<branch> -f 'inputs[regions]=S39E144'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/app.yml/dispatches -f ref=<default branch>
+# the golden test for a pull request, after the last push to its branch
+gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/golden.yml/dispatches -f ref=<branch>
 gh api "repos/SamPlatypus/Topo-Globe/actions/runs?branch=<branch>&per_page=5"
 
 # publish check by hand (the Regions workflow runs it too): the file and the index as published
@@ -1361,6 +1382,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `pipeline/hydro.py` | the generic water rules (6.4), the zones cut (12.2) and the adapter registry |
 | `pipeline/hydro_vicmap.py` **[VIC]** | Victoria's adapter: Vicmap's classes and names into the fixed classes |
 | `pipeline/fetch_vicmap.py` **[VIC]** | Vicmap Hydro WFS → raw GeoJSON |
+| `pipeline/hydro_nswhydro.py` **[NSW]** | New South Wales's adapter: downloads NSW Hydrography and maps it into the fixed classes |
 | `pipeline/prepare_vectors.py` | OSM and hydro → vectors JSON |
 | `pipeline/vecgeom.py` | shared geometry: the coordinate grid, metres per degree, simplification |
 | `pipeline/edgematch.ts`, `pipeline/edge_match.ts` | edge matching: the rules, and the command (11.3) |
@@ -1370,7 +1392,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `pipeline/region_index.mjs` | index and merge |
 | `pipeline/test_prepare_vectors.py`, `test_hydro.py`, `test_zones.py` | pipeline unit tests |
 | `pipeline/requirements.txt` | numpy 2.5.4, rasterio 1.5.2, shapely 2.2.0, osmium 4.3.2 |
-| `pipeline/RELEASE_NOTES.md` **[VIC]** | release text |
+| `pipeline/RELEASE_NOTES.md` | release text |
 | `src/shared/regionfile.ts`, `demcodec.ts`, `vectorcodec.ts`, `rangecoder.ts`, `intcoder.ts`, `crc32.ts` | format and codecs (shared by encoder and app) |
 | `src/shared/credits.ts` | credit texts (embedded in the files; a state source's only in the files built from it) |
 | `src/shared/catalogue.json`, `catalogue.ts` | the national catalogue, and its reader for the app and the encoder |
@@ -1380,7 +1402,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `src/main.ts`, `src/app/platform.ts`, `android/…/TopoNativePlugin.java` | app, file picker import, storage |
 | `scripts/build_world.py` | globe base map |
 | `scripts/build-pages.mjs` | download page |
-| `.github/workflows/regions.yml`, `app.yml`, `golden.yml` | CI: publishing, the app, the golden test on pull requests |
+| `.github/workflows/regions.yml`, `app.yml`, `golden.yml` | CI: publishing, the app, the golden test for pull requests |
 | `tests/e2e/*` | done-checks, release download helper, static server |
 | `tests/unit/*.test.ts` | app unit tests, and the edge-matching rules |
 | `tools/checks/*` | region checks (see its README) |
@@ -1401,6 +1423,8 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 - **Adapter:** a state source's module, `pipeline/hydro_<source>.py`: fetches the raw files and maps them into the
   fixed classes (13.4).
 - **Archive release:** `regions-archive`, where the Regions workflow keeps each file before it replaces it.
+- **Dry lake, dry river area:** one that its source calls mainly dry, drawn sand, and listed per chunk in
+  `ChunkRef.dry`.
 - **Hydro:** a state's authoritative hydrography (Vicmap Hydro in Victoria).
 - **Link:** a car-park aisle, driveway, sidewalk, crossing or pedestrian area. It is off the map unless it joins
   networks or is a short cut.

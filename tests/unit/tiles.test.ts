@@ -89,7 +89,7 @@ test('a lake is named from the zoom at which it covers 3000 square pixels', () =
   assert.equal(labelMinZoom(0, -37), Infinity);
 });
 
-interface TestArea { cls: number; name: string; box: [number, number, number, number]; salt?: boolean }
+interface TestArea { cls: number; name: string; box: [number, number, number, number]; salt?: boolean; dry?: boolean }
 interface TestPoi { type: number; lon: number; lat: number }
 
 /** A 0.1° region (west edge W, north edge N) with a flat DEM and the given water areas and points, in one chunk. */
@@ -106,7 +106,7 @@ function testRegion(key: string, id: string, W: number, N: number, areas: TestAr
     const [w, s, e, nn] = a.box;
     return { cls: a.cls, name: a.name ? names.indexOf(a.name) : -1, rings: [[g(w), g(s), g(e), g(s), g(e), g(nn), g(w), g(nn)]] };
   }) });
-  const salt = areas.flatMap((a, i) => (a.salt ? [i] : []));
+  const salt = areas.flatMap((a, i) => (a.salt ? [i] : [])), dry = areas.flatMap((a, i) => (a.dry ? [i] : []));
   const xs = [...areas.flatMap((a) => [a.box[0], a.box[2]]), ...pois.map((p) => p.lon)];
   const ys = [...areas.flatMap((a) => [a.box[1], a.box[3]]), ...pois.map((p) => p.lat)];
   const ext: [number, number, number, number] = [g(Math.min(...xs)), g(Math.min(...ys)), g(Math.max(...xs)), g(Math.max(...ys))];
@@ -114,7 +114,7 @@ function testRegion(key: string, id: string, W: number, N: number, areas: TestAr
     format: 1, id, name: id, bounds: [W, N - 0.1, W + 0.1, N], created: '2026-12-02', sources: {}, credits: [],
     dem: { north: N, west: W, dLat: step, dLon: step, unit: DEM_UNIT_M, minElev: 70, maxElev: 70, params: res.params, blockOffsets, maxErrorM: res.maxErrorM },
     vec: { scale: COORD_SCALE, chunksX: 1, chunksY: 1, nameCount: names.length, counts: { roads: 0, water: 0, areas: areas.length, pois: pois.length, points: 4 * areas.length },
-      chunks: [{ offset: 0, length: vec.length, ext, roads: 0, water: 0, areas: areas.length, pois: pois.length, ...(salt.length ? { salt } : {}) }] },
+      chunks: [{ offset: 0, length: vec.length, ext, roads: 0, water: 0, areas: areas.length, pois: pois.length, ...(salt.length ? { salt } : {}), ...(dry.length ? { dry } : {}) }] },
   }, dem, deflateSync(new TextEncoder().encode(names.join('\n'))), vec);
   return new Region(key, file, true);
 }
@@ -197,6 +197,28 @@ test('region files without a salt list draw every lake fresh', () => {
   const feats = [...layerAt(world, 14, 'water_areas'), ...layerAt(world, 14, 'water_labels')];
   assert.ok(feats.some((f) => f.props.name === 'Lake Salty'));
   assert.ok(feats.every((f) => f.props.salt === undefined));
+});
+
+test('mainly dry lakes and river areas are marked, lakes on their name too, and older files mark none', () => {
+  const lakes: TestArea[] = [
+    { cls: AC.LAKE, name: 'Lake Mungo', box: [143.52, -35.58, 143.56, -35.54], dry: true },
+    { cls: AC.LAKE, name: 'Pimpara Lake', box: [143.57, -35.58, 143.59, -35.56], dry: true, salt: true }, // both lists
+    { cls: AC.LAKE, name: 'Fresh Lake', box: [143.51, -35.53, 143.53, -35.51] },
+    { cls: AC.RIVER, name: 'Willandra Creek', box: [143.54, -35.53, 143.58, -35.51], dry: true },
+    { cls: AC.RIVER, name: 'Murray River', box: [143.51, -35.595, 143.59, -35.585] },
+  ];
+  const marks = (list: TestArea[], layer: string) => {
+    const world = new World();
+    world.regions = [testRegion('lakes-dry', 'S36E143', 143.5, -35.5, list)];
+    return Object.fromEntries(layerAt(world, 14, layer).map((f) => [f.props.name, [f.props.dry, f.props.salt]])) as Record<string, unknown[]>;
+  };
+  const names = { 'Lake Mungo': [true, undefined], 'Pimpara Lake': [true, true], 'Fresh Lake': [undefined, undefined] };
+  const want = { water_labels: names, water_areas: { ...names, 'Willandra Creek': [true, undefined], 'Murray River': [undefined, undefined] } };
+  for (const layer of ['water_areas', 'water_labels'] as const) {
+    assert.deepEqual(marks(lakes, layer), want[layer], layer);
+    const old = marks(lakes.map(({ dry: _dry, ...a }) => a), layer);
+    assert.ok(Object.values(old).every(([dry]) => dry === undefined), `${layer} without a dry list`);
+  }
 });
 
 test('the pieces of one lake share one label, also across a region edge', () => {

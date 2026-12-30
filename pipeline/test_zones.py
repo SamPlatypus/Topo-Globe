@@ -86,7 +86,7 @@ class CatalogueTest(unittest.TestCase):
     def test_victoria_keeps_its_40_cells_and_file_names(self):
         vic = catalogue.ids('VIC', self.cat)
         self.assertEqual(len(vic), 40)
-        self.assertEqual(catalogue.ids('all', self.cat), vic)
+        self.assertEqual(catalogue.ids('all', self.cat)[:40], vic)   # the cells of other states come after them
         for cid in vic:
             self.assertEqual(catalogue.cell(cid, self.cat)['file'], f'vic_{cid}.topo')
 
@@ -95,10 +95,11 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(catalogue.bounds('N01W002'), (-2, 1, -1, 2))
 
     def test_the_sliver_rule(self):
-        # 3.7 km2 of NSW in S37E145: not shared; 10,040 km2 in S36E146: shared, but NSW is not built yet
+        # 4.3 km2 of NSW in S37E145: not shared; 10,014 km2 in S36E146: shared, and both states have a source
         self.assertEqual(catalogue.states_in(catalogue.cell('S37E145', self.cat), self.cat), ['VIC'])
         self.assertEqual(catalogue.states_in(catalogue.cell('S36E146', self.cat), self.cat), ['VIC', 'NSW'])
-        self.assertEqual(catalogue.hydro_sources(catalogue.cell('S36E146', self.cat), self.cat), [('VIC', 'vicmap')])
+        self.assertEqual(catalogue.hydro_sources(catalogue.cell('S36E146', self.cat), self.cat),
+                         [('VIC', 'vicmap'), ('NSW', 'nswhydro')])
 
     def test_a_cell_shared_by_two_built_states_needs_its_zones_file(self):
         cat = copy.deepcopy(self.cat)
@@ -113,20 +114,17 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(build_region.plan('S37E145', cat)[2], [('VIC', 'vicmap')])
 
     def test_a_cell_can_include_a_state_under_the_sliver_rule(self):
-        # Lord Howe Island (owner's decision, 29 Dec 2026): 14.3 km2 of NSW, listed whatever it measures
+        # Lord Howe Island (owner's decision, 29 Dec 2026): listed whatever it measures, here 14.3 km2 of NSW
         cat = copy.deepcopy(self.cat)
-        for st in cat['states']:
-            if st['code'] == 'NSW':
-                st.update(hydro='nswtest')
-        lhi = {'id': 'S32E159', 'name': 'Lord Howe Island', 'file': 'nsw_S32E159.topo', 'builtBy': None,
-               'land': {'NSW': 14.3}}
-        cat['cells'].append(lhi)
+        lhi = catalogue.cell('S32E159', cat)
+        self.assertEqual(lhi.pop('include'), ['NSW'])
+        lhi['land'] = {'NSW': 14.3}
         self.assertEqual(catalogue.states_in(lhi, cat), [])
         with self.assertRaises(SystemExit):           # no source: the build would stop
             build_region.plan('S32E159', cat)
         lhi['include'] = ['NSW']
         self.assertEqual(catalogue.states_in(lhi, cat), ['NSW'])
-        self.assertEqual(build_region.plan('S32E159', cat)[2], [('NSW', 'nswtest')])
+        self.assertEqual(build_region.plan('S32E159', cat)[2], [('NSW', 'nswhydro')])
         self.assertEqual(build_region.plan('S32E159', cat)[3], None)   # one source: no zones file
         lhi['include'] = ['QLD']                       # a state with no land in the cell
         self.assertIn('S32E159: include must list states that have land in the cell', catalogue.problems(cat))
