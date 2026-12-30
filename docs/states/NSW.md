@@ -13,6 +13,7 @@ published on 30 December 2026. It holds:
 - the first publish, the mark in the catalogue, the merge and app 0.1.27 (section 4.6);
 - the first 20 inland cells (section 4.7) and the next 24 (section 4.8);
 - the dry swamps and the links of rivers, in the adapter since 30 December 2026 (section 4.9);
+- what Victoria's own wet and dry codes mean, tested against New South Wales' data (section 4.10);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -1074,13 +1075,54 @@ as they are.
 - **At Victoria's cell `S35E143` the colour changes on the line.** That cell is shared, and still without NSW's water.
   Its Victorian data draws the same swamps as wetland (10 places) or as blue water (4). They fit to the metre, but north
   and east of the line they are sand. Before, 11 of them ended on that line (9.4 km), and now none does. The change of
-  colour goes away when the shared cells are rebuilt with NSW's water (section 6, step 7).
+  colour goes away when the shared cells are rebuilt with NSW's water (section 6, step 7). Victoria's own dry code does
+  not help here (section 4.10).
 - **At the borders** with Queensland (29°S) and South Australia (141°E) swamps stop on the line, because the map stops
   there.
 - **In cells not built yet** there are dry swamps in 8 more: 4 shared with Victoria (`S35E143` alone has 894) and 4 on
   the coast (`S30E152`, `S34E150`, `S35E150` and `S36E150`, 13 swamps). When the coast is built, look whether the strip
   rule of section 4.5 stretches one of them to the sea.
 - **Not run:** the Android checks with these cells.
+
+### 4.10 Victoria's wet and dry codes, 30 Dec 2026
+
+A note from the Victoria session: Vicmap's water areas (`hy_water_area_polygon`) have a field `waterbody_state`, with
+the codes 1 and 2, or none. `pipeline/fetch_vicmap.py` does not ask for it, so nothing in Victoria's files depends on
+it. Its code list could not be read. From known lakes the note took 1 for "usually dry" and 2 for "always holds water".
+
+**Tested against NSW's data,** which says the same in words. In nine border cells (`S35E141` to `S35E143`, `S36E143` to
+`S36E146`, `S37E147`, `S37E148`) 37,503 areas have the same shape in both sources (they overlap by at least 80 %):
+
+| Vicmap's code | Areas | Perennial | Non-perennial | Mainly dry, or dry swamp | Wet swamp, flood flat |
+|---|---|---|---|---|---|
+| 1 | 3,088, 86,036 ha | 1,791, 2,542 ha | 821, 15,390 ha | 474, 68,092 ha | 2, 12 ha |
+| 2 | 32,417, 53,862 ha | 32,386, 53,551 ha | 25, 212 ha | 1, 2 ha | 5, 97 ha |
+| none | 1,998, 285,632 ha | 11, 756 ha | 2, 28 ha | 940, 25,050 ha | 1,045, 259,798 ha |
+
+- **Code 2 means that it always holds water:** 99.9 % of these areas are perennial.
+- **Code 1 is wider than "usually dry".** It also stands for 821 creeks and lakes that hold water for part of the time,
+  such as Bullatale Creek. NSW's adapter keeps those blue. And 1,782 lakes with code 1 are perennial in NSW's data
+  (1.4 ha on average). So the sand look cannot be taken from this field alone.
+- **Swamps mostly have no code:** 940 of the 1,004 dry ones have none.
+- **The line at `S35E143`** (section 4.9): the 10 swamps drawn as wetland there have no code. Only the rebuild with
+  NSW's water gives them the same look on both sides.
+- **Between the states** one difference stays: NSW's dry swamps are sand, and Victoria's stay pale blue. By the note, 58
+  swamps in Victoria have code 1 (8,574 ha), 43 have code 2 and 2,670 have none.
+- **The limit of the test:** it covers the NSW side of the border, because only there both sources have the same shapes.
+
+**Vicmap's service is back.** The recovery check of `VIC.md` section 6, on 30 December 2026 at 11:37 UTC: in `S35E140`,
+`S36E142`, `S36E146`, `S37E143`, `S39E140` and `S39E144` all three layers have exactly the counts that were kept. The 14
+shared cells at the same time (watercourses / areas / points, the cell with 0.005° added on each side):
+
+```
+S35E141   4,413 /  1,934 /    636    S36E147  98,425 / 19,472 /  7,993
+S35E142   5,063 /  3,421 /  1,271    S37E144  68,734 / 12,538 / 27,557
+S35E143   3,789 /  3,100 /    805    S37E146  85,883 / 10,428 / 21,836
+S36E143  33,957 /  5,925 /  7,616    S37E147 113,305 /  3,886 /  9,423
+S36E144  33,236 /  8,457 /  4,949    S37E148  75,953 /  2,730 /  5,539
+S36E145  15,591 /  8,514 /  5,306    S38E148  67,673 /  2,836 /  4,818
+S36E146  15,652 / 16,544 /  3,208    S38E149  71,276 /  1,664 /  1,509
+```
 
 ## 5. Border specifics
 
@@ -1185,10 +1227,12 @@ and harbours held as lakes (check 3). For the shared cells: NSW names the Murray
 Settled on 30 Dec 2026: the dry swamps and the links of rivers are drawn (section 4.9). Earlier that day the owner
 had first left them off the map.
 
+Answered on 30 Dec 2026 (check 7): Vicmap's service is back (section 4.10). Repeat its counts right before the 14 shared
+cells are built (section 6, step 7).
+
 Still open:
 
 6. **The size of the dense cells** (3.5). The pilots are measured (4.4). Measure `S31E152` before the coast is built.
-7. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
 
 ## 8. Counts of each cell
 
