@@ -23,7 +23,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. New South Wales is the next state after Victoria, by the owner's choice. The dry swamps and the links of rivers were added to the adapter later that day; the 35 published cells they change are rebuilt locally and wait for the owner's agreement (section 4.9). Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. New South Wales is the next state after Victoria, by the owner's choice. The dry swamps and the links of rivers were added to the adapter later that day; the 35 published cells they change were replaced the same day (section 4.9). Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -735,7 +735,7 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
   - both files open in the app of this branch and in the code of the public app (0.1.26), with 0 external requests.
 - **Not run:** the Android checks.
 - **The run also** renamed the release from "Victoria regions (v1)" to "Australia regions", and created the prerelease
-  `regions-archive`, which is empty.
+  `regions-archive`, which stayed empty until section 4.9.
 
 **After the publish, the same day, with the owner's agreement:**
 
@@ -811,6 +811,8 @@ took 2 min 34 s, the 20 cells 11 min 18 s, and the whole run 15 min 30 s.
 | `S35E147` | 3,666,024 | 6,754, 5,966 km | 9,995, 9,473 km | 16,454, 3,875 ha | 6, 22 ha | 118 |
 | `S35E148` | 5,043,952 | 8,519, 5,280 km | 25,021, 18,225 km | 17,413, 7,903 ha | 0, 0 ha | 201 |
 | **All 20** | **68,367,552** | **58,494, 51,585 km** | **168,276, 142,836 km** | **116,879, 655,803 ha** | **2,098, 370,676 ha** | **1,407** |
+
+The table shows the files of this run. 12 of them were replaced later the same day (section 4.9).
 
 Heights go from −22.1 m to 1,394.3 m, and the terrain is within 1 m everywhere. The −22.1 m is right: it is the open
 pit of the Cowal gold mine (147.407°E, 33.637°S, `S34E147`).
@@ -920,6 +922,8 @@ took 3 min 3 s, the 24 cells 19 min 56 s, and the whole run 24 min 42 s.
 | `S32E148` | 3,665,808 | 3,233, 3,721 km | 7,085, 8,093 km | 8,711, 6,294 ha | 5, 21 ha | 166 |
 | **All 24** | **81,992,144** | **21,059, 30,816 km** | **314,353, 220,101 km** | **45,353, 312,964 ha** | **2,783, 128,756 ha** | **873** |
 
+The table shows the files of this run. 21 of them were replaced later the same day (section 4.9).
+
 Heights go from 39.3 m (`S31E141`) to 1,200.9 m (`S32E148`, the Warrumbungles), and the terrain is within 1 m
 everywhere. Broken Hill's cell `S32E141` has the most waterways of all New South Wales cells so far. Its file is still
 only 3.8 MB: the terrain is 75 % of it, and 90 % of the 24 files together.
@@ -983,8 +987,8 @@ inside the public APK is the same as this branch's local build.
 ### 4.9 The dry swamps and the links of rivers, 30 Dec 2026
 
 The owner first left both off the map (section 4.8), and then asked for both on the same day, with the cells they need.
-**The code is changed and the cells are built here. They are not published yet:** that needs the owner's agreement for
-each cell.
+The cells were first built and compared in this session's container. Then the owner agreed to replace exactly these 35
+files, and they were published the same day.
 
 **What changed** is the adapter, `pipeline/hydro_nswhydro.py`. No shared code and nothing in the app changed.
 
@@ -1042,15 +1046,26 @@ as they are.
 | `S35E144` | 2,475,264 | 2,478,304 | +3,040 | 59, 4,064 ha | – | – |
 | `S35E146` | 3,372,304 | 3,372,456 | +152 | 1, 297 ha | – | – |
 | `S34E148` | 4,712,280 | 4,712,288 | +8 | – | 0.30 km | – |
-| `S34E151` | 4,037,168 | 4,037,112 | -56 | – | 0.60 km | – |
-| **All 35** | **116,883,016** | **117,817,272** | **+934,256** | **17,031, 416,128 ha** | **155.3 km** | **40, 498 ha** |
+| `S34E151` | 4,037,168 | 4,037,168 | 0 | – | 0.60 km | – |
+| **All 35** | **116,883,016** | **117,817,328** | **+934,312** | **17,031, 416,128 ha** | **155.3 km** | **40, 498 ha** |
 
-**Compared with the published files, per class:**
+**The run:** Regions run #59 (52742651261) from this branch at commit `5789ffb`, 11:42 to 12:17 UTC, 35 min 08 s in all.
+The 35 cells took 30 min 16 s.
 
-- **The same in all 35:** the terrain, byte for byte; creeks, rivers, channels, wetlands, river areas with water and
-  points. In 34 cells the roads are the same too. The local build used the OSM extract of 29 December 2026, 00:51 UTC,
-  20.5 hours older than that of the published files. That shows in Sydney only: 38 road pieces of its published file
-  (2.4 km) are missing here, with 19 older ones (2.0 km) in their place. A run takes the newest extract.
+- **Before the build:** 107 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
+- **NSW's service:** every layer of every cell came with the count of section 8, at the first try.
+- **The release** has 87 files, as before: 35 region files and the index are new, and the other 51 are untouched (id,
+  size, date, digest). So are the 51 other index entries.
+- **The replaced files** are on the release `regions-archive`, as `nsw_<ID>.2026-12-30.topo`, 35 of 35 byte for byte
+  (SHA-256). It was the first time that the workflow kept files.
+- **The files,** downloaded again, equal their index entries (SHA-256), 35 of 35.
+- **Against the local build:** 34 of 35 are the same, piece by piece. The run took the OSM extract of the replaced files
+  (2026-12-29T21:22:51Z), and the local build one that is 20.5 hours older. That shows in Sydney's roads only.
+
+**Compared with the replaced files, per class:**
+
+- **The same in all 35:** the terrain, byte for byte; roads, creeks, rivers, channels, wetlands, river areas with water,
+  the sea and points.
 - **New:** 17,031 dry swamps, 416,128 ha, which is 94 % of the state's 444,374 ha.
 - **The Paroo River** gets 154.3 km. It was in 8 pieces, and is now one river, from 29°S to the Darling at 31.49°S
   (checked line by line, with the river lines in its lakes). The other rivers get 0.97 km.
@@ -1058,17 +1073,15 @@ as they are.
   water of its own, OSM's lakes are not added (core 6.4), so these places are now sand. 33 are in `S31E141`.
 - **File size:** +0.8 % for the 35 together. The largest growth is 5.6 % (`S30E141`, with 4,509 swamps).
 
-**Checks:**
+**Checks** (edges, Paroo and dry marks on the published files, the app and its speed on the local build):
 
-- 107 pipeline tests pass (105 before), and the golden test gives 5 of 5 cells identical, so Victoria does not change.
-  With the old adapter 5 of these tests fail.
-- All 35 files passed their self-check. The build took 17 to 70 seconds for a cell, four at a time.
+- Of the 107 pipeline tests (105 before) 5 fail with the old adapter.
 - **Dry marks:** all are drawn right, checked with the app's own tile code at a point of each piece's bank.
 - **The app:** 26 places were compared, before and after, in app 0.1.31 at phone size, with 0 external requests. The
   fullest map tile of `S30E141` is 28 KB, as before, and the slowest took 0.11 s to make (0.10 s before). Sydney's
   fullest is 567 KB.
 - **Edges,** with each other and with every published neighbour: 76. The terrain is the same, so no step changed. Of
-  1,692 road crossings one is not joined, the same as in the published files (Wilesmiths Lane, section 4.7).
+  1,692 road crossings one is not joined, the same one as before (Wilesmiths Lane, section 4.7).
 
 **Seen on the way:**
 

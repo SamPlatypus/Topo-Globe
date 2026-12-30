@@ -259,7 +259,7 @@ run only.
 **Retention.**
 - **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one.
 - **[step 2]** Before it does, the Regions workflow keeps the current file on the archive release
-  `regions-archive` (a prerelease, created on 30 Dec 2026, empty until a run replaces a file), as
+  `regions-archive` (a prerelease, created on 30 Dec 2026; run #59 put its first 35 files there), as
   `<file stem>.<YYYY-MM-DD>.topo` with the date the file was published, for example
   `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets the time as well
   (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from changed inputs (R5).
