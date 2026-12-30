@@ -934,18 +934,18 @@ salt lake is drawn as salt.
 
 **Seen on the way:**
 
-- **Dry swamps are missing, as agreed** (section 4.2). In these 24 cells NSW's data has 15,462 of them, about
-  342,000 ha, 77 % of the state's. The two largest are in `S30E142`: about 98,600 ha and 41,000 ha. The second is
-  where Caryapundy Swamp is, after which the national park and the cell are named, so the map shows no swamp there. A
+- **Dry swamps are missing, as agreed** (section 4.2). In these 24 cells NSW's data has 15,462 of them, about 342,000
+  ha, 77 % of the state's. The two largest are in `S30E142`: about 98,600 ha and 41,000 ha. The second is where
+  Caryapundy Swamp is, after which the national park and the cell are named, so the map shows no swamp there. A
   preview of this cell with its dry swamps drawn like dry lakes (sand) is 118,152 bytes (4.4 %) larger. Not changed:
-  the owner decides.
+  the owner decided the same day that this is not worth rebuilding cells for.
 - **The Paroo River has gaps.** On its flood plains NSW's data has no channel for it over long stretches, only link
   lines (`classsubtype` 2), and the adapter leaves those out. So 271 km of the river are drawn, and 154 km are missing
   in `S30E144`, `S31E143`, `S31E144` and `S32E143`. Victoria's adapter keeps the links of rivers (`connector_river`),
   which the app draws up to zoom 13 only, and leaves out those of creeks. A preview with the same rule joins the Paroo
   down to the Darling, looks the same as now close up, and adds 1,000 bytes to the four files together. The other
   rivers of the 46 built cells have 1 km of such gaps. The links of creeks and of lines without a name, 551 km in
-  these 24 cells, would stay out, as in Victoria. Not changed: the owner decides.
+  these 24 cells, would stay out, as in Victoria. Not changed, by the same decision.
 - **A straight line in the Macquarie Marshes** (`S31E147`, at 30.75°S): NSW's data cuts its wetlands there, and the
   app draws the outline of both pieces.
 - **At a zoom of exactly 12.00** the app drew the top strip of the screen near Milparinka without its small creeks and
@@ -1069,9 +1069,8 @@ Answered by the pilots (section 4.4), and waiting for the owner's decision: the 
 and harbours held as lakes (check 3). For the shared cells: NSW names the Murray along its whole length (760 lines, about
 1,890 km, and 26 river areas, 15,843 ha), but the same two rules of the app apply to it.
 
-Also waiting for the owner's decision, since the next 24 cells (section 4.8): whether the dry swamps are drawn, and
-whether the links of the Paroo River are. Both need a few lines in the adapter and a rebuild. For the swamps that is
-21 of those 24 cells, and 12 of the 22 published before. For the river it is 4 of the 21.
+Decided by the owner on 30 Dec 2026: the dry swamps and the links of the Paroo River (section 4.8) stay off the map.
+They are not worth rebuilding cells for. This is closed: do not ask again.
 
 Still open:
 
