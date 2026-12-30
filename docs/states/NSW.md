@@ -10,7 +10,7 @@ published on 30 December 2026. It holds:
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the two pilot cells, and what they showed (section 4.4);
 - the land strips at the sea, and the rule that closes them (section 4.5);
-- the first publish, the mark in the catalogue, and what waits for the merge (section 4.6);
+- the first publish, the mark in the catalogue, the merge and app 0.1.27 (section 4.6);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -20,7 +20,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6): 2 of the 83 new cells. A first pull request hands this back. New South Wales is the next state after Victoria, by the owner's choice. Next: the merge and one App run (section 4.6), then the NSW-only cells (section 6, step 6), each when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6): 2 of the 83 new cells. All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). New South Wales is the next state after Victoria, by the owner's choice. Next: the NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -737,15 +737,20 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
 3. **The release's text** in `pipeline/RELEASE_NOTES.md` names both states and has NSW's credit. The text on GitHub is
    still the old one, for Victoria alone: GitHub refused the edit, since this session may not change a release (HTTP
    403), and the Regions workflow sets only the title. The owner has to paste the new text there.
-4. **A pull request** hands the work back now, not after the shared cells as first planned. The app and the download
-   page are built from the default branch, and two of New South Wales's files are public.
+4. **A pull request** (#1) handed the work back now, not after the shared cells as first planned. The app and the
+   download page are built from the default branch, and two of New South Wales's files are public. The owner merged it
+   on 30 Dec 2026, 02:52 UTC (`be8a7d4`).
 
-**Waiting for the merge,** and then for one App run from the default branch:
+**The app and the page,** App run #27 from the default branch, started by hand after the merge (30 Dec 2026, 02:53 to
+03:03 UTC):
 
-- **The download page** lists 40 cells today. Built locally from the default branch as it was, it listed the two new
-  files but credited only Victoria's water. Built from this branch, it names both states and both credits.
-- **The public app (0.1.26)** draws dry lakes as blue water: the 10 in the Griffith cell (800 ha), Mejum Swamp among
-  them. Its menu does not show NSW's credit. The next version has the sand colour and the credit.
+- **App 0.1.27** (4,709,506 bytes): browser done-check 18 of 18, Android 18 of 18. The app inside the public APK is
+  the same as this branch's local build. It draws the 10 dry lakes of the Griffith cell (800 ha) sand, Mejum Swamp
+  among them; 0.1.26 drew them blue. Its menu shows NSW's credit, and it says "Victoria and New South Wales".
+- **The download page** lists 42 cells (40 before), names both states and has both credits.
+- **One small side effect:** the welcome line is longer with a second state. On the Android test phone it takes three
+  lines (two before), and the last button of the menu, "Back to globe", is cut off at the bottom until one scrolls.
+  Only the menu at launch has this line. A shorter text would fix it: shared code, for the owner to decide.
 
 **Not changed:** `README.md` and `CLAUDE.md` still describe Victoria as the only state built.
 
@@ -831,7 +836,7 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
      the sand-coloured dry lake of the region file (seen on 29 Dec 2026);
    - the README.
 10. **Document:** finish this file (facts, build history, limits), and update the README.
-11. **Pull request** when the owner asks for one. *The first is from 30 Dec 2026* (section 4.6).
+11. **Pull request** when the owner asks for one. *The first was merged on 30 Dec 2026* (section 4.6).
 
 ## 7. Open checks
 
