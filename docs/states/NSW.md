@@ -2,14 +2,15 @@
 
 This is the New South Wales part of the build docs. Read `CLAUDE.md` and the shared core (`docs/BUILD_BLUEPRINT.md`)
 first. It began as a starter, written before the New South Wales session. On 29 December 2026 that session finished the
-survey of the source, wrote its adapter, listed its cells in the catalogue and built the two pilot cells, locally. No
-cell is published yet. It holds:
+survey of the source, wrote its adapter, listed its cells in the catalogue and built the two pilot cells. Both were
+published on 30 December 2026. It holds:
 
 - the official boundary, and the cells (section 2);
 - the source, measured (section 3), and the survey's answers (section 4);
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the two pilot cells, and what they showed (section 4.4);
 - the land strips at the sea, and the rule that closes them (section 4.5);
+- the first publish, and what it left open (section 4.6);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -19,7 +20,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the two pilot cells built locally and checked (29 Dec 2026), and the land strips at the sea closed (30 Dec 2026, section 4.5); no cell published. New South Wales is the next state after Victoria, by the owner's choice. Next: the NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published (30 Dec 2026, section 4.6): 2 of the 83 new cells. New South Wales is the next state after Victoria, by the owner's choice. Next: what the first publish left open (section 4.6), then the NSW-only cells (section 6, step 6), each when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -92,9 +93,9 @@ Victoria's side. The council areas put 96.8 % in NSW. Look at it when the first 
 ### 2.2 The list
 
 **97 cells hold at least 15 km² of NSW land.** They are in the catalogue since 29 December 2026: 83 new ones
-(`nsw_<ID>.topo`, not built), and the 14 shared with Victoria. Areas are in km² on the GRS80 ellipsoid; an equal-area
-projection gives the same. Rows are named by their southern edge (`S30` = 30°S–29°S) and columns by their western
-edge (`E141` … `E159`).
+(`nsw_<ID>.topo`, 2 of them published), and the 14 shared with Victoria. Areas are in km² on the GRS80 ellipsoid; an
+equal-area projection gives the same. Rows are named by their southern edge (`S30` = 30°S–29°S) and columns by their
+western edge (`E141` … `E159`).
 
 ```
        41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59
@@ -562,14 +563,16 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
 - **Not reachable on the day:** data.gov.au (back on 4 Jan 2027, by its notice), the ABS boundary service, and the
   SEED portal's page for this dataset.
 - **The ABS boundary could not be compared** with the one that was chosen (section 2.1).
-- **Not tested:** a download from GitHub's machines, where the Regions workflow runs. All tests ran from the session.
+- **Not tested by the survey:** a download from GitHub's machines, where the Regions workflow runs. The first publish
+  showed that it works (section 4.6).
 - **Not measured by the survey:** the size of a NSW file. The pilots gave it (section 4.4).
 
 ### 4.4 The two pilot cells, built locally on 29 Dec 2026
 
-Both are built and checked, and neither is published. They use the OSM extract of 2026-12-29T00:51:57Z and NSW
-Hydrography fetched the same day. Every layer came with the count of section 8. Sydney was built again on 30 December,
-with the land strips at the sea closed (section 4.5). The table shows that file.
+The table and the checks are of the files built locally. Those that were published on 30 December are the same but for
+a day of street edits in the Sydney cell (section 4.6). The local ones use the OSM extract of 2026-12-29T00:51:57Z and
+NSW Hydrography fetched the same day. Every layer came with the count of section 8. Sydney was built again on 30
+December, with the land strips at the sea closed (section 4.5). The table shows that file.
 
 | | `S35E146` Griffith | `S34E151` Sydney |
 |---|---|---|
@@ -611,8 +614,7 @@ about 5 to 8 MB. That is an estimate.
 - **NSW's shorelines look up to date.** In the Sydney cell 9.9 km of roads and paths lie more than 15 m inside NSW's
   water without a bridge, in 61 places. The longest are a track across Mannering Lake, wharves and marinas. Griffith
   has 0.1 km.
-- **Not run:** the Android checks, the publish check and a download from GitHub's machines. Speed on a phone is not
-  measured.
+- **Not run:** the Android checks. Speed on a phone is not measured.
 
 **What the pilots showed.** Three things. The first is fixed. The other two wait for the owner's decision, since the
 app is shared code:
@@ -677,7 +679,7 @@ the same day. A strip counts from 6 m wide and 100 m². 14 cells have strips; `S
   draws them open, so the map now does too.
 - **`S38E149` is shared with Victoria.** It was measured with NSW's water alone.
 
-**Sydney, built again** (locally, not published): 4,037,064 bytes before, 4,037,112 after.
+**Sydney, built again** (locally): 4,037,064 bytes before, 4,037,112 after.
 
 - 8 of 4,361 outlines change. Sydney Harbour goes from 2,709.4 to 2,720.1 ha, Narrabeen Lagoon from 229.6 to 230.2 ha,
   and the other six by less than 0.2 ha each.
@@ -697,6 +699,46 @@ the same day. A strip counts from 6 m wide and 100 m². 14 cells have strips; `S
 the largest at Barwon Heads, 2.53 ha), and `S39E140` has 1 (the Glenelg's mouth at Nelson, 4.90 ha). Its other coastal
 cells were not measured. The rule is off for Vicmap, so Victoria's files stay as they are. Switching it on would
 change the golden files, and Victoria's coastal cells would have to be built again. That is the owner's decision.
+
+### 4.6 The first publish, 30 Dec 2026
+
+The owner agreed to publish the two pilot cells, `S35E146` and `S34E151`. Regions run #56 (52662854314) did it from
+this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM download, 128 s for building both cells.
+
+- **Before the build:** 105 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
+- **NSW's service answered GitHub's machines** at the first try. Every layer came with the count of section 8.
+- **The release** went from 41 to 43 files, and the index from 40 to 42 entries. The 40 Victorian files (id, size, date,
+  digest) and their index entries are unchanged. No region file was replaced.
+- **The files,** downloaded again, equal their index entries (SHA-256):
+
+| | Local pilot | Published | What differs |
+|---|---|---|---|
+| `nsw_S35E146.topo` | 3,372,304 bytes | 3,372,304 bytes | the dates in the header; terrain, vectors and names are byte for byte the same |
+| `nsw_S34E151.topo` | 4,037,112 bytes | 4,037,168 bytes | the dates, and streets: the OSM extract is 20.5 hours newer (2026-12-29T21:22:51Z). 19 pieces changed or went and 38 came (260,497 to 260,516), most of them at Erina and on the Parramatta Valley Cycleway. Terrain, names, water, areas and points are the same |
+
+- **Checked on the published files:**
+  - the edge with Corowa is as in section 4.4: roads 32 of 32 and 30 of 30, terrain within 0.25 m, 20 of 44 water ends
+    not joined;
+  - 26 of 26 sea places right, and the 8 land strips of section 4.5 closed;
+  - both files open in the app of this branch and in the code of the public app (0.1.26), with 0 external requests.
+- **Not run:** the Android checks.
+- **The run also** renamed the release from "Victoria regions (v1)" to "Australia regions", and created the prerelease
+  `regions-archive`, which is empty.
+
+**Left open, for the owner to decide:**
+
+1. **The two cells are not marked as built.** The mark is `built: true` on the state and `builtBy: "NSW"` on both cells.
+   With it one shared test fails: `test_victoria_keeps_its_40_cells_and_file_names` in `pipeline/test_zones.py` says
+   that every built cell is Victoria's (`ids('all') == vic`). That line has to allow the cells of other states. The
+   catalogue check, the app's 47 tests and the types pass with the mark. The globe then shows 42 cells and all of New
+   South Wales highlighted.
+2. **The download page is not refreshed.** The page and the app are built from the default branch, which does not know
+   NSW's credit. Built locally from there, the page lists both files but credits only Victoria's water. Built from this
+   branch with the mark, it names both states and both credits. So this branch has to be merged first.
+3. **The release's text** still says "(Victoria, Australia)" and credits only Vicmap for the water. Each file carries its
+   own credits in its header. The README names only Victoria, its files and its credit too.
+4. **The public app (0.1.26) draws dry lakes as blue water:** the 10 in the Griffith cell (800 ha), Mejum Swamp among
+   them. Its menu does not show NSW's credit. Both come with the next app version built after the merge.
 
 ## 5. Border specifics
 
@@ -753,11 +795,13 @@ change the golden files, and Victoria's coastal cells would have to be built aga
      Melbourne.
 
    Run every gate in core section 10, compare the size with similar Victorian cells, look at both in the app,
-   and report. *Done, 29 Dec 2026:* section 4.4. The land strips found there are closed (section 4.5). The names of
-   the big rivers and the brown rings on the harbour wait for the owner's decision.
+   and report. *Done, 29 Dec 2026:* section 4.4. The land strips found there are closed (section 4.5), and both cells
+   are published (section 4.6). The names of the big rivers and the brown rings on the harbour wait for the owner's
+   decision.
 6. **The NSW-only cells,** with Lord Howe Island and the 2 cells with a strip of South Australia: 73 in all, less the
-   pilots. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run: the
-   publish check, and edge joins against every built neighbour.
+   pilots: 71. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run:
+   the publish check, and edge joins against every built neighbour. The pilots must be marked as built first (step 9):
+   a run fits its cells only to neighbours that carry the mark.
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
    2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (section 2.1; core 12.2). The
@@ -769,8 +813,9 @@ change the golden files, and Victoria's coastal cells would have to be built aga
 8. **The 7 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
    **and the ACT and Jervis Bay cells,** as decided in section 5.
 9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first
-   cells. The app's grid, outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file
-   names and the download page follow from the catalogue. Still shared code (rule 3 of core 9.4):
+   cells. *Open since 30 Dec 2026:* it needs one line of a shared test (section 4.6). The app's grid, outline and
+   welcome line ("Victoria and New South Wales"), the "not loaded yet" file names and the download page follow from the
+   catalogue. Still shared code (rule 3 of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
      and Lord Howe Island 159°E;
    - one lake of the globe's own map: below zoom 10 it draws Garnpung Lake blue, and that blue shows as an edge behind
@@ -787,6 +832,8 @@ density against Vicmap (3.6), the Queensland side (3.7), Jervis Bay Territory (3
 Settled later that day: the look of the mainly dry river areas (section 4.2), the official boundary (section 2.1) and
 Lord Howe Island (section 2.2).
 
+Answered by the first publish (section 4.6): NSW's service answers GitHub's machines.
+
 Answered by the pilots (section 4.4), and waiting for the owner's decision: the names of big rivers (check 2), and bays
 and harbours held as lakes (check 3). For the shared cells: NSW names the Murray along its whole length (760 lines, about
 1,890 km, and 26 river areas, 15,843 ha), but the same two rules of the app apply to it.
@@ -794,8 +841,7 @@ and harbours held as lakes (check 3). For the shared cells: NSW names the Murray
 Still open:
 
 6. **The size of the dense cells** (3.5). The pilots are measured (4.4). Measure `S31E152` before the coast is built.
-7. **The download from GitHub's machines.** Not tested. The first run of the pilots' cells there will show it.
-8. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
+7. **Vicmap's service** must be back before the 14 shared cells are built (section 6, step 7).
 
 ## 8. Counts of each cell
 

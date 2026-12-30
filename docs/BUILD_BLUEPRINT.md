@@ -14,7 +14,7 @@ This file is the shared core. The other two documents are:
 |---|---|---|
 | `CLAUDE.md` (repository root) | the short brief every build session reads first | in use |
 | `docs/states/VIC.md` | Victoria: catalogue, Vicmap Hydro, border cells, outages, build history, limits | built: 40 cells published |
-| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, two pilot cells built locally, 29 Dec 2026; no cell published |
+| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published, 30 Dec 2026 |
 
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
@@ -259,10 +259,10 @@ run only.
 **Retention.**
 - **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one.
 - **[step 2]** Before it does, the Regions workflow keeps the current file on the archive release
-  `regions-archive` (a prerelease, created by the first run that needs it), as `<file stem>.<YYYY-MM-DD>.topo` with
-  the date the file was published, for example `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets
-  the time as well (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from
-  changed inputs (R5).
+  `regions-archive` (a prerelease, created on 30 Dec 2026, empty until a run replaces a file), as
+  `<file stem>.<YYYY-MM-DD>.topo` with the date the file was published, for example
+  `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets the time as well
+  (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from changed inputs (R5).
 - **[step 2]** The golden test's saved inputs are a release asset too: `golden-inputs-v1.tar.xz` on the prerelease
   `golden-v1`, named with its SHA-256 in `pipeline/golden.json` (section 10).
 
@@ -641,7 +641,7 @@ There is no push trigger any more (rule 1 of 9.4). Pushes still carry `[skip ci]
 
 **Timings:**
 - all 40 cells: 55 min (5 Dec 2026);
-- one cell: 5 min 40 s (23 Dec 2026);
+- one cell: 5 min 40 s (23 Dec 2026); two cells: 4 min 35 s (30 Dec 2026);
 - the 55 runs of 9 Nov to 23 Dec 2026 took from 2.4 to 79.0 minutes each, 13.3 hours in all.
 
 ### 9.3 The App workflow (`.github/workflows/app.yml`) **[built]**
@@ -675,7 +675,7 @@ still kept by hand **[by hand]**, as `CLAUDE.md` says.
 | 1 | A published file is replaced only when a run names it on purpose, after the owner agreed, and the file it replaces is kept first. | no push trigger; a state code or `all` only with `confirm_many` ticked; each file it replaces is kept on the archive release `regions-archive` before the overwrite | dispatching only the ids the owner agreed for those exact cells (`all` only on the owner's word) |
 | 2 | One publish at a time, across all branches. | one concurrency group for the repository, `regions-publish` | – |
 | 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built, and on every pull request that touches `pipeline/**` (workflow Golden) | the owner's review of the pull request |
-| 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" by the next run; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
+| 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" since 30 Dec 2026; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
 
 The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). If that release or its asset
 is missing, the golden step fails, and with it every Regions run.
@@ -959,7 +959,7 @@ states, not once for each.
      so existing links and phones keep working.
    - A new cell takes the prefix of the state that first builds it (`nsw_<ID>.topo`).
    - The app reads `meta.id`, not the file name (7.4).
-3. **One release:** `regions-v1`; the Regions workflow sets its title to "Australia regions" at its next publish.
+3. **One release:** `regions-v1`, titled "Australia regions" (the Regions workflow sets the title at each publish).
    One index keyed by id, and one download page.
 4. **The app** draws the grid of the built cells and the outlines of the built states (`outlines.ts`) from the
    catalogue. Its welcome line and the page's title name the built states: today "Victoria", as before; with New
@@ -976,7 +976,7 @@ states, not once for each.
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, two pilot cells built locally, 29 Dec 2026; no cell published |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published, 30 Dec 2026 |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
