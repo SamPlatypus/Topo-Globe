@@ -383,6 +383,8 @@ rest of the cell is land.
 - **Lakes:** `natural=water` that is not a river kind (river, canal, stream, ditch, drain, rapids), and is not
   intermittent or seasonal.
 - **Salt ponds.** Both lakes and salt ponds can fill gaps in the state hydrography (6.4).
+- **Rivers and canals:** the other `natural=water` that is there all year. They are used only to close strips at the
+  sea (6.4).
 
 ### 6.4 Hydro brick: adapters and the generic rules **[step 2]**
 
@@ -404,6 +406,7 @@ split (the golden test, section 10).
 | Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. OSM does not turn a lake salt that its own source calls perennial (since 29 Dec 2026, for New South Wales's coastal lakes; Vicmap's adapter gives no such fact, so Victoria is unchanged). |
 | Dry | A lake or a river area its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, and a lake has "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Wetlands are not marked. |
 | Lakes the hydro leaves out (`osm_only_lakes`) | An OSM lake of 1 ha or more is added, with its OSM name, when hydro water covers less than a fifth of it and hydro flood flats no more than 30 %. What the coastline makes sea is cut off. Bigger lakes go first, and each counts as cover for the rest. Salt ponds are added the same way, as salt pans, from 150 m² up, whatever flats lie under them. |
+| Strips at the sea (`stretch_to_sea`) | The sea ends where OSM draws its coastline across a harbour or a river mouth, and a state's water can end short of that line. Where OSM has water between the two, the state's lake or river area is stretched to the sea. A strip is closed when it is at least 6 m wide and 150 m², lies within 1 km of the sea, and touches both waters (within 3 m). It joins the water it lies against the most, or else the nearest. In a shared cell only what lies in the source's zone counts. It is used only for a source whose adapter asks for it (`join_sea`, 13.4): New South Wales, since 30 Dec 2026. Vicmap's adapter does not, so Victoria is unchanged. |
 | Lines | Merged by class, name and hierarchy, per source; clipped to the cell rectangle (or the source's zone); simplified with the source's tolerance (`LINE_TOL_M`: 4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
 | Points | Waterfalls, rapids and springs become POI types 10, 11 and 12 when they lie in the cell (and, in a shared cell, in the source's zone). |
 
@@ -704,7 +707,7 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (94 tests). `test_prepare_vectors.py` (53): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (13): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells. `test_hydro_nswhydro.py` (15): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| Pipeline unit tests | `pipeline/test_*.py` (105 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (15): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
 | App unit tests | `tests/unit/*.test.ts` (47 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
@@ -750,6 +753,7 @@ The rules below make a cell a brick: built once, it fits its neighbours, whoever
 | Sea | The cell is cut along its own edge, and the edge vertices are pinned when simplified (`_dp_ring`). | Both extracts have the same coastline there. | Coastline edits near the edge. |
 | Lake labels | The app gives pieces with the same name within 2 km one label, across files. | always (at run time) | – |
 | OSM lakes | Each side judges only the part inside its own cell (`osm_only_lakes`). | – | A lake crossing the edge can be added on one side only (not measured). |
+| Strips at the sea (6.4) | Each side judges only the part inside its own cell (`stretch_to_sea`). | No strip crosses the edge. On the New South Wales coast none does: the nearest is 91 m away (`S36E150`). | A strip crossing the edge could be closed on one side only. |
 | Points | Each point goes to the cell it lies in. | always | A point exactly on an edge line is in both files. |
 
 **Evidence.** `S39E144` was rebuilt on 23 December 2026 from an OSM extract about 18 days newer than its
@@ -1048,7 +1052,8 @@ The generic rules of 6.4 (`pipeline/hydro.py`) work on a normalised input that e
 - `areas`: `Area(cls, salt, name, polygon, water)` with `cls` 0 lake, 2 river area, 3 wetland, and `water` how long it
   holds water: `PERENNIAL`, `MAINLY_DRY`, or `''` where the source does not say. `water` can be left out;
 - `flats`: flood flats, not drawn; an OSM lake on one is not added (6.4);
-- `points`: `(poi, name, lon, lat)` with `poi` 10 waterfall, 11 rapid, 12 spring.
+- `points`: `(poi, name, lon, lat)` with `poi` 10 waterfall, 11 rapid, 12 spring;
+- `join_sea`: true for a source whose harbours and river mouths can end short of the sea (6.4). Left out, it is false.
 
 Names are proper case (`hydro.title_case` for a source that names in capitals). Area class 1, the sea, never
 comes from a source (7.3).
@@ -1073,6 +1078,7 @@ docstring:
 5. Coverage at the state border: does it stop at the border, or overlap the neighbour's data? Measure it with
    feature counts in strips either side.
 6. Update cadence, outage history, and how recovery can be checked (feature counts per cell, as in R4).
+7. At the coast: do its harbours and river mouths reach OSM's coastline, or end short of it (`join_sea`, 6.4)?
 
 ### 13.5 Candidate sources (surveyed 23 Dec 2026; verify every row before use)
 
@@ -1278,12 +1284,13 @@ Other limits of the build as it stands:
 | `COORD_SCALE` | 50000 per degree (2e-5°, rounding ≤ 1.1 m) | `vecgeom.py` 7, `vectorcodec.ts` 15 |
 | `OSM_TOL_M` | 2.0 m (roads, paths) | `prepare_vectors.py` 32 |
 | `LINE_TOL_M` / `AREA_TOL_M` **[VIC]** | 4.0 m / 3.0 m (Vicmap's 1:25 000) | `hydro_vicmap.py` 25–26 |
-| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `hydro.py` 41 |
+| `MIN_WATER_AREA_M2` | 150 m² (also the salt-pond minimum) | `hydro.py` 43 |
 | `LINK_MAX_M` / `SHORTCUT_MAX_M` / `SHORTCUT_SAVE_M` | 500 / 500 / 1000 m | `prepare_vectors.py` 90–92 |
-| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 529–530 |
-| `OSM_SALT_SHARE` | 0.5 | `hydro.py` 43 |
-| `LAKE_INSET_M` | 10 m | `hydro.py` 44 |
-| `OSM_LAKE_MIN_M2` / `OSM_LAKE_COVER_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `hydro.py` 45–47 |
+| `SEA_TOL_M` / `SEA_PIECES` | 3.0 m / 8 × 8 | `prepare_vectors.py` 536–537 |
+| `OSM_SALT_SHARE` | 0.5 | `hydro.py` 45 |
+| `LAKE_INSET_M` | 10 m | `hydro.py` 46 |
+| `OSM_LAKE_MIN_M2` / `OSM_LAKE_COVER_SHARE` / `OSM_LAKE_FLAT_SHARE` | 10 000 m² / 0.2 / 0.3 | `hydro.py` 47–49 |
+| `SEA_GAP_M` / `SEA_GAP_REACH_M` | 6 m / 1000 m | `hydro.py` 50–51 |
 | Hydro bbox margin **[VIC]** / OSM extract margin | 0.005° / 0.05° | `hydro_vicmap.py` 27, `build_region.py` 22 |
 | `ROAD_TOL_M` / water tolerance (edge matching) | 25 m / the largest `LINE_TOL_M` of the cell's sources | `edgematch.ts` 26, `build_region.py` |
 | Terrain tolerance (edge matching) | the neighbour's `meta.dem.maxErrorM` + 0.001 m | `edge_match.ts` |

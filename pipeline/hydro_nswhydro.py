@@ -173,7 +173,7 @@ def cut_at_areas(line, areas):
 
 def load(prefix):
     """The cell's NSW water from <prefix><layer>.geojson, mapped into the hydro brick's classes."""
-    src = HydroInput(SOURCE, STATE, LINE_TOL_M, AREA_TOL_M)
+    src = HydroInput(SOURCE, STATE, LINE_TOL_M, AREA_TOL_M, join_sea=True)
     # wetlands first: where one overlaps a river area, the river is drawn over it
     for p, g in read(prefix, 'dlsarea'):
         if p['classsubtype'] == FLOOD_FLAT:

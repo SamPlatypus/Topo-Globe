@@ -103,6 +103,7 @@ class LoadTest(unittest.TestCase):
                                  feature(Point(146.7, -34.2), ancillaryhydrotype=4, generalname='BLACK SPRING'),
                                  feature(Point(146.8, -34.2), ancillaryhydrotype=1, generalname='A BORE')])
         self.assertEqual((src.source, src.state, src.line_tol_m, src.area_tol_m), ('nswhydro', 'NSW', 4.0, 3.0))
+        self.assertTrue(src.join_sea)   # its harbours stop short of the sea (NSW.md 4.5)
         self.assertEqual([(a.cls, a.salt, a.name, a.water) for a in src.areas], [
             (hydro.A_WETLAND, False, '', ''),
             (hydro.A_LAKE, False, 'Lake Wyangan', hydro.PERENNIAL), (hydro.A_LAKE, False, 'Barren Box Swamp', hydro.MAINLY_DRY),

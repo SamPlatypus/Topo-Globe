@@ -223,12 +223,16 @@ def is_osm_salt(t):
 RIVER_WATER = {'river', 'canal', 'stream', 'ditch', 'drain', 'rapids'}  # OSM water=* kinds Vicmap draws as lines
 
 
+def is_osm_water(t):
+    """Is this OSM area open water that is there all year?  Water tagged intermittent or seasonal is left out,
+    like the flood flats Vicmap leaves to flat_sti: in the Mallee and the Wimmera it is mostly lake beds that
+    are dry in most years."""
+    return t.get('natural') == 'water' and t.get('intermittent') != 'yes' and t.get('seasonal', 'no') == 'no'
+
+
 def is_osm_lake(t):
-    """Can this OSM area fill a gap in Vicmap: standing water (natural=water, not a river or canal) that is
-    there all year?  Water tagged intermittent or seasonal is left out, like the flood flats Vicmap leaves to
-    flat_sti: in the Mallee and the Wimmera it is mostly lake beds that are dry in most years."""
-    return (t.get('natural') == 'water' and t.get('water') not in RIVER_WATER
-            and t.get('intermittent') != 'yes' and t.get('seasonal', 'no') == 'no')
+    """Can this OSM area fill a gap in Vicmap: standing water that is there all year, not a river or canal?"""
+    return is_osm_water(t) and t.get('water') not in RIVER_WATER
 
 
 def is_osm_salt_pond(t):
@@ -238,15 +242,16 @@ def is_osm_salt_pond(t):
 
 
 def load_osm_water(path, W, S, E, N):
-    """OSM water areas reaching into the cell, in one pass: (salt, lakes).  salt: salt water (is_osm_salt) as
+    """OSM water areas reaching into the cell, in one pass: (salt, lakes, rivers).  salt: salt water (is_osm_salt) as
     shapely geometries in degrees, for marking salt lakes (intermittent ones too).  lakes: lakes, lagoons and
     ponds that hold water all year (is_osm_lake) and salt ponds (is_osm_salt_pond), as {'g': geometry,
     'n': name, 's': salt?, 'pond': salt pond?}, for the water bodies Vicmap does not map (osm_only_lakes).
+    rivers: the other open water, rivers and canals, as shapely geometries (hydro.stretch_to_sea).
     Multipolygons (Lake Tyrrell) are assembled from their member ways; one whose members are not all in the
     extract is skipped."""
     fab = osmium.geom.WKBFactory()
     rect = box(W, S, E, N)
-    salt, lakes = [], []
+    salt, lakes, rivers = [], [], []
     flt = osmium.filter.TagFilter(('salt', 'yes'), ('landuse', 'salt_pond'), ('natural', 'water'))
     for o in osmium.FileProcessor(path).with_areas(flt).with_filter(flt):
         if not o.is_area():
@@ -255,7 +260,7 @@ def load_osm_water(path, W, S, E, N):
         is_salt = is_osm_salt(t)
         is_lake = is_osm_lake(t)
         is_pond = is_osm_salt_pond(t)
-        if not (is_salt or is_lake):
+        if not (is_salt or is_osm_water(t)):
             continue
         try:
             g = shapely_wkb.loads(fab.create_multipolygon(o), hex=True)
@@ -269,7 +274,9 @@ def load_osm_water(path, W, S, E, N):
             salt.append(g)
         if is_lake or is_pond:
             lakes.append({'g': g, 'n': t.get('name') or '', 's': is_salt, 'pond': is_pond})
-    return salt, lakes
+        elif is_osm_water(t):
+            rivers.append(g)
+    return salt, lakes, rivers
 
 
 def cut_runs(nodes, W, S, E, N):
@@ -834,14 +841,14 @@ def main():
     njunc, chains = build_graph(ways, lat0, (W, S, E, N))
     print(f'OSM: {len(ways)} way pieces -> {njunc} junction nodes, {len(chains)} chains, '
           f'{sum(len(e["p"]) for e in chains)} points, {len(osm_pois)} POIs', file=sys.stderr)
-    osm_salt, osm_lakes = load_osm_water(a.osm, W, S, E, N)
+    osm_salt, osm_lakes, osm_rivers = load_osm_water(a.osm, W, S, E, N)
     sources = []
     for spec in a.hydro:
         source_id, prefix = spec.split('=', 1)
         sources.append(hydro.adapter(source_id).load(prefix))
     zones = read_zones(a.zones) if a.zones else None
     lines, areas, water_pois = hydro.load_hydro(sources, W, S, E, N, lat0, osm_salt, osm_lakes,
-                                                sea_polygon(coast, W, S, E, N, lat0), zones)
+                                                sea_polygon(coast, W, S, E, N, lat0), zones, osm_rivers)
     sea = sea_areas(coast, W, S, E, N, lat0)
     print(f'Sea: {len(coast)} coastline ways -> {len(sea)} sea pieces '
           f'({sum(len(r) for s_ in sea for r in s_["r"])} pts)', file=sys.stderr)

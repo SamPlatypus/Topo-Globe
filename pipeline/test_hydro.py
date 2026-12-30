@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from shapely.geometry import LineString, box, mapping
+from shapely.geometry import LineString, Polygon, box, mapping
 
 import hydro
 import hydro_vicmap
@@ -90,6 +90,7 @@ class VicmapLoadTest(unittest.TestCase):
                     json.dump({'type': 'FeatureCollection', 'features': feats}, fh)
             src = hydro_vicmap.load(prefix)
         self.assertEqual((src.source, src.state, src.line_tol_m, src.area_tol_m), ('vicmap', 'VIC', 4.0, 3.0))
+        self.assertFalse(src.join_sea)
         self.assertEqual([(c, s, n) for c, s, n, _ in src.areas], [(hydro.A_LAKE, True, 'Lake Tyrrell'), (hydro.A_WETLAND, False, '')])
         self.assertEqual(len(src.flats), 1)
         self.assertEqual([(c, n, h) for c, n, h, _ in src.lines], [(hydro.W_RIVER, 'Murray River', 2)])
@@ -172,6 +173,86 @@ class SharedCellTest(unittest.TestCase):
         zones = {'VIC': self.vic_zone, 'NSW': self.nsw_zone}
         _, areas, _ = load_hydro([source('VIC'), nsw], *CELL, LAT, osm_lakes=osm, zones=zones)
         self.assertEqual(sorted(a['n'] for a in areas), ['Lagoon', 'Lake Both'])  # half covered: not added again
+
+
+class SeaGapTest(unittest.TestCase):
+    """A state's water is stretched to the sea where OSM has water between the two (core 6.4)."""
+    M = 1 / 111000                                    # about a metre, north to south
+    coast = -36.5                                     # the sea is south of this line, in the whole cell
+    sea = box(146.0, -37.0, 147.0, -36.5)
+
+    def strip(self, metres, **more):
+        """A state's harbour that ends this far north of the sea, and the same harbour in OSM, down to the sea."""
+        top = self.coast + metres * self.M
+        args = {'areas': [(hydro.A_LAKE, False, 'Sydney Harbour', box(146.4, top, 146.41, -36.48), hydro.PERENNIAL)],
+                'osm': [box(146.4, self.coast, 146.41, -36.48)], 'join': True, 'zones': None, **more}
+        nsw = source('NSW', areas=args['areas'])
+        nsw.join_sea = args['join']
+        sources = [nsw] if args['zones'] is None else [source('VIC'), nsw]
+        _, areas, _ = load_hydro(sources, *CELL, LAT, sea=self.sea, zones=args['zones'], osm_rivers=args['osm'])
+        return {a['n']: a for a in areas}
+
+    def south(self, area):
+        """How many metres north of the sea the area ends (negative: it reaches into the sea)."""
+        return (min(y for ring in area['r'] for _, y in ring) / 50000 - self.coast) / self.M
+
+    def test_a_harbour_that_stops_short_is_stretched_to_the_sea(self):
+        areas = self.strip(63)
+        self.assertEqual(list(areas), ['Sydney Harbour'])          # stretched, not a second area beside it
+        self.assertLess(self.south(areas['Sydney Harbour']), 0)
+        self.assertGreater(self.south(areas['Sydney Harbour']), -10)   # a few metres over, no more
+
+    def test_only_for_a_source_that_asks_for_it(self):
+        self.assertGreater(self.south(self.strip(63, join=False)['Sydney Harbour']), 60)
+
+    def test_land_between_the_two_stays_land(self):
+        # a lagoon behind a beach: OSM's water ends at the beach too
+        beach = [box(146.4, self.coast + 63 * self.M, 146.41, -36.48)]
+        self.assertGreater(self.south(self.strip(63, osm=beach)['Sydney Harbour']), 60)
+
+    def test_a_strip_narrower_than_the_limit_is_left(self):
+        self.assertGreater(self.south(self.strip(hydro.SEA_GAP_M - 2)['Sydney Harbour']), 2)
+
+    def test_osm_can_cut_the_river_into_sections(self):
+        # the last section touches the sea, and only the next one touches the state's water
+        mid = self.coast + 200 * self.M
+        sections = [box(146.4, self.coast, 146.41, mid), box(146.4, mid, 146.41, -36.48)]
+        self.assertLess(self.south(self.strip(300, osm=sections)['Sydney Harbour']), 0)
+
+    def test_a_river_far_inland_is_no_strip(self):
+        # the Genoa River: an area in OSM for 52 km, a line in the state's data
+        self.assertGreater(self.south(self.strip(1500)['Sydney Harbour']), 1490)
+
+    def test_joined_to_the_lake_or_river_it_lies_against_the_most(self):
+        top = self.coast + 63 * self.M
+        areas = self.strip(63, areas=[(hydro.A_WETLAND, False, 'Swamp', box(146.4, self.coast, 146.41, -36.48)),
+                                      (hydro.A_RIVER, False, 'Creek', box(146.4, top, 146.402, -36.48)),
+                                      (hydro.A_LAKE, False, 'Harbour', box(146.402, top, 146.41, -36.48))])
+        self.assertLess(self.south(areas['Harbour']), 0)
+        self.assertGreater(self.south(areas['Creek']), 60)
+        self.assertAlmostEqual(self.south(areas['Swamp']), 0, delta=2)
+
+    def test_a_pond_behind_a_narrow_bank_is_not_taken_in(self):
+        pond = box(146.41 + 4 * self.M, self.coast + 10 * self.M, 146.415, -36.48)   # beside the harbour, not on the sea
+        areas = self.strip(63, osm=[box(146.4, self.coast, 146.41, -36.48), pond])
+        self.assertEqual(list(areas), ['Sydney Harbour'])
+        self.assertFalse(Polygon([(x / 50000, y / 50000) for x, y in areas['Sydney Harbour']['r'][0]]).intersects(pond))
+
+    def test_a_line_of_land_in_both_maps_does_not_send_it_to_another_lake(self):
+        top = self.coast + 63 * self.M
+        far, harbour = box(146.7, -36.3, 146.71, -36.29), box(146.4, top, 146.41, -36.48)
+        areas = [hydro.Area(hydro.A_LAKE, False, 'Far Lake', far), hydro.Area(hydro.A_LAKE, False, 'Harbour', harbour)]
+        strip = box(146.4, self.coast, 146.41, top - 2 * self.M)   # 2 m of land between it and the harbour
+        out, strips = hydro.stretch_to_sea(areas, [strip], self.sea, *hydro.m_per_deg(LAT))
+        self.assertEqual(len(strips), 1)
+        self.assertTrue(out[0].geom.equals(far))
+        self.assertGreater(out[1].geom.area, harbour.area)
+
+    def test_in_a_shared_cell_only_in_its_own_zone(self):
+        zones = {'VIC': box(146.0, -37.0, 146.405, -36.0), 'NSW': box(146.405, -37.0, 147.0, -36.0)}
+        areas = self.strip(63, zones=zones)
+        self.assertLess(self.south(areas['Sydney Harbour']), 0)
+        self.assertEqual(min(x for ring in areas['Sydney Harbour']['r'] for x, _ in ring), round(146.405 * 50000))
 
 
 if __name__ == '__main__':

@@ -9,6 +9,7 @@ cell is published yet. It holds:
 - the source, measured (section 3), and the survey's answers (section 4);
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the two pilot cells, and what they showed (section 4.4);
+- the land strips at the sea, and the rule that closes them (section 4.5);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -18,7 +19,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, and the two pilot cells built locally and checked (29 Dec 2026); no cell published. New South Wales is the next state after Victoria, by the owner's choice. Next: the owner's decision on the land strips at the sea (section 4.4), then the NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the two pilot cells built locally and checked (29 Dec 2026), and the land strips at the sea closed (30 Dec 2026, section 4.5); no cell published. New South Wales is the next state after Victoria, by the owner's choice. Next: the NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -44,6 +45,11 @@ And on the survey, the same day (section 4.2 has the numbers):
 8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it. It does: 18.6 km² (section
    2.2).
 9. **Mainly dry river areas get the same look as the dry lakes.** Shared code, built (core 6.4).
+
+And on the pilots, the same day:
+
+10. **The strips of land colour between NSW's water and the sea are closed,** for New South Wales only. Shared code,
+    built on 30 December (core 6.4; section 4.5).
 
 ## 2. The cells
 
@@ -378,6 +384,8 @@ in `generalname`. The rest are dissipation points, bores, tidal limits, regulato
 - **Lines named RIVER** lie inside river areas for 100 % of their length at Griffith (208 km), 90 % at Corowa (61 km),
   66 % at Sydney (209 km) and 35 % in `S30E151` (799 km).
 - **Salt** can come only from OSM (core 6.4), and only on a lake NSW does not call perennial.
+- **At the sea,** NSW's harbours and river mouths can end short of OSM's coastline. So the adapter sets `join_sea`:
+  where OSM has water between the two, they are stretched to the sea (core 6.4; section 4.5).
 
 **The adapter on six cells** (29 Dec 2026; downloaded and mapped, not built). The downloaded rows equal the counts of
 section 8 in every layer of every cell.
@@ -560,18 +568,19 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
 ### 4.4 The two pilot cells, built locally on 29 Dec 2026
 
 Both are built and checked, and neither is published. They use the OSM extract of 2026-12-29T00:51:57Z and NSW
-Hydrography fetched the same day. Every layer came with the count of section 8.
+Hydrography fetched the same day. Every layer came with the count of section 8. Sydney was built again on 30 December,
+with the land strips at the sea closed (section 4.5). The table shows that file.
 
 | | `S35E146` Griffith | `S34E151` Sydney |
 |---|---|---|
-| File | 3,372,304 bytes | 4,037,064 bytes |
-| Terrain, vectors, names (bytes) | 2,864,525, 479,880, 11,289 | 2,092,360, 1,803,744, 124,503 |
+| File | 3,372,304 bytes | 4,037,112 bytes |
+| Terrain, vectors, names (bytes) | 2,864,525, 479,880, 11,289 | 2,092,360, 1,803,788, 124,503 |
 | Build time and memory (both at once) | 1 min 16 s, 3.0 GB | 2 min 17 s, 3.9 GB |
 | Heights | 102.5 to 469.4 m | -19.3 to 649.6 m |
 | Roads, tracks and paths | 12,704, 7,086 km | 260,497, 22,413 km |
-| Water lines | 10,473, 9,635 km | 21,347, 9,236 km |
+| Water lines | 10,473, 9,635 km | 21,346, 9,236 km |
 | Channels among them | 6,019, 5,282 km | 320, 71 km |
-| Lakes | 8,301, 7,109 ha | 3,780, 31,502 ha |
+| Lakes | 8,301, 7,109 ha | 3,780, 31,514 ha |
 | River areas | 114, 4,088 ha | 395, 14,986 ha |
 | Wetlands | 74, 4,441 ha | 133, 1,126 ha |
 | Sea | none | 53 pieces, 587,921 ha |
@@ -605,23 +614,11 @@ about 5 to 8 MB. That is an estimate.
 - **Not run:** the Android checks, the publish check and a download from GitHub's machines. Speed on a phone is not
   measured.
 
-**What the pilots showed.** Three things need the owner's decision, since each is shared code:
+**What the pilots showed.** Three things. The first is fixed. The other two wait for the owner's decision, since the
+app is shared code:
 
-1. **A strip of land colour lies across the mouth of Sydney Harbour.** NSW's harbour ends up to 63 m short of the line
-   where OSM's sea begins, along 2.2 km. The Sydney cell has 6 such strips (10.35 ha): the Heads 9.23 ha, Patonga Creek
-   0.45, Narrabeen Lagoon 0.40, Swansea Channel 0.10, Pittwater 0.09 and the Hawkesbury River 0.08.
-   - **Victoria has them too.** The two coastal cells of the golden test were measured: `S39E144` has 5 (3.75 ha, the
-     largest at Barwon Heads, 2.53 ha), and `S39E140` has 1 (the Glenelg's mouth at Nelson, 4.90 ha). Its other coastal
-     cells were not.
-   - **Proposed:** where OSM has water between the state's water and the sea, wider than 6 m, stretch the state's outline
-     to the sea. The rule is switched on source by source, so Victoria stays as it is.
-   - **Tried on a copy, not in the code:** no strip is left. 8 of 4,361 outlines change and none is added; two pieces of
-     one creek line become one; Sydney Harbour goes from 2,709.4 to 2,719.7 ha; the file grows by 40 bytes. Griffith is
-     identical, and so are the 5 golden cells.
-   - The trial rule: take the OSM water that touches both the sea and the state's water, and cut both away from it. Drop
-     what is narrower than 6 m, where the two maps only draw a shore differently. Join each piece left to the lake or
-     river area it touches most, with 4 m of overlap.
-   - It is best settled before the coast is built, because it changes the files.
+1. **A strip of land colour lay across the mouth of Sydney Harbour.** NSW's harbour ends up to 63 m short of the line
+   where OSM's sea begins, along 2.2 km. Closed on 30 December, with the other strips of the coast: section 4.5.
 2. **The names of the big rivers do not show.** On the Murrumbidgee and on Melbourne's Yarra the name was on screen in 0
    of 6 views, at zoom 12 and at zoom 13. At zoom 12 the rivers wind too tightly: a name may bend 30° at most, and with
    that limit off it shows in 3 of 6 views. From zoom 13 the app leaves the name out where a river is drawn as an area.
@@ -633,6 +630,73 @@ about 5 to 8 MB. That is an estimate.
 **Harbours held as lakes look right otherwise:** they carry their names (Sydney Harbour, Middle Harbour, North Harbour,
 Botany Bay, Broken Bay, Brisbane Water, Lake Macquarie, Tuggerah Lake). Lakes are a slightly stronger blue than the sea,
 so a faint change of blue marks the Heads. A thin line shows where one named water ends and the next begins.
+
+### 4.5 The land strips at the sea, closed on 30 Dec 2026
+
+The map takes the sea from OSM, and the harbours and rivers from NSW. OSM draws its coastline straight across a
+harbour or a river mouth, and NSW's water can end short of that line. What lies between was drawn as land.
+
+**The rule** (core 6.4, `stretch_to_sea` in `pipeline/hydro.py`): where OSM has water between the two, NSW's lake or
+river area is stretched to the sea. A source's adapter switches it on, and only NSW's does. The owner agreed to it on
+29 December 2026.
+
+**The whole coast was measured,** 18 cells, with and without the rule, on the pilots' OSM extract and NSW's data of
+the same day. A strip counts from 6 m wide and 100 m². 14 cells have strips; `S31E152`, `S32E159`, `S34E150` and
+`S38E150` have none.
+
+| Cell | Strips | ha | The biggest (ha) |
+|---|---|---|---|
+| `S29E153` | 3 | 0.48 | Mooball Creek 0.2 |
+| `S30E153` | 4 | 7.61 | Corindi River 3.8, Station Creek 2.4 |
+| `S31E153` | 14 | 57.47 | Moonee Creek 24.6, Nambucca River 14.2 |
+| `S32E152` | 3 | 3.45 | Manning River 3.2 |
+| `S32E153` | 1 | 1.38 | Korogoro Creek |
+| `S33E151` | 2 | 0.86 | Hunter River 0.8 |
+| `S33E152` | 3 | 2.00 | Khappinghat Creek 1.8 |
+| `S34E151` | 7 | 10.37 | Sydney Heads 9.2 |
+| `S35E150` | 3 | 1.84 | Lake Illawarra 1.2 |
+| `S35E151` | 3 | 23.26 | Port Hacking 23.2 |
+| `S36E150` | 10 | 11.04 | Durras Lake 6.4, Tabourie Creek 2.7 |
+| `S37E149` | 3 | 0.63 | Nelson Lagoon 0.4 |
+| `S37E150` | 3 | 4.34 | Tuross Lake 3.9 |
+| `S38E149` | 6 | 2.52 | Nadgee River 1.5 |
+| **All** | **65** | **127.26** | |
+
+**With the rule:**
+
+- **No strip is left between the two waters.** Of the 127.26 ha, 126.19 ha is now water. The other 1.07 ha is still
+  land, along the banks:
+  - 0.48 ha is two pieces up to 20 m wide, at Patonga Creek (0.33) and Korogoro Creek (0.15). They lie 105 and 388 m
+    from the sea. NSW draws many banks a little differently from OSM, and the rule leaves them alone.
+  - 0.59 ha is slivers under 5 m wide.
+- **17 thin lines of land are left where the two waters meet** (13 before), all under 5 m wide, since the rule leaves
+  alone what is under 6 m. The biggest is the thin end of the strip at Swansea: 4.5 m wide and 69 m long.
+- **67 outlines change** in the 14 cells. None is added and none is removed.
+- **No strip reaches a cell edge.** The nearest is 91 m away (Cararma Creek, `S36E150`).
+- **Some mouths are closed by sand at times,** as lagoon mouths on this coast are (Narrabeen Lagoon, Durras Lake). OSM
+  draws them open, so the map now does too.
+- **`S38E149` is shared with Victoria.** It was measured with NSW's water alone.
+
+**Sydney, built again** (locally, not published): 4,037,064 bytes before, 4,037,112 after.
+
+- 8 of 4,361 outlines change. Sydney Harbour goes from 2,709.4 to 2,720.1 ha, Narrabeen Lagoon from 229.6 to 230.2 ha,
+  and the other six by less than 0.2 ha each.
+- One creek line of 21,347 is joined to its neighbour. The roads, the points, the sea and the terrain are identical.
+- The 26 known sea places are right, in the extract and in the file. 0 external requests.
+
+**Griffith** comes out identical, and so do the 5 golden cells.
+
+**Two faults in the first version of the rule** were found on the way. Both are fixed and have a test:
+
+- In `S38E149` it followed the Genoa River inland for 52 km and drew 328 ha: OSM has that river as an area, NSW as a
+  line. Now it closes nothing more than 1 km from the sea. The real strips reach 0.7 km at most.
+- Where both maps have a line of land under 3 m wide between a strip and the state's water, the strip could have been
+  joined to a lake elsewhere. This happened in none of the cells.
+
+**Victoria has such strips too.** Its two coastal cells in the golden test were measured: `S39E144` has 5 (3.75 ha,
+the largest at Barwon Heads, 2.53 ha), and `S39E140` has 1 (the Glenelg's mouth at Nelson, 4.90 ha). Its other coastal
+cells were not measured. The rule is off for Vicmap, so Victoria's files stay as they are. Switching it on would
+change the golden files, and Victoria's coastal cells would have to be built again. That is the owner's decision.
 
 ## 5. Border specifics
 
@@ -689,7 +753,8 @@ so a faint change of blue marks the Heads. A thin line shows where one named wat
      Melbourne.
 
    Run every gate in core section 10, compare the size with similar Victorian cells, look at both in the app,
-   and report. *Done, 29 Dec 2026:* section 4.4. The owner decides on the three things found there.
+   and report. *Done, 29 Dec 2026:* section 4.4. The land strips found there are closed (section 4.5). The names of
+   the big rivers and the brown rings on the harbour wait for the owner's decision.
 6. **The NSW-only cells,** with Lord Howe Island and the 2 cells with a strip of South Australia: 73 in all, less the
    pilots. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run: the
    publish check, and edge joins against every built neighbour.
