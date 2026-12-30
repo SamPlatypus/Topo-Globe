@@ -674,11 +674,15 @@ still kept by hand **[by hand]**, as `CLAUDE.md` says.
 |---|---|---|---|
 | 1 | A published file is replaced only when a run names it on purpose, after the owner agreed, and the file it replaces is kept first. | no push trigger; a state code or `all` only with `confirm_many` ticked; each file it replaces is kept on the archive release `regions-archive` before the overwrite | dispatching only the ids the owner agreed for those exact cells (`all` only on the owner's word) |
 | 2 | One publish at a time, across all branches. | one concurrency group for the repository, `regions-publish` | – |
-| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built, and on every pull request that touches `pipeline/**` (workflow Golden) | the owner's review of the pull request |
+| 3 | A state session changes only its own parts (13.2). A change to shared code needs proof that Victoria comes out identical, plus the owner's approval. | the golden test, before anything is built | the golden test on every pull request that touches `pipeline/**` (workflow Golden, started by hand, see below); the owner's review of the pull request |
 | 4 | One national release, one index, one download page. | release `regions-v1`, titled "Australia regions" since 30 Dec 2026; one `regions-index.json`; the page and the app's grid read the national catalogue (12.4) | – |
 
 The golden test reads its saved inputs from the prerelease `golden-v1` (section 10). If that release or its asset
 is missing, the golden step fails, and with it every Regions run.
+
+**On a pull request the golden test has to be started by hand.** GitHub starts no workflow for a pull request whose
+newest commit says `[skip ci]`, and all our commits do (seen on pull request #1, 30 Dec 2026). So dispatch the Golden
+workflow on its branch, after the last push. It publishes nothing.
 
 How to ship a change to published cells:
 
@@ -718,7 +722,7 @@ How to ship a change to published cells:
 | Publish check | in every Regions run **[step 2]**, plus the section compare by hand (9.4 step 5) | the downloaded file equals the one built, and its SHA-256 its index entry; the other entries are unchanged; the sections equal the local build's when both read the same data |
 | Size | the release itself | reported from the published file, not the local build |
 | Content compare **[proposed]** | today a scratch script; to become `tools/checks/compare-regions.mts` | the old and new file compared per class (features, km, ha, bytes), and the changes explained |
-| Golden test **[step 2]** | `python pipeline/golden.py`: in every Regions run before the build, and in the Golden workflow on pull requests. Five Victorian cells (`S39E144`, `S36E142`, `S36E146`, `S39E140`, `S37E143`) rebuilt from saved inputs: the OSM cut and the raw Vicmap layers, 47.4 MB as `golden-inputs-v1.tar.xz` on the prerelease `golden-v1` | each `<ID>_vectors.json` has the SHA-256 in `pipeline/golden.json`. `--update` rewrites them, only after the owner agreed to the change in Victoria's files |
+| Golden test **[step 2]** | `python pipeline/golden.py`: in every Regions run before the build, and in the Golden workflow, started by hand for a pull request (9.4). Five Victorian cells (`S39E144`, `S36E142`, `S36E146`, `S39E140`, `S37E143`) rebuilt from saved inputs: the OSM cut and the raw Vicmap layers, 47.4 MB as `golden-inputs-v1.tar.xz` on the prerelease `golden-v1` | each `<ID>_vectors.json` has the SHA-256 in `pipeline/golden.json`. `--update` rewrites them, only after the owner agreed to the change in Victoria's files |
 | Edge-match report **[step 2]** | `<ID>_edges.json` from every build with `--neighbours` (11.3); in the Regions run's artifact | terrain within each neighbour's DEM error; every crossing joined, or listed with its position |
 
 **Reporting standard** (how results are handed over):
@@ -1348,6 +1352,8 @@ gh api repos/SamPlatypus/Topo-Globe/releases/tags/regions-archive --jq '.assets[
 # dispatch (push with [skip ci] first); a state code or all also needs -F 'inputs[confirm_many]=true'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/regions.yml/dispatches -f ref=<branch> -f 'inputs[regions]=S39E144'
 gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/app.yml/dispatches -f ref=<default branch>
+# the golden test for a pull request, after the last push to its branch
+gh api -X POST repos/SamPlatypus/Topo-Globe/actions/workflows/golden.yml/dispatches -f ref=<branch>
 gh api "repos/SamPlatypus/Topo-Globe/actions/runs?branch=<branch>&per_page=5"
 
 # publish check by hand (the Regions workflow runs it too): the file and the index as published
@@ -1396,7 +1402,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `src/main.ts`, `src/app/platform.ts`, `android/…/TopoNativePlugin.java` | app, file picker import, storage |
 | `scripts/build_world.py` | globe base map |
 | `scripts/build-pages.mjs` | download page |
-| `.github/workflows/regions.yml`, `app.yml`, `golden.yml` | CI: publishing, the app, the golden test on pull requests |
+| `.github/workflows/regions.yml`, `app.yml`, `golden.yml` | CI: publishing, the app, the golden test for pull requests |
 | `tests/e2e/*` | done-checks, release download helper, static server |
 | `tests/unit/*.test.ts` | app unit tests, and the edge-matching rules |
 | `tools/checks/*` | region checks (see its README) |
