@@ -140,7 +140,7 @@
     {"id": "S32E151", "name": "Nundle, Nowendoc & Polblue", "file": "nsw_S32E151.topo", "builtBy": "NSW", "land": {"NSW": 10534}},
     {"id": "S32E152", "name": "Port Macquarie, Kempsey & Taree", "file": "nsw_S32E152.topo", "builtBy": "NSW", "land": {"NSW": 9084}},
     {"id": "S32E153", "name": "Hat Head Coast", "file": "nsw_S32E153.topo", "builtBy": "NSW", "land": {"NSW": 52}},
-    {"id": "S32E159", "name": "Lord Howe Island & Balls Pyramid", "file": "nsw_S32E159.topo", "builtBy": null, "land": {"NSW": 16}, "include": ["NSW"], "heights": "nswelevation"},
+    {"id": "S32E159", "name": "Lord Howe Island & Balls Pyramid", "file": "nsw_S32E159.topo", "builtBy": "NSW", "land": {"NSW": 16}, "include": ["NSW"], "heights": "nswelevation"},
     {"id": "S31E141", "name": "Packsaddle & Broughams Gate", "file": "nsw_S31E141.topo", "builtBy": "NSW", "land": {"NSW": 10637, "SA": 5.8}},
     {"id": "S31E142", "name": "Koonenberry Mountain & Cobham Lake", "file": "nsw_S31E142.topo", "builtBy": "NSW", "land": {"NSW": 10642}},
     {"id": "S31E143", "name": "White Cliffs & Peery Lake", "file": "nsw_S31E143.topo", "builtBy": "NSW", "land": {"NSW": 10642}},
