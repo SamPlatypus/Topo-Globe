@@ -11,6 +11,7 @@ published on 30 December 2026. It holds:
 - the two pilot cells, and what they showed (section 4.4);
 - the land strips at the sea, and the rule that closes them (section 4.5);
 - the first publish, the mark in the catalogue, the merge and app 0.1.27 (section 4.6);
+- the first 20 inland cells (section 4.7);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -20,7 +21,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6): 2 of the 83 new cells. All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). New South Wales is the next state after Victoria, by the owner's choice. Next: the NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7): 22 of the 83 new cells are built, 61 are left. The marks of these 20 are on this session's branch and wait for a pull request. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 51 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -754,6 +755,97 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
 
 **Not changed:** `README.md` and `CLAUDE.md` still describe Victoria as the only state built.
 
+### 4.7 The first 20 inland cells, 30 Dec 2026
+
+The owner agreed to build and publish 20 cells in one run: `S33E141` to `S33E148`, `S34E141` to `S34E148`, `S35E144`,
+`S35E145`, `S35E147` and `S35E148`. They fill the block between Victoria's cells, the Griffith pilot and 32°S.
+`S33E141` and `S34E141` are the two cells with a strip of South Australia (section 5). None was published before, so
+no file was replaced.
+
+**A trial came first,** because a published file may only be replaced with the owner's agreement. All 20 were built in
+this session's container and checked before the run: 20 of 20 in 4 min 50 s, four at a time, 68,367,552 bytes.
+
+**The run:** Regions run #57 (52670822069) from this branch at commit `c1f6b5e`, 03:25 to 03:41 UTC, 15 min 30 s: 2
+min 34 s for the OSM download and 11 min 18 s for the 20 cells.
+
+- **Before the build:** 105 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
+- **NSW's service:** every layer of every cell came with the count of section 8, at the first try.
+- **The release** went from 43 to 63 files, and the index from 42 to 62 entries. The 42 region files that were there
+  (id, size, date, digest) and their index entries are unchanged.
+- **The files,** downloaded again, equal their index entries (SHA-256), 20 of 20.
+- **Against the trial:** the OSM extract is 20.5 hours newer (2026-12-29T21:22:51Z, the same as the pilots'). In 19
+  files terrain, vectors and names are byte for byte the same. In Dubbo's (`S33E148`) 14 pieces of road, 0.30 km on
+  the Newell Highway's bridges, have another name or none. All 20 have the size of the trial's.
+
+| Cell | Bytes | Roads and tracks | Waterways | Water areas | Of these mainly dry | Points |
+|---|---|---|---|---|---|---|
+| `S33E141` | 2,979,776 | 396, 645 km | 16,921, 10,144 km | 971, 6,175 ha | 164, 2,936 ha | 18 |
+| `S33E142` | 3,330,744 | 553, 908 km | 4,613, 3,935 km | 885, 73,100 ha | 115, 20,021 ha | 31 |
+| `S33E143` | 2,816,624 | 154, 701 km | 5,123, 3,038 km | 963, 37,605 ha | 201, 30,105 ha | 5 |
+| `S33E144` | 3,515,736 | 312, 826 km | 3,794, 2,207 km | 1,081, 28,457 ha | 113, 27,259 ha | 5 |
+| `S33E145` | 4,059,952 | 297, 1,004 km | 7,022, 6,800 km | 899, 2,352 ha | 88, 1,766 ha | 19 |
+| `S33E146` | 3,888,336 | 1,048, 1,841 km | 8,726, 8,593 km | 3,015, 1,573 ha | 23, 117 ha | 18 |
+| `S33E147` | 3,313,296 | 2,898, 3,553 km | 4,447, 5,454 km | 9,000, 9,049 ha | 19, 979 ha | 59 |
+| `S33E148` | 4,446,672 | 12,151, 5,568 km | 15,697, 14,127 km | 13,592, 7,679 ha | 6, 56 ha | 228 |
+| `S34E141` | 3,324,760 | 455, 1,219 km | 6,644, 3,176 km | 1,475, 56,567 ha | 283, 40,034 ha | 14 |
+| `S34E142` | 3,558,856 | 319, 1,224 km | 3,563, 2,375 km | 905, 26,074 ha | 51, 8,063 ha | 4 |
+| `S34E143` | 2,976,816 | 377, 1,110 km | 4,810, 2,304 km | 1,216, 143,416 ha | 121, 143,108 ha | 34 |
+| `S34E144` | 2,104,528 | 248, 973 km | 1,835, 3,266 km | 2,186, 60,763 ha | 268, 38,965 ha | 12 |
+| `S34E145` | 2,865,928 | 1,129, 2,042 km | 3,698, 4,578 km | 2,447, 27,032 ha | 154, 5,994 ha | 39 |
+| `S34E146` | 3,312,152 | 3,187, 3,830 km | 5,221, 5,784 km | 6,806, 10,642 ha | 14, 407 ha | 104 |
+| `S34E147` | 3,302,744 | 5,258, 4,861 km | 5,964, 7,104 km | 10,840, 29,027 ha | 73, 11,097 ha | 112 |
+| `S34E148` | 4,712,280 | 11,567, 6,156 km | 17,633, 14,885 km | 18,214, 7,624 ha | 2, 65 ha | 276 |
+| `S35E144` | 2,475,264 | 1,094, 1,435 km | 9,297, 8,728 km | 4,029, 62,240 ha | 160, 22,833 ha | 59 |
+| `S35E145` | 2,673,112 | 1,778, 2,445 km | 8,252, 8,640 km | 4,488, 54,653 ha | 237, 16,848 ha | 51 |
+| `S35E147` | 3,666,024 | 6,754, 5,966 km | 9,995, 9,473 km | 16,454, 3,875 ha | 6, 22 ha | 118 |
+| `S35E148` | 5,043,952 | 8,519, 5,280 km | 25,021, 18,225 km | 17,413, 7,903 ha | 0, 0 ha | 201 |
+| **All 20** | **68,367,552** | **58,494, 51,585 km** | **168,276, 142,836 km** | **116,879, 655,803 ha** | **2,098, 370,676 ha** | **1,407** |
+
+Heights go from −22.1 m to 1,394.3 m, and the terrain is within 1 m everywhere. The −22.1 m is right: it is the open
+pit of the Cowal gold mine (147.407°E, 33.637°S, `S34E147`).
+
+**The edges,** checked on the published files: 38, of them 31 between New South Wales cells and 7 with Victoria.
+
+- **Terrain:** no step is over the tolerance. The largest is 0.999 m between New South Wales cells and 0.25 m at
+  Victoria's.
+- **Roads:** 644 of 645 crossings join. The one that does not is Wilesmiths Lane (`S35E147` to `S35E146`, 146.97732°E,
+  34.25822°S). It leaves the Griffith cell for exactly two points, and the encoder protects the points at an edge only
+  where a piece of road ends there, so Griffith's file has dropped this one. The two files do share the lane's next
+  point (147.00226°E), and a route over the lane works (3.09 km). Not changed: shared code, and a frozen edge rule.
+  Four more routes were planned across edges in the public app, three of them into Victoria (Coolamon Road, Cobb
+  Highway and Hatfield Penarie Road): all pass.
+- **Waterways between New South Wales cells:** all 1,143 ends join.
+- **Waterways at Victoria's edges:** 121 of 248 ends join, 127 do not:
+  - 91 old lines stop 2 to 88 m short of the edge, half of them within 25 m. 88 of them are on one edge, `S35E147`
+    with `S36E147`: Houlaghans, Claris, Billabong, Wantiool, Gap and Reedy Creek, and others without a name;
+  - 21 are centrelines inside water areas, where no gap shows;
+  - 15 have no old line within 100 m.
+- **Lakes and river areas between New South Wales cells:** 464 stretches of water lie on an edge, counted from both
+  sides. 446 have water on the other side, all with the same look. The other 18 are 17 to 44 m wide, where a dam or a
+  creek ends at the edge.
+- **Lakes and river areas at Victoria's edges:** 82 of 90 stretches have water on the other side. But at 16 places
+  (16.9 km of edge) a lake is sand on the new side and blue on the old. The widest is a lake without a name at
+  143.514°E, 34°S: 2,571 ha of sand against 3,149 ha of blue, on 6.3 km. The old files hold Vicmap's water, which does
+  not say that these lakes are mainly dry. Of the 8 stretches without a partner, 7 are on the new side and 31 to 159 m
+  wide. The eighth is a river area of 71 ha in the old file `S35E143` that ends straight at the edge, at 34.088°S;
+  NSW's data has no water there.
+
+The gaps and the two colours can only go when the 14 shared cells are rebuilt with NSW's water (section 6, step 7).
+
+**Seen on the way:**
+
+- Lake Wyangala stops 87 m south of the edge between `S34E148` and `S35E148`. That is right: the rest of its southern
+  arm lies east of 149°E, in cells that are not built yet.
+- `tools/checks/salt-lakes.mts` calls 2 of the 2,098 mainly dry pieces BAD (`S35E144` and `S35E145`). Both are drawn
+  right. The tool looks for an unnamed lake at the middle of its box, and in a winding lake that point is dry land.
+  Tested on the bank, all 2,098 are right. Not changed: a shared tool.
+- **Not run:** the Android checks with these cells.
+
+**After the publish, the same day:** the 20 cells carry `builtBy: "NSW"` in the catalogue, on this branch. So the
+catalogue has 62 built cells: Victoria's 40 and 22 of New South Wales. Later runs fit their cells to these. With the
+marks, 105 pipeline tests, the golden test (5 of 5 cells identical), 47 app tests, the type check and the browser
+done-check (18 of 18) pass.
+
 ## 5. Border specifics
 
 - **Victoria:**
@@ -816,6 +908,8 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
    pilots: 71. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run:
    the publish check, and edge joins against every built neighbour. Then mark its cells as built (step 9), before the
    next run: a run fits its cells only to neighbours that carry the mark.
+   *The first 20 were published on 30 Dec 2026* (section 4.7). 51 are left: 48 of New South Wales alone, with Lord
+   Howe Island among them, and `S30E141`, `S31E141` and `S32E141` with slivers of South Australia under 15 km².
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
    2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (section 2.1; core 12.2). The
@@ -827,9 +921,9 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
 8. **The 7 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
    **and the ACT and Jervis Bay cells,** as decided in section 5.
 9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first cells.
-   *Done for the pilots, 30 Dec 2026* (section 4.6). The app's grid, outline and welcome line ("Victoria and New South
-   Wales"), the "not loaded yet" file names and the download page follow from the catalogue. Still shared code (rule 3
-   of core 9.4):
+   *Done for the pilots (section 4.6) and the first 20 inland cells (section 4.7), 30 Dec 2026.* The app's grid,
+   outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file names and the download page
+   follow from the catalogue. Still shared code (rule 3 of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
      and Lord Howe Island 159°E;
    - one lake of the globe's own map: below zoom 10 it draws Garnpung Lake blue, and that blue shows as an edge behind
