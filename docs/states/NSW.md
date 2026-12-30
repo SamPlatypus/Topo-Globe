@@ -23,7 +23,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11): 59 of the 83 new cells are built, 24 are left. Their marks go in with pull request #5. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 14 NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11): 59 of the 83 new cells are built, 24 are left. Their marks are on the default branch (pull request #5) and in the public app 0.1.34 since the same day. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 14 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -1224,13 +1224,17 @@ external requests. `S34E150`, with western Sydney, is the third largest file of 
 
 **After the publish, the same day:** the 13 cells carry `builtBy: "NSW"` in the catalogue. It has 99 built cells:
 Victoria's 40 and 59 of New South Wales. With the marks, 107 pipeline tests, the golden test (5 of 5 cells identical),
-47 app tests, the type check and the browser done-check (18 of 18) pass. The marks go into the default branch with pull
-request #5, and into the app with the App run after its merge.
+47 app tests, the type check and the browser done-check (18 of 18) pass. The owner merged the marks into the default
+branch with pull request #5 (30 Dec 2026, 14:41 UTC, `4b13c4e`).
 
 **The download page** was refreshed as `CLAUDE.md` asks, by App run #33 (52761092077) from the default branch, 13:35 to
 13:43 UTC. It lists 99 files (86 before). All 99 rows show the size of the published file, and every link is the
 release's own. The run made app 0.1.33 (4,709,522 bytes; browser 18 of 18, Android 18 of 18). Its web files are the same
 as in 0.1.31, because the run came before the merge of the marks: its globe shows 86 cells as built.
+
+**The app with the marks** is 0.1.34 (4,709,526 bytes; browser 18 of 18, Android 18 of 18), made by App run #34
+(52772543656), started by hand after the merge, 14:42 to 14:50 UTC. Its globe shows all 99 built cells, and the app
+inside the public APK is the same as this branch's local build.
 
 ## 5. Border specifics
 
