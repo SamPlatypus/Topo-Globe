@@ -1097,6 +1097,14 @@ The 35 cells took 30 min 16 s.
   rule of section 4.5 stretches one of them to the sea.
 - **Not run:** the Android checks with these cells.
 
+**The download page** was refreshed as `CLAUDE.md` asks, by App run #32 (52748524952) from the default branch, 12:19 to
+12:29 UTC. All 86 rows show the size of the published file, and every link is the release's own. The run made app 0.1.32
+(4,709,526 bytes; browser 18 of 18, Android 18 of 18). Its web files are the same as in 0.1.31, so nobody needs the new
+app for these cells. The date in the rows of the 35 cells is the same as before, because both builds are of 30 December.
+
+**Not on the default branch yet:** the adapter with both changes is on this session's branch. A run from the default
+branch would build these cells without the swamps and the river links.
+
 ### 4.10 Victoria's wet and dry codes, 30 Dec 2026
 
 A note from the Victoria session: Vicmap's water areas (`hy_water_area_polygon`) have a field `waterbody_state`, with
