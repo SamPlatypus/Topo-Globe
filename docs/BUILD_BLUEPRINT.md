@@ -259,7 +259,7 @@ run only.
 **Retention.**
 - **[built]** Release assets are uploaded with `--clobber`: a rebuilt file replaces the old one.
 - **[step 2]** Before it does, the Regions workflow keeps the current file on the archive release
-  `regions-archive` (a prerelease, created on 30 Dec 2026, empty until a run replaces a file), as
+  `regions-archive` (a prerelease, created on 30 Dec 2026; run #59 put its first 35 files there), as
   `<file stem>.<YYYY-MM-DD>.topo` with the date the file was published, for example
   `vic_S39E144.2026-12-23.topo`. A second copy from the same day gets the time as well
   (`vic_S39E144.2026-12-23-103301.topo`). A bad build can be rolled back without rebuilding from changed inputs (R5).
@@ -404,7 +404,7 @@ split (the golden test, section 10).
 | Classes | Four water line classes (0 river, 1 stream, 2 channel, 3 connector), hierarchy 0–2, and four water area classes (0 lake, 1 sea, 2 river area, 3 wetland). Area class 1 is the sea and only the sea (7.3). |
 | Areas | Clipped to the cell rectangle (`intersection(rect)`), or to the source's zone in a shared cell; pieces under 150 m² dropped; simplified with the source's `AREA_TOL_M`, 3 m for Vicmap (Douglas-Peucker, which drops vertices and never moves them); quantised. |
 | Salt | A lake is salt where the source types it so, or where OSM salt water covers at least half of it. OSM does not turn a lake salt that its own source calls perennial (since 29 Dec 2026, for New South Wales's coastal lakes; Vicmap's adapter gives no such fact, so Victoria is unchanged). |
-| Dry | A lake or a river area its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, and a lake has "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Wetlands are not marked. |
+| Dry | A lake or a river area its source calls mainly dry is marked dry (since 29 Dec 2026). It is drawn sand, and a lake has "(dry)" after its name. A lake that is also salt carries both marks and looks salt. Wetlands are not marked: New South Wales's dry swamps come as mainly dry river areas, because those lie under the creeks (`docs/states/NSW.md` 4.9). |
 | Lakes the hydro leaves out (`osm_only_lakes`) | An OSM lake of 1 ha or more is added, with its OSM name, when hydro water covers less than a fifth of it and hydro flood flats no more than 30 %. What the coastline makes sea is cut off. Bigger lakes go first, and each counts as cover for the rest. Salt ponds are added the same way, as salt pans, from 150 m² up, whatever flats lie under them. |
 | Strips at the sea (`stretch_to_sea`) | The sea ends where OSM draws its coastline across a harbour or a river mouth, and a state's water can end short of that line. Where OSM has water between the two, the state's lake or river area is stretched to the sea. A strip is closed when it is at least 6 m wide and 150 m², lies within 1 km of the sea, and touches both waters (within 3 m). It joins the water it lies against the most, or else the nearest. In a shared cell only what lies in the source's zone counts. It is used only for a source whose adapter asks for it (`join_sea`, 13.4): New South Wales, since 30 Dec 2026. Vicmap's adapter does not, so Victoria is unchanged. |
 | Lines | Merged by class, name and hierarchy, per source; clipped to the cell rectangle (or the source's zone); simplified with the source's tolerance (`LINE_TOL_M`: 4 m for a 1:25 000 source); quantised. A named line loses its name where it runs more than 10 m inside a lake, so no river name floats on a lake. |
@@ -711,7 +711,7 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (105 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (15): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| Pipeline unit tests | `pipeline/test_*.py` (107 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (17): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
 | App unit tests | `tests/unit/*.test.ts` (47 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
@@ -980,7 +980,7 @@ states, not once for each.
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published and merged the same day (pull request #2), the next 24 published the same day (pull request #3) |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published and merged the same day (pull request #2), the next 24 published and merged the same day (pull request #3) |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2

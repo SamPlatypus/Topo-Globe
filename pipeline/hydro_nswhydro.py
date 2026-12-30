@@ -9,8 +9,8 @@ them. The survey answers (core 13.4, measured on 29 December 2026) are in docs/s
 2. Access: FeatureServer queries, 2000 features per page, longitude first, GDA2020. An error comes back as
    HTTP 200 with the error in the body.
 3. Scale: 1:25 000 mapping and newer, with some 1:50 000, so lines are simplified within 4 m and areas within 3 m.
-4. Classes: the tables below. Wetlands and flood flats come from a second service. The source does not mark salt
-   lakes; it does say which lakes are perennial and which are mainly dry.
+4. Classes: the tables below. Wetlands, dry swamps and flood flats come from a second service. The source does not
+   mark salt lakes; it does say which lakes are perennial and which are mainly dry.
 5. Coverage: it stops at the Victorian and the Queensland border, and covers the ACT, Jervis Bay Territory and
    Lord Howe Island.
 6. Recovery after an outage: feature counts per cell (NSW.md section 8).
@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from shapely.affinity import scale
 from shapely.geometry import shape
+from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from hydro import (Area, HydroInput, split_at_lakes, title_case, MAINLY_DRY, PERENNIAL, W_RIVER, W_STREAM, W_CHANNEL,
@@ -43,21 +44,23 @@ LAYERS = {
     'hydroline': (f'{WATER}/5', '1=1', 'classsubtype,hydrotype,relevance,hydroname,hydronametype'),
     'hydroarea': (f'{WATER}/6', '1=1', 'classsubtype,hydrotype,perenniality,hydroname,hydronametype'),
     'ancillaryhydropoint': (f'{WATER}/1', 'ancillaryhydrotype IN (3,4,6)', 'ancillaryhydrotype,generalname'),
-    'dlsarea': (f'{LANDFORM}/5', 'classsubtype IN (2,8)', 'classsubtype,generalname'),
+    'dlsarea': (f'{LANDFORM}/5', 'classsubtype IN (2,8,9)', 'classsubtype,generalname'),
 }
 CRS = 7844              # GDA2020, asked for in the box and in the answer: with two different ones the service moves
 #                         the box by 1.5 m, and the count and the pages differ by a few features
 PAGE = 2000             # the service's limit
 AT_ONCE = 4             # pages asked for at the same time
 
-# (classsubtype, hydrotype) of a HydroLine. The rest is left off the map: connectors (2, 0), which are network links
-# through water bodies, tunnels and siphons (1, 6), and shorelines (3, any).
+# (classsubtype, hydrotype) of a HydroLine. The rest is left off the map: tunnels and siphons (1, 6), and shorelines
+# (3, any).
 NATURAL = {(1, 0), (1, 1)}             # centrelines: undefined, natural watercourse
 CHANNELS = {(1, 3), (1, 4), (1, 5)}    # canal or drain, race, spillway
+LINK = (2, 0)                          # connector: a network link where no channel is mapped, through a water body or
+#                                        over a flood plain. Kept for rivers only (154 km of the Paroo), as Vicmap's
 # classsubtype of a HydroArea: waterbody (natural or man-made), watercourse (river or canal)
 AREA_CLS = {1: A_LAKE, 2: A_RIVER}
 HOLDS_WATER = {1: PERENNIAL, 3: MAINLY_DRY}    # perenniality; 2 is non-perennial
-SWAMP_WET, FLOOD_FLAT = 8, 2                   # classsubtype of a DLSArea; flood flats are not drawn
+SWAMP_WET, SWAMP_DRY, FLOOD_FLAT = 8, 9, 2     # classsubtype of a DLSArea; flood flats are not drawn
 POINT_CLS = {6: P_WATERFALL, 3: P_RAPID, 4: P_SPRING}    # ancillaryhydrotype
 CUT_MIN_M = 5.0         # a scrap of centreline this short, left where a line is cut at a river area, is dropped
 
@@ -85,6 +88,8 @@ def line_class(classsubtype, hydrotype, river=False):
     kind = (classsubtype, hydrotype)
     if kind in NATURAL:
         return W_RIVER if river else W_STREAM
+    if kind == LINK:
+        return W_CONNECTOR if river else None
     return W_CHANNEL if kind in CHANNELS else None
 
 
@@ -171,38 +176,54 @@ def cut_at_areas(line, areas):
     return [(p, inside) for p, inside in pieces if scale(p, kx, ky).length >= CUT_MIN_M]
 
 
+def dry_swamp(name, g, river_areas):
+    """A dry swamp as a mainly dry river area: the one kind of area the app draws in sand and under the creeks, and
+    1,400 km of creeks run through these swamps. The app names no river areas, so a swamp with a name (two in the
+    state) is a mainly dry lake instead. The river areas it overlaps are cut out: the app draws areas in the order of
+    the file's chunks, so the swamp could cover a river area whose middle lies in another chunk."""
+    if river_areas:
+        g = (g if g.is_valid else g.buffer(0)).difference(unary_union(river_areas))
+    return Area(A_LAKE if name else A_RIVER, False, name, g, MAINLY_DRY)
+
+
 def load(prefix):
     """The cell's NSW water from <prefix><layer>.geojson, mapped into the hydro brick's classes."""
     src = HydroInput(SOURCE, STATE, LINE_TOL_M, AREA_TOL_M, join_sea=True)
-    # wetlands first: where one overlaps a river area, the river is drawn over it
+    dry, wet, water, river_areas = [], [], [], []
     for p, g in read(prefix, 'dlsarea'):
+        name = title_case(p.get('generalname') or '')
         if p['classsubtype'] == FLOOD_FLAT:
             src.flats.append(g)
         elif p['classsubtype'] == SWAMP_WET:
-            src.areas.append(Area(A_WETLAND, False, title_case(p.get('generalname') or ''), g))
-    river_areas = []
+            wet.append(Area(A_WETLAND, False, name, g))
+        elif p['classsubtype'] == SWAMP_DRY:
+            dry.append((name, g))
     for p, g in read(prefix, 'hydroarea'):
         cls = AREA_CLS.get(p['classsubtype'])
         if cls is None:
             continue
-        src.areas.append(Area(cls, False, full_name(p['hydroname'], p['hydronametype']), g,
-                              HOLDS_WATER.get(p['perenniality'], '')))
+        water.append(Area(cls, False, full_name(p['hydroname'], p['hydronametype']), g,
+                          HOLDS_WATER.get(p['perenniality'], '')))
         if cls == A_RIVER:
             river_areas.append(g if g.is_valid else g.buffer(0))
     tree = STRtree(river_areas) if river_areas else None
+
+    def near(g):
+        return [river_areas[i] for i in tree.query(g, predicate='intersects')] if tree is not None else []
+
+    # swamps first: where a wet one overlaps a river area, the river is drawn over it
+    src.areas = [dry_swamp(name, g, near(g)) for name, g in dry] + wet + water
     for p, g in read(prefix, 'hydroline'):
         kind = p['classsubtype'], p['hydrotype']
         cls = line_class(*kind, is_river(p['hydroname'], p['hydronametype']))
         if cls is None:
             continue
         name, hier = full_name(p['hydroname'], p['hydronametype']), hierarchy(p['relevance'])
+        if kind == LINK:
+            cls, hier = inside_area(W_RIVER, hier)    # shown from the same zoom as its river
         in_area = inside_area(cls, hier)
         for line in getattr(g, 'geoms', [g]):
-            pieces = [(line, False)]
-            if kind in NATURAL and tree is not None:
-                near = [river_areas[i] for i in tree.query(line, predicate='intersects')]
-                if near:
-                    pieces = cut_at_areas(line, near)
+            pieces = cut_at_areas(line, near(line)) if kind in NATURAL else [(line, False)]
             for piece, inside in pieces:
                 as_drawn = in_area if inside else (cls, hier)
                 if as_drawn:
