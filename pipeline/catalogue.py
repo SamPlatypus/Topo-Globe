@@ -154,6 +154,9 @@ def problems(cat=None):
         inc = c.get('include', [])
         if not isinstance(inc, list) or any(code not in c.get('land', {}) for code in inc):
             out.append(f'{cid}: include must list states that have land in the cell')
+        own = c.get('heights')
+        if own and not os.path.exists(os.path.join(ROOT, 'pipeline', f'heights_{own}.py')):
+            out.append(f'{cid}: heights from {own!r}, but there is no pipeline/heights_{own}.py')
         b = c.get('builtBy')
         if b is not None:
             if b not in codes:

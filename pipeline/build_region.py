@@ -8,8 +8,11 @@ cell, through its adapter (hydro_<source>.py; Victoria: Vicmap Hydro from the Da
 roads/tracks/paths/POIs (osmium extract of the region + margin) -> edge matching against the published
 neighbours in --neighbours (edge_match.ts, core 11.3) -> encode_region.ts (same codecs as the app) -> the file
 the catalogue names (src/shared/catalogue.json), e.g. vic_S38E145.topo
+
+A cell with "heights" in the catalogue takes its terrain from that source of its state instead of Copernicus
+(heights_<source>.py, core 6.2): Lord Howe Island alone.
 """
-import argparse, datetime, json, os, shutil, subprocess, sys
+import argparse, datetime, importlib, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -74,9 +77,11 @@ def main():
     os.makedirs(work, exist_ok=True)
     os.makedirs(a.out, exist_ok=True)
     py = sys.executable
-    # 1. DEM
+    # 1. DEM: Copernicus, or in step 3 the state's own heights where the catalogue says so
     dem = os.path.join(work, f'{rid}.f32')
-    run([py, os.path.join(HERE, 'prepare_dem.py'), '--id', rid, '--cache', os.path.join(a.work, 'cop'), '--out', dem])
+    own = cell.get('heights')
+    if not own:
+        run([py, os.path.join(HERE, 'prepare_dem.py'), '--id', rid, '--cache', os.path.join(a.work, 'cop'), '--out', dem])
     # 2. state hydrography, one adapter per built state in the cell
     prefixes = []
     for _, source_id in sources:
@@ -92,6 +97,9 @@ def main():
         osm_small = a.osm
     vec = os.path.join(work, f'{rid}_vectors.json')
     run(vectors_cmd(osm_small, prefixes, (W, S, E, N), vec, zones))
+    if own:  # after the vectors: the sea in them is the coast of these heights
+        run([py, os.path.join(HERE, f'heights_{own}.py'), '--id', rid, '--vectors', vec,
+             '--prefix', os.path.join(work, f'{rid}_{own}_'), '--out', dem])
     if a.neighbours:
         # fit to the published neighbours: within the coarsest tolerance of the cell's water sources
         tol = max(hydro.adapter(source_id).LINE_TOL_M for _, source_id in sources)
@@ -103,6 +111,8 @@ def main():
     # 4. encode
     today = datetime.date.today().isoformat()
     srcs = {'copernicus': 'Copernicus DEM GLO-30 (public COG tiles, AWS open data)'}
+    if own:
+        srcs = {own: importlib.import_module(f'heights_{own}').source_note(today)}
     for source_id, _ in prefixes:
         srcs[source_id] = hydro.adapter(source_id).source_note(today)
     srcs['osm'] = f'OpenStreetMap Australia extract{(" of " + a.osm_date) if a.osm_date else ""}'

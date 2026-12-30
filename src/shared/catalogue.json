@@ -1,5 +1,5 @@
 {
-  "about": "The national catalogue of 1-degree cells (docs/BUILD_BLUEPRINT.md sections 4 and 12.4). One entry per cell, named by its south-west corner like the Copernicus DEM tiles. land: km2 of each state or territory in the cell. A state with less than shareMinKm2 in a cell does not share it (the sliver rule, 12.2), unless the cell names it in include (the owner's exceptions). builtBy: the state session that built the cell, null until it is built. The pipeline, the Regions workflow, the app and the download page all read this file.",
+  "about": "The national catalogue of 1-degree cells (docs/BUILD_BLUEPRINT.md sections 4 and 12.4). One entry per cell, named by its south-west corner like the Copernicus DEM tiles. land: km2 of each state or territory in the cell. A state with less than shareMinKm2 in a cell does not share it (the sliver rule, 12.2), unless the cell names it in include (the owner's exceptions). heights: the source of the cell's terrain where Copernicus is wrong (pipeline/heights_<source>.py). builtBy: the state session that built the cell, null until it is built. The pipeline, the Regions workflow, the app and the download page all read this file.",
   "landSource": "Cells with New South Wales land: Geoscape Administrative Boundaries, State Boundaries, edition of February 2026, km2 on the GRS80 ellipsoid, measured 29 December 2026 (docs/states/NSW.md 2.1). Incorporates or developed using Administrative Boundaries © Geoscape Australia licensed by the Commonwealth of Australia under Creative Commons Attribution 4.0 International licence (CC BY 4.0). The other 25 Victorian cells: Natural Earth 1:10m state outlines, equal-area km2, measured 23 December 2026",
   "shareMinKm2": 15,
   "sample": "S38E145",
@@ -18,7 +18,7 @@
       "prefix": "nsw",
       "hydro": "nswhydro",
       "built": true,
-      "credit": "NSW Hydrography © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au. CC BY 4.0."
+      "credit": "NSW Hydrography, and for the heights of Lord Howe Island the NSW Elevation and Depth theme, © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au. CC BY 4.0."
     },
     {
       "code": "SA",
@@ -140,7 +140,7 @@
     {"id": "S32E151", "name": "Nundle, Nowendoc & Polblue", "file": "nsw_S32E151.topo", "builtBy": "NSW", "land": {"NSW": 10534}},
     {"id": "S32E152", "name": "Port Macquarie, Kempsey & Taree", "file": "nsw_S32E152.topo", "builtBy": "NSW", "land": {"NSW": 9084}},
     {"id": "S32E153", "name": "Hat Head Coast", "file": "nsw_S32E153.topo", "builtBy": "NSW", "land": {"NSW": 52}},
-    {"id": "S32E159", "name": "Lord Howe Island & Balls Pyramid", "file": "nsw_S32E159.topo", "builtBy": null, "land": {"NSW": 16}, "include": ["NSW"]},
+    {"id": "S32E159", "name": "Lord Howe Island & Balls Pyramid", "file": "nsw_S32E159.topo", "builtBy": null, "land": {"NSW": 16}, "include": ["NSW"], "heights": "nswelevation"},
     {"id": "S31E141", "name": "Packsaddle & Broughams Gate", "file": "nsw_S31E141.topo", "builtBy": "NSW", "land": {"NSW": 10637, "SA": 5.8}},
     {"id": "S31E142", "name": "Koonenberry Mountain & Cobham Lake", "file": "nsw_S31E142.topo", "builtBy": "NSW", "land": {"NSW": 10642}},
     {"id": "S31E143", "name": "White Cliffs & Peery Lake", "file": "nsw_S31E143.topo", "builtBy": "NSW", "land": {"NSW": 10642}},
