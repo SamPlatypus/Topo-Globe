@@ -86,7 +86,7 @@ class CatalogueTest(unittest.TestCase):
     def test_victoria_keeps_its_40_cells_and_file_names(self):
         vic = catalogue.ids('VIC', self.cat)
         self.assertEqual(len(vic), 40)
-        self.assertEqual(catalogue.ids('all', self.cat), vic)
+        self.assertEqual(catalogue.ids('all', self.cat)[:40], vic)   # the cells of other states come after them
         for cid in vic:
             self.assertEqual(catalogue.cell(cid, self.cat)['file'], f'vic_{cid}.topo')
 

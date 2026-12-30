@@ -17,7 +17,7 @@
       "name": "New South Wales",
       "prefix": "nsw",
       "hydro": "nswhydro",
-      "built": false,
+      "built": true,
       "credit": "NSW Hydrography © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au. CC BY 4.0."
     },
     {
@@ -98,7 +98,7 @@
     {"id": "S35E143", "name": "Boundary Bend & Murray", "file": "vic_S35E143.topo", "builtBy": "VIC", "land": {"VIC": 933, "NSW": 9255}},
     {"id": "S35E144", "name": "Hay, Maude & Booroorban", "file": "nsw_S35E144.topo", "builtBy": null, "land": {"NSW": 10188}},
     {"id": "S35E145", "name": "Coleambally & Carrathool", "file": "nsw_S35E145.topo", "builtBy": null, "land": {"NSW": 10188}},
-    {"id": "S35E146", "name": "Griffith, Leeton & Narrandera", "file": "nsw_S35E146.topo", "builtBy": null, "land": {"NSW": 10188}},
+    {"id": "S35E146", "name": "Griffith, Leeton & Narrandera", "file": "nsw_S35E146.topo", "builtBy": "NSW", "land": {"NSW": 10188}},
     {"id": "S35E147", "name": "Temora, Junee & Coolamon", "file": "nsw_S35E147.topo", "builtBy": null, "land": {"NSW": 10188}},
     {"id": "S35E148", "name": "Young, Cootamundra & Yass", "file": "nsw_S35E148.topo", "builtBy": null, "land": {"NSW": 10188}},
     {"id": "S35E149", "name": "Goulburn, Crookwell & Taralga", "file": "nsw_S35E149.topo", "builtBy": null, "land": {"NSW": 10188}},
@@ -114,7 +114,7 @@
     {"id": "S34E148", "name": "Parkes, Forbes & Cowra", "file": "nsw_S34E148.topo", "builtBy": null, "land": {"NSW": 10306}},
     {"id": "S34E149", "name": "Orange, Bathurst & Oberon", "file": "nsw_S34E149.topo", "builtBy": null, "land": {"NSW": 10306}},
     {"id": "S34E150", "name": "Blue Mountains, Lithgow & Wollemi", "file": "nsw_S34E150.topo", "builtBy": null, "land": {"NSW": 10306}},
-    {"id": "S34E151", "name": "Sydney, Hawkesbury & Central Coast", "file": "nsw_S34E151.topo", "builtBy": null, "land": {"NSW": 4526}},
+    {"id": "S34E151", "name": "Sydney, Hawkesbury & Central Coast", "file": "nsw_S34E151.topo", "builtBy": "NSW", "land": {"NSW": 4526}},
     {"id": "S33E141", "name": "Burns, Kinalung & Coombah", "file": "nsw_S33E141.topo", "builtBy": null, "land": {"NSW": 10403, "SA": 18}},
     {"id": "S33E142", "name": "Menindee Lakes & Kinchega", "file": "nsw_S33E142.topo", "builtBy": null, "land": {"NSW": 10421}},
     {"id": "S33E143", "name": "Darnick & Manara", "file": "nsw_S33E143.topo", "builtBy": null, "land": {"NSW": 10421}},
