@@ -1055,7 +1055,7 @@ as they are.
   (checked line by line, with the river lines in its lakes). The other rivers get 0.97 km.
 - **Gone:** 40 blue lakes without a name, 498 ha. OSM maps them as lakes, and NSW's data as dry swamps. Where NSW has
   water of its own, OSM's lakes are not added (core 6.4), so these places are now sand. 33 are in `S31E141`.
-- **File size:** +0.9 % for the 35 together. The largest growth is 5.6 % (`S30E141`, with 4,509 swamps).
+- **File size:** +0.8 % for the 35 together. The largest growth is 5.6 % (`S30E141`, with 4,509 swamps).
 
 **Checks:**
 
