@@ -10,7 +10,7 @@ published on 30 December 2026. It holds:
 - how the adapter maps it (section 3.4), and what the owner decided on it (section 4.2);
 - the two pilot cells, and what they showed (section 4.4);
 - the land strips at the sea, and the rule that closes them (section 4.5);
-- the first publish, and what it left open (section 4.6);
+- the first publish, the mark in the catalogue, and what waits for the merge (section 4.6);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -20,7 +20,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published (30 Dec 2026, section 4.6): 2 of the 83 new cells. New South Wales is the next state after Victoria, by the owner's choice. Next: what the first publish left open (section 4.6), then the NSW-only cells (section 6, step 6), each when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6): 2 of the 83 new cells. A first pull request hands this back. New South Wales is the next state after Victoria, by the owner's choice. Next: the merge and one App run (section 4.6), then the NSW-only cells (section 6, step 6), each when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -725,20 +725,29 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
 - **The run also** renamed the release from "Victoria regions (v1)" to "Australia regions", and created the prerelease
   `regions-archive`, which is empty.
 
-**Left open, for the owner to decide:**
+**After the publish, the same day, with the owner's agreement:**
 
-1. **The two cells are not marked as built.** The mark is `built: true` on the state and `builtBy: "NSW"` on both cells.
-   With it one shared test fails: `test_victoria_keeps_its_40_cells_and_file_names` in `pipeline/test_zones.py` says
-   that every built cell is Victoria's (`ids('all') == vic`). That line has to allow the cells of other states. The
-   catalogue check, the app's 47 tests and the types pass with the mark. The globe then shows 42 cells and all of New
-   South Wales highlighted.
-2. **The download page is not refreshed.** The page and the app are built from the default branch, which does not know
-   NSW's credit. Built locally from there, the page lists both files but credits only Victoria's water. Built from this
-   branch with the mark, it names both states and both credits. So this branch has to be merged first.
-3. **The release's text** still says "(Victoria, Australia)" and credits only Vicmap for the water. Each file carries its
-   own credits in its header. The README names only Victoria, its files and its credit too.
-4. **The public app (0.1.26) draws dry lakes as blue water:** the 10 in the Griffith cell (800 ha), Mejum Swamp among
-   them. Its menu does not show NSW's credit. Both come with the next app version built after the merge.
+1. **The cells are marked as built:** `built: true` on the state and `builtBy: "NSW"` on both cells. From now on a run
+   fits new neighbours to these two. The next app version shows 42 cells on the globe, highlights all of New South Wales
+   and says "Victoria and New South Wales".
+2. **One line of a shared test changed with the mark.** `test_victoria_keeps_its_40_cells_and_file_names` in
+   `pipeline/test_zones.py` said that every built cell is Victoria's. Now it says that Victoria's 40 come first. It
+   still fails when a Victorian cell loses its mark, changes its state or its file name, when a new cell is listed among
+   them, and when a 41st is marked as Victoria's (all five tried). The golden test gives 5 of 5 cells identical.
+3. **The release's text** in `pipeline/RELEASE_NOTES.md` names both states and has NSW's credit. The text on GitHub is
+   still the old one, for Victoria alone: GitHub refused the edit, since this session may not change a release (HTTP
+   403), and the Regions workflow sets only the title. The owner has to paste the new text there.
+4. **A pull request** hands the work back now, not after the shared cells as first planned. The app and the download
+   page are built from the default branch, and two of New South Wales's files are public.
+
+**Waiting for the merge,** and then for one App run from the default branch:
+
+- **The download page** lists 40 cells today. Built locally from the default branch as it was, it listed the two new
+  files but credited only Victoria's water. Built from this branch, it names both states and both credits.
+- **The public app (0.1.26)** draws dry lakes as blue water: the 10 in the Griffith cell (800 ha), Mejum Swamp among
+  them. Its menu does not show NSW's credit. The next version has the sand colour and the credit.
+
+**Not changed:** `README.md` and `CLAUDE.md` still describe Victoria as the only state built.
 
 ## 5. Border specifics
 
@@ -800,8 +809,8 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
    decision.
 6. **The NSW-only cells,** with Lord Howe Island and the 2 cells with a strip of South Australia: 73 in all, less the
    pilots: 71. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run:
-   the publish check, and edge joins against every built neighbour. The pilots must be marked as built first (step 9):
-   a run fits its cells only to neighbours that carry the mark.
+   the publish check, and edge joins against every built neighbour. Then mark its cells as built (step 9), before the
+   next run: a run fits its cells only to neighbours that carry the mark.
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
    2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (section 2.1; core 12.2). The
@@ -812,17 +821,17 @@ this session's branch at commit `0e29261`, in 4 min 35 s: 85 s for the OSM downl
    5. Publish in one run (the workflow keeps the old files), and run edge joins.
 8. **The 7 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
    **and the ACT and Jervis Bay cells,** as decided in section 5.
-9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first
-   cells. *Open since 30 Dec 2026:* it needs one line of a shared test (section 4.6). The app's grid, outline and
-   welcome line ("Victoria and New South Wales"), the "not loaded yet" file names and the download page follow from the
-   catalogue. Still shared code (rule 3 of core 9.4):
+9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first cells.
+   *Done for the pilots, 30 Dec 2026* (section 4.6). The app's grid, outline and welcome line ("Victoria and New South
+   Wales"), the "not loaded yet" file names and the download page follow from the catalogue. Still shared code (rule 3
+   of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
      and Lord Howe Island 159°E;
    - one lake of the globe's own map: below zoom 10 it draws Garnpung Lake blue, and that blue shows as an edge behind
      the sand-coloured dry lake of the region file (seen on 29 Dec 2026);
-   - the release notes (`pipeline/RELEASE_NOTES.md`) and the README.
+   - the README.
 10. **Document:** finish this file (facts, build history, limits), and update the README.
-11. **Pull request** when the owner asks for one.
+11. **Pull request** when the owner asks for one. *The first is from 30 Dec 2026* (section 4.6).
 
 ## 7. Open checks
 
