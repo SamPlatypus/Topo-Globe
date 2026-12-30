@@ -1102,8 +1102,8 @@ The 35 cells took 30 min 16 s.
 (4,709,526 bytes; browser 18 of 18, Android 18 of 18). Its web files are the same as in 0.1.31, so nobody needs the new
 app for these cells. The date in the rows of the 35 cells is the same as before, because both builds are of 30 December.
 
-**Not on the default branch yet:** the adapter with both changes is on this session's branch. A run from the default
-branch would build these cells without the swamps and the river links.
+**The adapter** with both changes goes into the default branch with pull request #4. A run from a branch without it
+would build these cells without the swamps and the river links.
 
 ### 4.10 Victoria's wet and dry codes, 30 Dec 2026
 
