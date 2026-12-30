@@ -21,7 +21,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7): 22 of the 83 new cells are built, 61 are left. The marks of these 20 are on this session's branch and wait for a pull request. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 51 NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7): 22 of the 83 new cells are built, 61 are left. The marks of these 20 come with pull request #2. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 51 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -763,7 +763,7 @@ The owner agreed to build and publish 20 cells in one run: `S33E141` to `S33E148
 no file was replaced.
 
 **A trial came first,** because a published file may only be replaced with the owner's agreement. All 20 were built in
-this session's container and checked before the run: 20 of 20 in 4 min 50 s, four at a time, 68,367,552 bytes.
+this session's container and checked before the run: 20 of 20 in 5 min 46 s, up to four at a time, 68,367,552 bytes.
 
 **The run:** Regions run #57 (52670822069) from this branch at commit `c1f6b5e`, 03:25 to 03:41 UTC. The OSM download
 took 2 min 34 s, the 20 cells 11 min 18 s, and the whole run 15 min 30 s.
@@ -834,7 +834,7 @@ The gaps and the two colours can only go when the 14 shared cells are rebuilt wi
 
 **Seen on the way:**
 
-- Lake Wyangala stops 87 m south of the edge between `S34E148` and `S35E148`. That is right: the rest of its southern
+- Lake Wyangala stops 86 m south of the edge between `S34E148` and `S35E148`. That is right: the rest of its southern
   arm lies east of 149°E, in cells that are not built yet.
 - `tools/checks/salt-lakes.mts` calls 2 of the 2,098 mainly dry pieces BAD (`S35E144` and `S35E145`). Both are drawn
   right. The tool looks for an unnamed lake at the middle of its box, and in a winding lake that point is dry land.
@@ -843,17 +843,17 @@ The gaps and the two colours can only go when the 14 shared cells are rebuilt wi
   `S35E145`, and in Victoria's `S38E145` too, so it is not new. Not changed: shared code.
 - **Not run:** the Android checks with these cells.
 
-**After the publish, the same day:** the 20 cells carry `builtBy: "NSW"` in the catalogue, on this branch. So the
-catalogue has 62 built cells: Victoria's 40 and 22 of New South Wales. Later runs fit their cells to these. With the
-marks, 105 pipeline tests, the golden test (5 of 5 cells identical), 47 app tests, the type check and the browser
-done-check (18 of 18) pass.
+**After the publish, the same day:** the 20 cells carry `builtBy: "NSW"` in the catalogue. The marks come to the
+default branch with pull request #2. With them the catalogue has 62 built cells: Victoria's 40 and 22 of New South
+Wales. Later runs fit their cells to these. With the marks, 105 pipeline tests, the golden test (5 of 5 cells
+identical), 47 app tests, the type check and the browser done-check (18 of 18) pass.
 
 **The download page** was refreshed as `CLAUDE.md` asks, by App run #28 (52673177990) from the default branch, 03:42
-to 03:50 UTC. It lists 62 files (42 before). The run made app 0.1.28 (4,709,506 bytes; browser 18 of 18, Android 18 of
-18), whose 7 web files are those of 0.1.27: the marks of the 20 cells are not on the default branch yet. So the app
-opens the new files, but its globe still shows 42 cells as built. That changes with the App run after the next merge.
-Two new files (`S33E148` and `S34E143`), downloaded through the page's own links, equal the index and open in app
-0.1.28.
+to 03:50 UTC. It lists 62 files (42 before). The run made app 0.1.28 (4,709,506 bytes; browser 18 of 18, Android
+18 of 18), whose 7 web files are those of 0.1.27: the marks of the 20 cells were not on the default branch then. So
+0.1.28 opens the new files, but its globe shows 42 cells as built. The next version made after pull request #2 is
+merged shows 62. Two new files (`S33E148` and `S34E143`), downloaded through the page's own links, equal the index and
+open in app 0.1.28.
 
 ## 5. Border specifics
 
