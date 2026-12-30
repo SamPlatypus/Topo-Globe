@@ -54,7 +54,8 @@ class MappingTest(unittest.TestCase):
             self.assertEqual(nsw.line_class(1, typ), hydro.W_CHANNEL)
             self.assertEqual(nsw.line_class(1, typ, river=True), hydro.W_CHANNEL)
         self.assertIsNone(nsw.line_class(1, 6))                     # tunnel, siphon
-        self.assertIsNone(nsw.line_class(2, 0))                     # connector
+        self.assertIsNone(nsw.line_class(2, 0))                     # connector of a creek, or without a name
+        self.assertEqual(nsw.line_class(2, 0, river=True), hydro.W_CONNECTOR)
         self.assertIsNone(nsw.line_class(3, 1))                     # shoreline
         self.assertIsNone(nsw.line_class(None, None))
 
@@ -105,7 +106,7 @@ class LoadTest(unittest.TestCase):
         self.assertEqual((src.source, src.state, src.line_tol_m, src.area_tol_m), ('nswhydro', 'NSW', 4.0, 3.0))
         self.assertTrue(src.join_sea)   # its harbours stop short of the sea (NSW.md 4.5)
         self.assertEqual([(a.cls, a.salt, a.name, a.water) for a in src.areas], [
-            (hydro.A_WETLAND, False, '', ''),
+            (hydro.A_RIVER, False, '', hydro.MAINLY_DRY), (hydro.A_WETLAND, False, '', ''),    # dry swamp, wet swamp
             (hydro.A_LAKE, False, 'Lake Wyangan', hydro.PERENNIAL), (hydro.A_LAKE, False, 'Barren Box Swamp', hydro.MAINLY_DRY),
             (hydro.A_LAKE, False, '', ''), (hydro.A_LAKE, False, 'Top Tank', hydro.PERENNIAL),
             (hydro.A_RIVER, False, 'Murrumbidgee River', hydro.PERENNIAL), (hydro.A_RIVER, False, '', hydro.MAINLY_DRY)])
@@ -150,6 +151,37 @@ class LoadTest(unittest.TestCase):
         a['geometry'] = bow_tie
         src = load(hydroarea=[a], hydroline=[line(LineString([(146.1, -34.55), (146.7, -34.55)]), rel=1)])
         self.assertIn(hydro.W_CONNECTOR, [c for c, _, _, _ in src.lines])
+
+    def test_the_links_of_a_river_are_kept(self):
+        def link(lat, **kw):
+            return line(LineString([(146.1, lat), (146.7, lat)]), sub=2, typ=0, **kw)
+
+        src = load(hydroline=[
+            link(-34.5, rel=3, name='PAROO', name_type='RIVER'), link(-34.51, rel=9, name='EDWARD RIVER / KOLETY'),
+            link(-34.52, rel=3, name='CUTTABURRA', name_type='CREEK'), link(-34.53, rel=3)])
+        # as a river inside a river area: from the zoom its river shows from (hierarchy 2 or 0)
+        self.assertEqual([(c, n, h) for c, n, h, _ in src.lines],
+                         [(hydro.W_CONNECTOR, 'Paroo River', 2), (hydro.W_CONNECTOR, 'Edward River / Kolety', 0)])
+
+    def test_dry_swamps_lie_under_the_creeks_and_beside_the_rivers(self):
+        swamp, river = box(146.2, -34.8, 146.6, -34.4), box(146.5, -34.7, 146.9, -34.5)
+        named = box(146.2, -34.3, 146.4, -34.2)
+        src = load(
+            dlsarea=[feature(swamp, classsubtype=9, generalname=None), feature(named, classsubtype=9, generalname='REEDY LAKE')],
+            hydroarea=[area(river, sub=2, name='WILLANDRA', name_type='CREEK')],
+            hydroline=[line(LineString([(146.1, -34.75), (146.7, -34.75)]), name='MIDDLE', name_type='CREEK')])
+        first, second, third = src.areas
+        self.assertEqual((first.cls, first.name, first.water), (hydro.A_RIVER, '', hydro.MAINLY_DRY))
+        self.assertAlmostEqual(first.geom.area, 0.4 * 0.4 - 0.1 * 0.2)       # without the river area over it
+        self.assertAlmostEqual(first.geom.intersection(river).area, 0)
+        self.assertEqual((second.cls, second.name, second.water), (hydro.A_LAKE, 'Reedy Lake', hydro.MAINLY_DRY))
+        self.assertEqual((third.name, third.geom.area), ('Willandra Creek', river.area))
+        with contextlib.redirect_stderr(io.StringIO()):
+            lines, areas, _ = load_hydro([src], *CELL, LAT)
+        self.assertEqual([(a['c'], a['n'], a.get('d')) for a in areas],
+                         [(hydro.A_RIVER, '', 1), (hydro.A_LAKE, 'Reedy Lake', 1), (hydro.A_RIVER, 'Willandra Creek', None)])
+        # the creek crosses the swamp in one piece and keeps its name there
+        self.assertEqual([(ln['c'], ln['n'], len(ln['p'])) for ln in lines], [(hydro.W_STREAM, 'Middle Creek', 2)])
 
     def test_the_marks_reach_the_file(self):
         """A perennial lake under OSM salt water stays fresh; a mainly dry one is marked dry (hydro.load_hydro)."""
@@ -217,7 +249,7 @@ class FetchTest(unittest.TestCase):
         s = Service(2500)
         self.run_layer(s, 'dlsarea')
         same = {tuple(q[k] for k in ('where', 'geometry', 'inSR', 'outSR', 'spatialRel')) for q in s.queries}
-        self.assertEqual(same, {('classsubtype IN (2,8)', '145.995000,-35.005000,147.005000,-33.995000', '7844', '7844',
+        self.assertEqual(same, {('classsubtype IN (2,8,9)', '145.995000,-35.005000,147.005000,-33.995000', '7844', '7844',
                                  'esriSpatialRelIntersects')})
 
     def test_an_error_inside_an_answer_is_retried(self):

@@ -12,6 +12,7 @@ published on 30 December 2026. It holds:
 - the land strips at the sea, and the rule that closes them (section 4.5);
 - the first publish, the mark in the catalogue, the merge and app 0.1.27 (section 4.6);
 - the first 20 inland cells (section 4.7) and the next 24 (section 4.8);
+- the dry swamps and the links of rivers, in the adapter since 30 December 2026 (section 4.9);
 - the plan (section 6) and the open checks (section 7);
 - the counts of each cell (section 8).
 
@@ -21,7 +22,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. New South Wales is the next state after Victoria, by the owner's choice. The dry swamps and the links of rivers were added to the adapter later that day; the 35 published cells they change are rebuilt locally and wait for the owner's agreement (section 4.9). Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -43,7 +44,8 @@ And on the survey, the same day (section 4.2 has the numbers):
 
 5. **Mainly dry lakes get a look of their own,** with "(dry)" after the name. Shared code, built (core 6.4).
 6. **A lake that its own source calls perennial is not turned salt by OSM.** Shared code, built (core 6.4).
-7. **Wetlands and flood flats come from the second service,** without the dry swamps. Built into the adapter.
+7. **Wetlands and flood flats come from the second service,** without the dry swamps (until 30 December: see 11).
+   Built into the adapter.
 8. **`S29E148` (Mungindi) becomes the 97th cell,** if the official boundary confirms it. It does: 18.6 km² (section
    2.2).
 9. **Mainly dry river areas get the same look as the dry lakes.** Shared code, built (core 6.4).
@@ -52,6 +54,11 @@ And on the pilots, the same day:
 
 10. **The strips of land colour between NSW's water and the sea are closed,** for New South Wales only. Shared code,
     built on 30 December (core 6.4; section 4.5).
+
+And on 30 December 2026, after the first 44 inland cells:
+
+11. **The dry swamps are drawn, in sand, and the links of rivers are drawn,** so that the Paroo River has no gaps when
+    zoomed out. Built into the adapter; no shared code changed (sections 3.4 and 4.9).
 
 ## 2. The cells
 
@@ -364,13 +371,15 @@ in `generalname`. The rest are dissipation points, bores, tidal limits, regulato
 | Other centreline inside one, `relevance` 1–6 | 3 connector, from zoom 9 to 13 |
 | Other centreline inside one, the rest | left out: the area shows it |
 | Canal, drain, race, spillway | 2 channel, never cut |
-| Connector, tunnel, siphon, shoreline | left out, as Vicmap's other connectors (section 4.8 has the links of the Paroo River) |
+| Connector of a RIVER (a link where no channel is mapped) | 3 connector, shown from the same zoom as the river, up to zoom 13, as Vicmap's `connector_river` (section 4.9) |
+| Other connector, tunnel, siphon, shoreline | left out, as Vicmap's other connectors |
 | `relevance` 1–6; 7; the rest | hierarchy 2; 1; 0 |
 | Waterbody, natural or man-made | 0 lake, with the perennial and the mainly dry ones marked as such (core 6.4) |
 | River area, canal area | 2 river area, with the mainly dry ones marked as such (core 6.4) |
 | Swamp, wet | 3 wetland |
+| Swamp, dry | 2 river area, marked mainly dry: sand, under the creeks. The two in the state that have a name are 0 lake, marked mainly dry, so that the name shows (section 4.9) |
 | Land subject to inundation | flood flats: not drawn |
-| Swamp, dry; mangrove; the other DLSArea codes | left out |
+| Mangrove; the other DLSArea codes | left out |
 | Waterfall, rapids, spring | points 10, 11, 12 |
 
 - **The ranks fit Vicmap's.** At Corowa both sources hold the same lines (3.6). Of the length Vicmap ranks, 86 % is
@@ -548,7 +557,8 @@ Asked after the survey. The owner agreed to all the proposals on 29 December 202
    perennial, so they stay blue. The 2 inland ones are mainly dry, and stay salt. Checked over the whole state: the
    only other waters the rule changes are 5 small man-made ones (3 ha in all).
 3. **Wetlands and flood flats come from the sister service** (3.1). Without it NSW has no wetlands. The dry swamps
-   (17,924; 444,374 ha) are left out. Section 4.8 shows what that means in the far west.
+   (17,924; 444,374 ha) were left out at first. The owner changed that on 30 December 2026, when section 4.8 showed what
+   it means in the far west: they are drawn since then (section 4.9).
 4. **`S29E148` (Mungindi) follows the 15 km² rule:** it has 18.6 km² of NSW on the official boundary, against 4.4 km² in
    Natural Earth. So it is the 97th cell, shared with Queensland (section 2.2).
 5. **Mainly dry river areas look like the dry lakes.** Asked and agreed later the same day. They are 1,559 areas,
@@ -937,15 +947,15 @@ salt lake is drawn as salt.
 - **Dry swamps are missing, as agreed** (section 4.2). In these 24 cells NSW's data has 15,462 of them, about 342,000
   ha, 77 % of the state's. The two largest are in `S30E142`: about 98,600 ha and 41,000 ha. The second is where
   Caryapundy Swamp is, after which the national park and the cell are named, so the map shows no swamp there. A
-  preview of this cell with its dry swamps drawn like dry lakes (sand) is 118,152 bytes (4.4 %) larger. Not changed:
-  the owner decided the same day that this is not worth rebuilding cells for.
+  preview of this cell with its dry swamps drawn like dry lakes (sand) is 118,152 bytes (4.4 %) larger. Changed the
+  same day (section 4.9).
 - **The Paroo River has gaps.** On its flood plains NSW's data has no channel for it over long stretches, only link
   lines (`classsubtype` 2), and the adapter leaves those out. So 271 km of the river are drawn, and 154 km are missing
   in `S30E144`, `S31E143`, `S31E144` and `S32E143`. Victoria's adapter keeps the links of rivers (`connector_river`),
   which the app draws up to zoom 13 only, and leaves out those of creeks. A preview with the same rule joins the Paroo
   down to the Darling, looks the same as now close up, and adds 1,000 bytes to the four files together. The other
   rivers of the 46 built cells have 1 km of such gaps. The links of creeks and of lines without a name, 551 km in
-  these 24 cells, would stay out, as in Victoria. Not changed, by the same decision.
+  these 24 cells, stay out, as in Victoria. Changed the same day (section 4.9).
 - **A straight line in the Macquarie Marshes** (`S31E147`, at 30.75°S): NSW's data cuts its wetlands there, and the
   app draws the outline of both pieces.
 - **At a zoom of exactly 12.00** the app drew the top strip of the screen near Milparinka without its small creeks and
@@ -968,6 +978,109 @@ built.
 **The app with the marks** is 0.1.31 (4,709,526 bytes; browser 18 of 18, Android 18 of 18), made by App run #31
 (52723217949), started by hand after the merge, 09:40 to 09:48 UTC. Its globe shows all 86 built cells, and the app
 inside the public APK is the same as this branch's local build.
+
+### 4.9 The dry swamps and the links of rivers, 30 Dec 2026
+
+The owner first left both off the map (section 4.8), and then asked for both on the same day, with the cells they need.
+**The code is changed and the cells are built here. They are not published yet:** that needs the owner's agreement for
+each cell.
+
+**What changed** is the adapter, `pipeline/hydro_nswhydro.py`. No shared code and nothing in the app changed.
+
+- **Dry swamps** (DLSArea, `classsubtype` 9) are drawn in sand. In the file they are mainly dry *river areas*, for three
+  reasons:
+  - The app draws lakes over the creeks. As dry lakes the swamps would hide 1,384 km of creeks and 139 km of channels in
+    these cells, 145 km of Willandra Creek in `S34E144` alone. River areas lie under the creeks.
+  - The format marks lakes and river areas as dry, not wetlands (core 6.4).
+  - Apps from 0.1.27 on draw them right without an update. An older app draws them as blue water.
+- **Two have a name,** both in `S35E144`: Reedy Lake (244 ha) and Toopuntul Swamp (60 ha). They are mainly dry lakes,
+  because the app names no river areas. No creek crosses them.
+- **Where a swamp overlaps a river area,** that part is cut out of the swamp, so that the river stays on top (41 river
+  areas, 961 ha). Lakes on a swamp need no cut: the app draws them over it (910 lakes, 4,146 ha).
+- **Links of rivers** (HydroLine, `classsubtype` 2, `hydrotype` 0) are class 3, connector. They show from the same zoom
+  as their river, up to zoom 13, as in Victoria. The links of creeks and of lines without a name stay out.
+
+**Which cells.** Dry swamps lie in 33 of the 46 published cells, and the Paroo's four cells are among them. Two more
+have short links of rivers only: `S34E148` (the Lachlan at Wyangala Dam) and `S34E151` (the Cooks and the Duck in
+Sydney). For the other 11 the old and the new adapter give the same water (checked on their source files), so they stay
+as they are.
+
+| Cell | Bytes before | Bytes after | Change | New dry swamps | New river links | OSM lakes no longer drawn |
+|---|---|---|---|---|---|---|
+| `S30E141` | 3,500,856 | 3,695,776 | +194,920 | 4,509, 36,608 ha | – | – |
+| `S30E142` | 2,666,776 | 2,784,920 | +118,144 | 1,861, 173,455 ha | – | – |
+| `S30E143` | 3,081,952 | 3,176,368 | +94,416 | 1,890, 27,583 ha | – | – |
+| `S30E144` | 3,362,056 | 3,456,608 | +94,552 | 1,991, 19,365 ha | 5.15 km | – |
+| `S30E145` | 3,581,872 | 3,658,560 | +76,688 | 1,055, 26,286 ha | – | – |
+| `S30E146` | 3,412,248 | 3,493,232 | +80,984 | 1,251, 19,332 ha | – | 4, 42.7 ha |
+| `S30E147` | 2,989,776 | 2,990,064 | +288 | 1, 2,130 ha | – | – |
+| `S30E148` | 3,063,408 | 3,063,928 | +520 | 6, 534 ha | – | – |
+| `S31E141` | 3,230,472 | 3,309,824 | +79,352 | 1,422, 18,784 ha | – | 33, 379.9 ha |
+| `S31E142` | 3,261,880 | 3,292,360 | +30,480 | 463, 7,733 ha | – | – |
+| `S31E143` | 3,104,160 | 3,128,792 | +24,632 | 499, 3,929 ha | 90.54 km | – |
+| `S31E144` | 3,242,648 | 3,258,928 | +16,280 | 456, 1,850 ha | 3.56 km | – |
+| `S31E145` | 3,931,312 | 3,932,080 | +768 | 7, 301 ha | – | – |
+| `S31E146` | 3,957,896 | 3,961,280 | +3,384 | 18, 589 ha | – | – |
+| `S31E147` | 3,291,552 | 3,296,392 | +4,840 | 52, 5,680 ha | 0.07 km | – |
+| `S32E141` | 3,836,888 | 3,837,744 | +856 | 5, 585 ha | – | – |
+| `S32E142` | 3,191,472 | 3,193,224 | +1,752 | 18, 475 ha | – | – |
+| `S32E143` | 2,987,160 | 2,988,264 | +1,104 | 8, 377 ha | 55.07 km | – |
+| `S32E144` | 3,810,264 | 3,811,328 | +1,064 | 14, 430 ha | – | – |
+| `S32E147` | 3,258,856 | 3,259,792 | +936 | 9, 561 ha | – | – |
+| `S32E148` | 3,665,808 | 3,666,184 | +376 | 8, 96 ha | – | – |
+| `S33E142` | 3,330,744 | 3,330,864 | +120 | 2, 102 ha | – | – |
+| `S33E143` | 2,816,624 | 2,819,760 | +3,136 | 44, 1,055 ha | – | – |
+| `S33E144` | 3,515,736 | 3,526,448 | +10,712 | 105, 5,352 ha | – | – |
+| `S33E145` | 4,059,952 | 4,060,584 | +632 | 7, 266 ha | – | – |
+| `S34E141` | 3,324,760 | 3,335,376 | +10,616 | 219, 1,854 ha | – | 2, 7.0 ha |
+| `S34E142` | 3,558,856 | 3,568,680 | +9,824 | 112, 1,858 ha | – | – |
+| `S34E143` | 2,976,816 | 3,033,568 | +56,752 | 876, 21,691 ha | – | – |
+| `S34E144` | 2,104,528 | 2,116,544 | +12,016 | 51, 31,774 ha | – | 1, 68.8 ha |
+| `S34E145` | 2,865,928 | 2,866,712 | +784 | 10, 908 ha | – | – |
+| `S34E147` | 3,302,744 | 3,302,928 | +184 | 2, 226 ha | – | – |
+| `S35E144` | 2,475,264 | 2,478,304 | +3,040 | 59, 4,064 ha | – | – |
+| `S35E146` | 3,372,304 | 3,372,456 | +152 | 1, 297 ha | – | – |
+| `S34E148` | 4,712,280 | 4,712,288 | +8 | – | 0.30 km | – |
+| `S34E151` | 4,037,168 | 4,037,112 | -56 | – | 0.60 km | – |
+| **All 35** | **116,883,016** | **117,817,272** | **+934,256** | **17,031, 416,128 ha** | **155.3 km** | **40, 498 ha** |
+
+**Compared with the published files, per class:**
+
+- **The same in all 35:** the terrain, byte for byte; creeks, rivers, channels, wetlands, river areas with water and
+  points. In 34 cells the roads are the same too. The local build used the OSM extract of 29 December 2026, 00:51 UTC,
+  20.5 hours older than that of the published files. That shows in Sydney only: 38 road pieces of its published file
+  (2.4 km) are missing here, with 19 older ones (2.0 km) in their place. A run takes the newest extract.
+- **New:** 17,031 dry swamps, 416,128 ha, which is 94 % of the state's 444,374 ha.
+- **The Paroo River** gets 154.3 km. It was in 8 pieces, and is now one river, from 29°S to the Darling at 31.49°S
+  (checked line by line, with the river lines in its lakes). The other rivers get 0.97 km.
+- **Gone:** 40 blue lakes without a name, 498 ha. OSM maps them as lakes, and NSW's data as dry swamps. Where NSW has
+  water of its own, OSM's lakes are not added (core 6.4), so these places are now sand. 33 are in `S31E141`.
+- **File size:** +0.9 % for the 35 together. The largest growth is 5.6 % (`S30E141`, with 4,509 swamps).
+
+**Checks:**
+
+- 107 pipeline tests pass (105 before), and the golden test gives 5 of 5 cells identical, so Victoria does not change.
+  With the old adapter 5 of these tests fail.
+- All 35 files passed their self-check. The build took 17 to 70 seconds for a cell, four at a time.
+- **Dry marks:** all are drawn right, checked with the app's own tile code at a point of each piece's bank.
+- **The app:** 26 places were compared, before and after, in app 0.1.31 at phone size, with 0 external requests. The
+  fullest map tile of `S30E141` is 28 KB, as before, and the slowest took 0.11 s to make (0.10 s before). Sydney's
+  fullest is 567 KB.
+- **Edges,** with each other and with every published neighbour: 76. The terrain is the same, so no step changed. Of
+  1,692 road crossings one is not joined, the same as in the published files (Wilesmiths Lane, section 4.7).
+
+**Seen on the way:**
+
+- **At Victoria's cell `S35E143` the colour changes on the line.** That cell is shared, and still without NSW's water.
+  Its Victorian data draws the same swamps as wetland (10 places) or as blue water (4). They fit to the metre, but north
+  and east of the line they are sand. Before, 11 of them ended on that line (9.4 km), and now none does. The change of
+  colour goes away when the shared cells are rebuilt with NSW's water (section 6, step 7).
+- **At the borders** with Queensland (29°S) and South Australia (141°E) swamps stop on the line, because the map stops
+  there.
+- **In cells not built yet** there are dry swamps in 8 more: 4 shared with Victoria (`S35E143` alone has 894) and 4 on
+  the coast (`S30E152`, `S34E150`, `S35E150` and `S36E150`, 13 swamps). When the coast is built, look whether the strip
+  rule of section 4.5 stretches one of them to the sea.
+- **Not run:** the Android checks with these cells.
 
 ## 5. Border specifics
 
@@ -1069,8 +1182,8 @@ Answered by the pilots (section 4.4), and waiting for the owner's decision: the 
 and harbours held as lakes (check 3). For the shared cells: NSW names the Murray along its whole length (760 lines, about
 1,890 km, and 26 river areas, 15,843 ha), but the same two rules of the app apply to it.
 
-Decided by the owner on 30 Dec 2026: the dry swamps and the links of the Paroo River (section 4.8) stay off the map.
-They are not worth rebuilding cells for. This is closed: do not ask again.
+Settled on 30 Dec 2026: the dry swamps and the links of rivers are drawn (section 4.9). Earlier that day the owner
+had first left them off the map.
 
 Still open:
 
@@ -1080,113 +1193,115 @@ Still open:
 ## 8. Counts of each cell
 
 The baseline for the recovery check, taken on 29 December 2026 at 11:23 UTC. The box is the cell with 0.005° added on
-each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. `S29E148` was added at 13:35 UTC the same day. Columns:
+each side, with `inSR` and `outSR` 7844 and `returnCountOnly`. `S29E148` was added at 13:35 UTC the same day, and the
+column `dry` on 30 December 2026 at 10:26 UTC. Columns:
 
 - `lines`: HydroLine; `areas`: HydroArea;
-- `wet`: DLSArea, wet swamps and flood flats (`classsubtype IN (2,8)`);
+- `wet`: DLSArea, wet swamps and flood flats (`classsubtype IN (2,8)`); `dry`: DLSArea, dry swamps (`classsubtype`
+  9). The adapter fetches both together, so its `dlsarea` count is `wet` + `dry`;
 - `pts`: waterfalls, rapids and springs (`ancillaryhydrotype IN (3,4,6)`);
 - the share of the lines (%) whose stated accuracy is up to 10 m, 15–20 m, and worse.
 
 ```
-cell      lines  areas  wet pts  <=10 15-20 worse
-S29E148      63     58    2   0    44    43    13
-S29E149    3156   1229    7   0    13    86     0
-S29E150    3644   1903   40   0    18    75     7
-S29E151    3248    584    5   0    38     4    58
-S29E152   55781   6327  200  16    58    42     0
-S29E153   49058   6640  207  15   100     0     0
-S30E141   41945    450  306   0    98     0     2
-S30E142   18341    460  144   0    98     0     2
-S30E143    3855    587   77   0    93     0     7
-S30E144    5456    789  517   2    92     0     8
-S30E145    5630   1471   68   1    95     0     5
-S30E146    8066   1663  100   2    92     2     6
-S30E147    5302   1746   32   1    93     0     7
-S30E148    5916   2713   14   1    59    12    29
-S30E149    8633   3566   35   0    78    14     9
-S30E150   34495   7359    9   8    18    70    12
-S30E151   46654   9916   31   7    25    42    33
-S30E152  110346   4502  519  35    32    68     0
-S30E153   14876   3658  549   1    51    49     0
-S31E141   21156    655  202   0    97     0     3
-S31E142   30558   1500  463   0    98     0     2
-S31E143   19256    847  951   0    97     0     3
-S31E144    7100   1260  767   0    92     0     8
-S31E145    8413   1196  121   0    89     0    10
-S31E146    3504   1281   30   0    50    46     4
-S31E147   10694   3170  129   0    26    56    18
-S31E148    4568   3869   49   0    61    36     4
-S31E149   11489   5362   30   2    70     1    29
-S31E150  105509   8896  109   7    10    90     0
-S31E151   90903  16920   49  12    20    80     0
-S31E152  132315   6319  298  71    56    44     0
-S31E153    8892   1549  163   1    78    22     0
-S32E141   91052    740   51   4    98     0     2
-S32E142   21969    628   15   0    98     0     2
-S32E143    6152    826  190   0    97     0     3
-S32E144    7540    774  181   0    98     0     2
-S32E145   11133   1139    7   1    96     0     4
-S32E146    7767   2101    2   0    70    28     1
-S32E147    7195   5145   81   0    32    54    15
-S32E148    8358   8838   33  11     9    65    26
-S32E149   24836   9271    6  23    13    58    29
-S32E150   59133   7329   19   8    13    87     0
-S32E151  125771   7819   52  97     8    92     0
-S32E152  103512   6395  310  61    76    24     0
-S32E153     124     18   33   0   100     0     0
-S32E159     110      7    5   0   100     0     0
-S33E141   19521    908  146   0   100     0     0
-S33E142    5517    802  349   0    97     0     3
-S33E143    5459    909  115   0    99     0     1
-S33E144    4063   1081   84   0    84    14     2
-S33E145    7958    889   28   0    77    23     0
-S33E146    9497   3089   10   0    62    37     0
-S33E147    4436   9100  184   0    12    74    14
-S33E148   18553  13800   86  13    10    79    11
-S33E149   66350  13169   32   7     3    90     8
-S33E150   74760   7121   36   3    12    88     0
-S33E151  105218  14796  499  17    43    57     0
-S33E152   27085   4579  181   0    28    72     0
-S34E141    7142   1438  226   0    99     0     1
-S34E142    3819    902  161   0    97     0     3
-S34E143    4965   1243   14   0   100     0     0
-S34E144    2254   2190  117   0    24    54    22
-S34E145    3865   2474   99   0    61    30     9
-S34E146    5848   6908   56   1    48    31    21
-S34E147    6603  11071   81   1    12    66    22
-S34E148   21547  18547   22  10     2    61    37
-S34E149  100908  15351   30  81     2    95     3
-S34E150   95999  15049  330 166    59    41     0
-S34E151   26810   4269  206  15    95     5     0
-S35E141    1457    343   95   0    95     0     5
-S35E142    1571    512  101   0    82     0    18
-S35E143    1872   1611  280   0     9    61    30
-S35E144   11121   3890  224   0    40    38    22
-S35E145    9415   4246  444   0    68    28     4
-S35E146   11775   8567  130   3    53    42     5
-S35E147   10468  16723   76   2    15    71    14
-S35E148   31085  17714   14   3    59    30    11
-S35E149   88938  19635   48  11     6    90     4
-S35E150   81690  13797  464 283    57    43     0
-S35E151    2476     84   33  27   100     0     0
-S36E143    3127   1298  180   0    83     5    12
-S36E144    6402   6568  391   0    78    13    10
-S36E145    4917   6852  288   0    70    23     7
-S36E146    6456  16185  314   0    34    50    15
-S36E147   70121  19221  150   0     7    93     0
-S36E148   91924   5126  361  96    50    50     0
-S36E149   96898  10984  385  13    93     7     0
-S36E150   43472   2334  328 153    42    58     0
-S37E144     327    466   19   0    91     0     9
-S37E145       9     28    2   0    89     0    11
-S37E146    1323    738  100   0    41     0    59
-S37E147    1237    513   13   0    46    53     1
-S37E148   49617   2574   76  14    73     1    26
-S37E149  126150   6723  116  12    99     1     0
-S37E150    9822    820  102   2   100     0     0
-S38E148     701    234    5   0    75     0    25
-S38E149   31763    873   79   4   100     0     0
-S38E150      97      2    0   0   100     0     0
+cell      lines  areas  wet  dry pts  <=10 15-20 worse
+S29E148      63     58    2    0   0    44    43    13
+S29E149    3156   1229    7    0   0    13    86     0
+S29E150    3644   1903   40    0   0    18    75     7
+S29E151    3248    584    5    0   0    38     4    58
+S29E152   55781   6327  200    0  16    58    42     0
+S29E153   49058   6640  207    0  15   100     0     0
+S30E141   41945    450  306 4518   0    98     0     2
+S30E142   18341    460  144 1878   0    98     0     2
+S30E143    3855    587   77 1909   0    93     0     7
+S30E144    5456    789  517 2004   2    92     0     8
+S30E145    5630   1471   68 1065   1    95     0     5
+S30E146    8066   1663  100 1237   2    92     2     6
+S30E147    5302   1746   32    1   1    93     0     7
+S30E148    5916   2713   14    6   1    59    12    29
+S30E149    8633   3566   35    0   0    78    14     9
+S30E150   34495   7359    9    0   8    18    70    12
+S30E151   46654   9916   31    0   7    25    42    33
+S30E152  110346   4502  519    2  35    32    68     0
+S30E153   14876   3658  549    0   1    51    49     0
+S31E141   21156    655  202 1432   0    97     0     3
+S31E142   30558   1500  463  481   0    98     0     2
+S31E143   19256    847  951  498   0    97     0     3
+S31E144    7100   1260  767  462   0    92     0     8
+S31E145    8413   1196  121   10   0    89     0    10
+S31E146    3504   1281   30   18   0    50    46     4
+S31E147   10694   3170  129   52   0    26    56    18
+S31E148    4568   3869   49    0   0    61    36     4
+S31E149   11489   5362   30    0   2    70     1    29
+S31E150  105509   8896  109    0   7    10    90     0
+S31E151   90903  16920   49    0  12    20    80     0
+S31E152  132315   6319  298    0  71    56    44     0
+S31E153    8892   1549  163    0   1    78    22     0
+S32E141   91052    740   51    5   4    98     0     2
+S32E142   21969    628   15   17   0    98     0     2
+S32E143    6152    826  190    8   0    97     0     3
+S32E144    7540    774  181   14   0    98     0     2
+S32E145   11133   1139    7    0   1    96     0     4
+S32E146    7767   2101    2    0   0    70    28     1
+S32E147    7195   5145   81   10   0    32    54    15
+S32E148    8358   8838   33    8  11     9    65    26
+S32E149   24836   9271    6    0  23    13    58    29
+S32E150   59133   7329   19    0   8    13    87     0
+S32E151  125771   7819   52    0  97     8    92     0
+S32E152  103512   6395  310    0  61    76    24     0
+S32E153     124     18   33    0   0   100     0     0
+S32E159     110      7    5    0   0   100     0     0
+S33E141   19521    908  146    0   0   100     0     0
+S33E142    5517    802  349    2   0    97     0     3
+S33E143    5459    909  115   44   0    99     0     1
+S33E144    4063   1081   84   98   0    84    14     2
+S33E145    7958    889   28    9   0    77    23     0
+S33E146    9497   3089   10    0   0    62    37     0
+S33E147    4436   9100  184    0   0    12    74    14
+S33E148   18553  13800   86    0  13    10    79    11
+S33E149   66350  13169   32    0   7     3    90     8
+S33E150   74760   7121   36    0   3    12    88     0
+S33E151  105218  14796  499    0  17    43    57     0
+S33E152   27085   4579  181    0   0    28    72     0
+S34E141    7142   1438  226  221   0    99     0     1
+S34E142    3819    902  161  113   0    97     0     3
+S34E143    4965   1243   14  890   0   100     0     0
+S34E144    2254   2190  117   47   0    24    54    22
+S34E145    3865   2474   99    8   0    61    30     9
+S34E146    5848   6908   56    0   1    48    31    21
+S34E147    6603  11071   81    2   1    12    66    22
+S34E148   21547  18547   22    0  10     2    61    37
+S34E149  100908  15351   30    0  81     2    95     3
+S34E150   95999  15049  330    1 166    59    41     0
+S34E151   26810   4269  206    0  15    95     5     0
+S35E141    1457    343   95    1   0    95     0     5
+S35E142    1571    512  101  111   0    82     0    18
+S35E143    1872   1611  280  894   0     9    61    30
+S35E144   11121   3890  224   65   0    40    38    22
+S35E145    9415   4246  444    0   0    68    28     4
+S35E146   11775   8567  130    1   3    53    42     5
+S35E147   10468  16723   76    0   2    15    71    14
+S35E148   31085  17714   14    0   3    59    30    11
+S35E149   88938  19635   48    0  11     6    90     4
+S35E150   81690  13797  464    1 283    57    43     0
+S35E151    2476     84   33    0  27   100     0     0
+S36E143    3127   1298  180    1   0    83     5    12
+S36E144    6402   6568  391    0   0    78    13    10
+S36E145    4917   6852  288    0   0    70    23     7
+S36E146    6456  16185  314    0   0    34    50    15
+S36E147   70121  19221  150    0   0     7    93     0
+S36E148   91924   5126  361    0  96    50    50     0
+S36E149   96898  10984  385    0  13    93     7     0
+S36E150   43472   2334  328    9 153    42    58     0
+S37E144     327    466   19    0   0    91     0     9
+S37E145       9     28    2    0   0    89     0    11
+S37E146    1323    738  100    0   0    41     0    59
+S37E147    1237    513   13    0   0    46    53     1
+S37E148   49617   2574   76    0  14    73     1    26
+S37E149  126150   6723  116    0  12    99     1     0
+S37E150    9822    820  102    0   2   100     0     0
+S38E148     701    234    5    0   0    75     0    25
+S38E149   31763    873   79    0   4   100     0     0
+S38E150      97      2    0    0   0   100     0     0
 ```
 
 `S37E145` is listed because NSW reaches it (4.3 km²). It stays a Victorian cell.
