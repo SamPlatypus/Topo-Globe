@@ -765,8 +765,8 @@ no file was replaced.
 **A trial came first,** because a published file may only be replaced with the owner's agreement. All 20 were built in
 this session's container and checked before the run: 20 of 20 in 4 min 50 s, four at a time, 68,367,552 bytes.
 
-**The run:** Regions run #57 (52670822069) from this branch at commit `c1f6b5e`, 03:25 to 03:41 UTC, 15 min 30 s: 2
-min 34 s for the OSM download and 11 min 18 s for the 20 cells.
+**The run:** Regions run #57 (52670822069) from this branch at commit `c1f6b5e`, 03:25 to 03:41 UTC. The OSM download
+took 2 min 34 s, the 20 cells 11 min 18 s, and the whole run 15 min 30 s.
 
 - **Before the build:** 105 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
 - **NSW's service:** every layer of every cell came with the count of section 8, at the first try.
@@ -839,6 +839,8 @@ The gaps and the two colours can only go when the 14 shared cells are rebuilt wi
 - `tools/checks/salt-lakes.mts` calls 2 of the 2,098 mainly dry pieces BAD (`S35E144` and `S35E145`). Both are drawn
   right. The tool looks for an unnamed lake at the middle of its box, and in a winding lake that point is dry land.
   Tested on the bank, all 2,098 are right. Not changed: a shared tool.
+- On a phone-sized screen the app writes a cell's name twice when the cell lies on two map tiles: seen at zoom 8.2 in
+  `S35E145`, and in Victoria's `S38E145` too, so it is not new. Not changed: shared code.
 - **Not run:** the Android checks with these cells.
 
 **After the publish, the same day:** the 20 cells carry `builtBy: "NSW"` in the catalogue, on this branch. So the
