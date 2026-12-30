@@ -14,7 +14,7 @@ This file is the shared core. The other two documents are:
 |---|---|---|
 | `CLAUDE.md` (repository root) | the short brief every build session reads first | in use |
 | `docs/states/VIC.md` | Victoria: catalogue, Vicmap Hydro, border cells, outages, build history, limits | built: 40 cells published |
-| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells and 44 inland cells published, 30 Dec 2026 |
+| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells and the first 20 inland cells published, 30 Dec 2026 |
 
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
@@ -206,7 +206,7 @@ states share is in section 12.
   than that in a cell does not share it (the sliver rule, 12.2). The land is measured on the official boundary (12.2)
   in every cell with New South Wales land, and still on the Natural Earth 1:10m state outlines in Victoria's other 25
   cells (`landSource`). The catalogue has 123 cells: Victoria's 40, all built, and 83 of New South Wales, listed on
-  29 Dec 2026, 46 of them built on 30 Dec 2026. New South Wales has 97 in all, because it shares 14 of Victoria's.
+  29 Dec 2026, 22 of them built on 30 Dec 2026. New South Wales has 97 in all, because it shares 14 of Victoria's.
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
   (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 52, NSW 10,014.
@@ -980,7 +980,7 @@ states, not once for each.
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published and merged the same day (pull request #2), the next 24 published and merged the same day |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published the same day |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
