@@ -848,6 +848,13 @@ catalogue has 62 built cells: Victoria's 40 and 22 of New South Wales. Later run
 marks, 105 pipeline tests, the golden test (5 of 5 cells identical), 47 app tests, the type check and the browser
 done-check (18 of 18) pass.
 
+**The download page** was refreshed as `CLAUDE.md` asks, by App run #28 (52673177990) from the default branch, 03:42
+to 03:50 UTC. It lists 62 files (42 before). The run made app 0.1.28 (4,709,506 bytes; browser 18 of 18, Android 18 of
+18), whose 7 web files are those of 0.1.27: the marks of the 20 cells are not on the default branch yet. So the app
+opens the new files, but its globe still shows 42 cells as built. That changes with the App run after the next merge.
+Two new files (`S33E148` and `S34E143`), downloaded through the page's own links, equal the index and open in app
+0.1.28.
+
 ## 5. Border specifics
 
 - **Victoria:**
