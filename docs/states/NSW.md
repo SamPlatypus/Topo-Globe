@@ -21,7 +21,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. The marks of these 24 come with the next pull request. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8): 46 of the 83 new cells are built, 37 are left. The marks of these 24 were merged into the default branch the same day, directly, and reach the app with the next App run. New South Wales is the next state after Victoria, by the owner's choice. Next: the other 27 NSW-only cells (section 6, step 6), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -953,14 +953,16 @@ salt lake is drawn as salt.
   Check pictures are better taken at 12.1 than at 12.
 - **Not run:** the Android checks with these cells.
 
-**After the publish, the same day:** the 24 cells carry `builtBy: "NSW"` in the catalogue, on this session's branch
-(`ab09024`). It has 86 built cells: Victoria's 40 and 46 of New South Wales. With the marks, 105 pipeline tests, the
-golden test (5 of 5 cells identical), 47 app tests, the type check and the browser done-check (18 of 18) pass. The
-marks reach the app when the owner merges the branch.
+**After the publish, the same day:** the 24 cells carry `builtBy: "NSW"` in the catalogue (`ab09024`). It has 86 built
+cells: Victoria's 40 and 46 of New South Wales. With the marks, 105 pipeline tests, the golden test (5 of 5 cells
+identical), 47 app tests, the type check and the browser done-check (18 of 18) pass. The owner then had this session's
+branch merged into the default branch, directly and without a pull request. The marks reach the app with the next App
+run.
 
 **The download page** was refreshed as `CLAUDE.md` asks, by App run #30 (52697672780) from the default branch, 06:48
 to 06:56 UTC. It lists 86 files (62 before). The run made app 0.1.30 (4,709,518 bytes; browser 18 of 18, Android 18 of
-18). Its web files are the same as in 0.1.29, because the marks are not merged yet: its globe shows 62 cells as built.
+18). Its web files are the same as in 0.1.29, because the run came before the merge: its globe shows 62 cells as
+built.
 
 ## 5. Border specifics
 
