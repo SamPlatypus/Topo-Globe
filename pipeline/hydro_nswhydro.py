@@ -127,9 +127,9 @@ def ask(url, params, tries=6):
             time.sleep(wait)
 
 
-def fetch_layer(layer, box, tries=3):
+def fetch_layer(layer, box, tries=3, layers=LAYERS):
     """Every feature of one layer that touches box = (W, S, E, N), in OBJECTID order: as many as the service counts."""
-    url, where, fields = LAYERS[layer]
+    url, where, fields = layers[layer]
     query = {'where': where, 'geometry': ','.join(f'{v:.6f}' for v in box), 'geometryType': 'esriGeometryEnvelope',
              'spatialRel': 'esriSpatialRelIntersects', 'inSR': CRS, 'outSR': CRS}
 
@@ -147,12 +147,13 @@ def fetch_layer(layer, box, tries=3):
     raise SystemExit(f'{layer}: only {len(feats)} of {want} features downloaded')
 
 
-def fetch(bbox, prefix):
-    """Download the four raw layers of the cell bbox = (W, S, E, N) to <prefix><layer>.geojson."""
+def fetch(bbox, prefix, layers=LAYERS):
+    """Download the raw layers of the cell bbox = (W, S, E, N) to <prefix><layer>.geojson: the four of this adapter,
+    or those of heights_nswelevation.py."""
     W, S, E, N = bbox
     m = MARGIN_DEG
-    for layer in LAYERS:
-        feats = fetch_layer(layer, (W - m, S - m, E + m, N + m))
+    for layer in layers:
+        feats = fetch_layer(layer, (W - m, S - m, E + m, N + m), layers=layers)
         with open(f'{prefix}{layer}.geojson', 'w') as fh:
             json.dump({'type': 'FeatureCollection', 'features': feats}, fh)
         print(f'{layer}: {len(feats)} features', file=sys.stderr, flush=True)

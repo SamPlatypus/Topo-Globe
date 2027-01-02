@@ -34,10 +34,11 @@ export const CREDITS: Credit[] = [
     id: 'nswhydro',
     title: 'Waterways',
     text:
-      'Waterways and water bodies: NSW Hydrography © State of New South Wales (Spatial Services, a business unit of ' +
-      'the Department of Customer Service NSW). For current information go to spatial.nsw.gov.au. Licensed under ' +
-      'Creative Commons Attribution 4.0 International (CC BY 4.0). Changes: clipped to 1° regions, simplified ' +
-      '(≤ 4 m) and re-encoded.',
+      'Waterways and water bodies: NSW Hydrography. Heights of Lord Howe Island: NSW Elevation and Depth theme. ' +
+      'Both © State of New South Wales (Spatial Services, a business unit of the Department of Customer Service ' +
+      'NSW). For current information go to spatial.nsw.gov.au. Licensed under Creative Commons Attribution 4.0 ' +
+      'International (CC BY 4.0). Changes: clipped to 1° regions, simplified (≤ 4 m) and re-encoded; contours and ' +
+      'spot heights made into a 1″ grid.',
   },
   {
     id: 'wmm',

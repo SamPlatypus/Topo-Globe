@@ -24,7 +24,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11). Their marks are on the default branch (pull request #5) and in the public app 0.1.34 since the same day. The 13 cells of the coast were published that day too (section 4.12): 72 of the 83 new cells are built, 11 are left. Their marks go into the default branch with pull request #6. Lord Howe Island (`S32E159`) is held back, because its terrain is wrong. New South Wales is the next state after Victoria, by the owner's choice. Next: the owner's decision on Lord Howe Island's terrain, then the cells shared with Victoria, Queensland, the ACT and Jervis Bay (section 6, steps 7 and 8), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11). Their marks are on the default branch (pull request #5) and in the public app 0.1.34 since the same day. The 13 cells of the coast were published that day too (section 4.12). Their marks are on the default branch (pull request #6) and in the public app 0.1.36 since the same day. Lord Howe Island (`S32E159`) was the last of that day, with the state's own heights (section 4.13): 73 of the 83 new cells are built, 10 are left. Its change and its mark go into the default branch with pull request #7. New South Wales is the next state after Victoria, by the owner's choice. Next: the cells shared with Victoria, Queensland, the ACT and Jervis Bay (section 6, steps 7 and 8), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -1294,7 +1294,8 @@ everything within 100 m. At 30 of these the state's own contours agree with the 
 6 are open. Of 837 summits with a height in OSM, 5 are over 30 m higher than the terrain. At four of them the contours
 agree with the terrain. The fifth is a steep rock tower, Big Nellie (`S32E152`): 543 m in the terrain, 575 m in OSM.
 
-**Lord Howe Island (`S32E159`) is held back.** The terrain's source, Copernicus GLO-30, is wrong there:
+**Lord Howe Island (`S32E159`) was held back,** until the owner's decision later that day (section 4.13). The terrain's
+source, Copernicus GLO-30, is wrong there:
 
 - Mount Gower (875 m) stands on ground of 113 m, Mount Lidgbird (777 m) on 407 m, and Balls Pyramid (572 m) on 2 m. The
   small islands are flat. 81 of the 305 official spot heights on land are over 25 m off.
@@ -1306,7 +1307,7 @@ agree with the terrain. The fifth is a steep rock tower, Big Nellie (`S32E152`):
   Lidgbird. With the contours alone, 90 % of the 305 spot heights are within 9 m of the ground. With today's source it
   is 184 m.
 - So the way is to make the terrain of this one cell from the state's contours and spot heights. That is a change to
-  `pipeline/prepare_dem.py`, which is shared code, so it waits for the owner's decision.
+  `pipeline/prepare_dem.py`, which is shared code, so it waited for the owner's decision.
 
 **The shoreline:**
 
@@ -1358,8 +1359,122 @@ The 13 cells carry `builtBy: "NSW"` in the catalogue now. It has 112 built cells
 Wales. A pipeline test asks that Victoria's 40 cells come first in the catalogue. So the six cells of New South Wales
 that stood between Victoria's rows (`S38E150`, `S37E149`, `S37E150` and `S36E148` to `S36E150`) moved behind them.
 Nothing else in their entries changed. With the marks, 107 pipeline tests, the golden test (5 of 5 cells identical), 47
-app tests, the type check and the browser done-check (18 of 18) pass. The marks go into the default branch with pull
-request #6, and into the app with the App run after its merge.
+app tests, the type check and the browser done-check (18 of 18) pass. The owner merged the marks into the default branch
+with pull request #6 (30 Dec 2026, 16:04 UTC, `cf8ea0e`).
+
+**The app with the marks** is 0.1.36 (4,709,502 bytes; browser 18 of 18, Android 18 of 18), made by App run #36
+(52787381502), started by hand after the merge, 16:04 to 16:13 UTC. Its globe shows all 112 built cells, and the app
+inside the public APK is the same as this branch's local build.
+
+### 4.13 Lord Howe Island, with the state's own heights, 30 Dec 2026
+
+Copernicus is wrong on this island (section 4.12). So the owner agreed that this one cell takes its heights from New
+South Wales's own data, and that `S32E159` is built, checked, and published if it passes. It passed, and it was
+published the same day. With it, all 73 cells of section 6, step 6 are built.
+
+**What changed:**
+
+- `S32E159` has `"heights": "nswelevation"` in the catalogue. No other cell has the mark, and without it a cell is built
+  as before.
+- `pipeline/heights_nswelevation.py` is new, and New South Wales's own part. It makes the cell's terrain (core 6.2).
+- **Shared code:** `build_region.py` runs that script for a cell with the mark, and names the source in the file.
+  `catalogue.py` checks that the script exists. `prepare_dem.py`, which section 4.12 names for the change, is as it was.
+- The state's credit now names the source: in the file, in the app, on the download page and in the release's text
+  (`pipeline/RELEASE_NOTES.md`). The file has it already. The app and the page get it with the App run after the merge
+  of this change, and GitHub's release text when the owner pastes it in.
+
+**The source** is the NSW Elevation and Depth theme, from the same portal and with the same terms as NSW Hydrography
+(section 3.8). The cell has 1,447 contours, from 10 to 870 m, every 10 m, and 495 spot heights. 309 of the spot heights
+stand on the land that the map draws: 248 on Lord Howe Island and its islets, and 61 on Balls Pyramid. The other 186
+stand on rocks and reefs that the map draws as sea, and are left out.
+
+**The coast** is the one that the map draws (OSM), at 0 m. It fits the contours: of their 820 km only 90 m lie outside
+it, by at most 3 m. The sea of Copernicus does not fit: it covers 1,312 of the 20,217 posts on land.
+
+**How good it is.** The official spot heights against the terrain in the published file. For the fair test the terrain
+was made once more without any spot height, from the contours and the coast alone. The second table gives the highest
+ground within about 450 m of each summit.
+
+| | Copernicus | Published file | Fair test |
+|---|---|---|---|
+| Lord Howe Island and its islets (248): 90 % are within | 61.9 m | 8.6 m | 14.1 m |
+| … more than 25 m off | 59 | 0 | 2 |
+| Balls Pyramid (61): 90 % are within | 488.7 m | 36.4 m | 49.9 m |
+| … more than 25 m off | 23 | 15 | 24 |
+
+| Summit | Official height | Copernicus | Published file |
+|---|---|---|---|
+| Mount Gower | 872.7 m | 223 m | 872.5 m |
+| Mount Lidgbird | 776.6 m | 436 m | 776.0 m |
+| Balls Pyramid | 570.0 m | 17 m | 569.2 m |
+| Intermediate Hill | 249.7 m | 250 m | 249.2 m |
+| Malabar Hill | 200.9 m | 170 m | 201.2 m |
+| Transit Hill | 123.2 m | 114 m | 122.8 m |
+| Roach Island | 87.5 m | 63 m | 87.8 m |
+| Mutton Bird Island | 77.1 m | 2 m | 77.5 m |
+| Blackburn Island | 32.1 m | 0 m | 32.8 m |
+
+For comparison: in the 13 cells of section 4.12, 90 % of the spot heights are within 17.2 m of the terrain. The lowest
+land is at 0 m. A summit is lifted to its official height only at the one post nearest to it, 160 posts in all. The
+labels on the map come from OSM, for example 875 m for Mount Gower. 23 of the 24 labels with a height are within 23 m of
+the ground at the same place. The other is Balls Pyramid. (One of them says 1 m: a low rock beside Gower Island that a
+mapper entered as a summit.)
+
+**The limits:**
+
+- **Balls Pyramid** is a wall of rock 570 m high and about 200 m wide. The terrain has a post every 26 to 31 m, and that
+  is too coarse for it: 15 of its 61 spot heights are more than 25 m off, the worst 62 m. Its highest post has 569 m,
+  but right at the summit the app reads 520 m, because it takes a mean of the posts around.
+- **The walking time to Mount Gower is wrong in the app:** 68 h 57 min for 4.22 km, one way. The Lord Howe Island
+  Board's walking map says that the whole walk takes about 8 hours. The track runs along a ledge with ropes, in the
+  cliff above the sea. There it climbs 445 m in all on 830 m by the state's contours, and 437 m in the file, so the file
+  is not the cause. The app's formula (Tobler) has no lower limit on ground that steep. Published cells have the same
+  fault: 9.0 hours for the 1.3 km of the Walls Lookout Track (`S34E150`). A cure would be a lowest speed in the app,
+  which is shared code: with 0.5 km/h the 3.15 km of the Mount Gower Track take 2.9 hours up, and ordinary tracks stay
+  as they are. It waits for the owner's decision (section 7).
+- **The credits in the file** still name Copernicus, as those of every file do, although none of its data is in this
+  one. The file's list of sources (`meta.sources`) is right.
+
+**The trial and the tests:**
+
+- The trial here gave a file of 75,232 bytes. With Copernicus it was 72,728. The roads, water, points and names are byte
+  for byte the same with both sources.
+- A control cell built with the changed script (`S32E153`) has the same terrain, names and vectors, byte for byte. Its
+  file is 120 bytes longer, which is the longer credit.
+- 118 pipeline tests pass, 11 of them new. 11 mistakes were put into a copy of the code, and the new tests caught each
+  one. The golden test gives 5 of 5 cells identical.
+- The radar heights of NASA (SRTM) agree on the low ground: on the main island 94 % of the land up to 100 m is within 25
+  m. Higher up they are wrong too (569 m for Mount Gower), so they prove nothing there.
+
+**The run:** Regions run #62 (52791821506) from this branch at commit `7d0b4a9`, for `S32E159` alone, 16:28 to 16:33
+UTC. The OSM download took 3 min 31 s, the cell 23 s, and the whole run 4 min 48 s.
+
+- **Before the build:** 118 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
+- **The release** went from 113 to 114 files, and the index from 112 to 113 entries. The 112 region files that were
+  there (id, size, date, digest) and their index entries are unchanged, and so are the 35 files of the archive.
+- **The file** is 75,232 bytes. Downloaded again, it equals its index entry (SHA-256). It is the same as the trial's in
+  terrain, names and lines, byte for byte, although its OSM extract is 20.5 hours newer.
+- **It holds** 299 roads and tracks (44 km), 97 waterways (25 km), 76 water areas (1,047,889 ha, nearly all sea) and 68
+  points. The heights go from 0 to 872.7 m.
+- **The shoreline:** the 13 known places of this cell (`tools/checks/osm_sea.py`) are right in the published file.
+- **Edges:** none. The cell has no neighbour, and sea along all four edges.
+- **The app:** six places were looked at in the public app 0.1.36 at phone size with the published file, with 0 external
+  requests, and three walks were planned. Malabar Hill (1.01 km, 34 min, up 181 m) and the village to the airport (3.82
+  km, 46 min) are right. The third is Mount Gower (above).
+
+**After the publish, the same day:** App run #37 (52792810257) from the default branch refreshed the download page. It
+lists 113 files, 40 of Victoria and 73 of New South Wales, with app 0.1.37 (4,709,506 bytes). The 112 rows from before
+are unchanged. The browser check passed, 18 of 18.
+
+**The Android check of that run failed** after 6 of its 18 checks. The emulated phone's own launcher stopped responding,
+and its message lay over the file picker, so the tap on the region file never arrived. The app is not the cause: its web
+files are the same as in 0.1.36, where all 18 passed. The download page shows the failure for 0.1.37 until the next App
+run.
+
+`S32E159` carries `builtBy: "NSW"` in the catalogue now. It has 113 built cells: Victoria's 40 and 73 of New South
+Wales. With the mark, 118 pipeline tests, the golden test (5 of 5 cells identical), 47 app tests, the type check and the
+browser done-check (18 of 18) pass, and the app's globe shows all 113 cells. The change and the mark go into the default
+branch with pull request #7, and into the app with the App run after its merge.
 
 ## 5. Border specifics
 
@@ -1423,9 +1538,8 @@ request #6, and into the app with the App run after its merge.
    pilots: 71. Build them in a few runs (for example by rows), each run one batch on one OSM extract. After each run:
    the publish check, and edge joins against every built neighbour. Then mark its cells as built (step 9), before the
    next run: a run fits its cells only to neighbours that carry the mark.
-   *The first 20 (section 4.7), the next 24 (section 4.8), 13 more (section 4.11) and 13 on the coast (section 4.12)
-   were published on 30 Dec 2026.* One is left: Lord Howe Island (`S32E159`). It waits for the owner's decision on its
-   terrain (section 4.12).
+   *Done, 30 Dec 2026:* the first 20 (section 4.7), the next 24 (section 4.8), 13 more (section 4.11), 13 on the coast
+   (section 4.12), and Lord Howe Island, with the state's own heights (section 4.13).
 7. **The 14 cells shared with Victoria, once:**
    1. Get the owner's approval.
    2. Make each cell's zones file with `pipeline/make_zones.py` from the official boundary (section 2.1; core 12.2). The
@@ -1437,7 +1551,7 @@ request #6, and into the app with the App run after its merge.
 8. **The 7 cells shared with Queensland,** in this session (the owner's decision of 29 Dec 2026, section 5),
    **and the ACT and Jervis Bay cells,** as decided in section 5.
 9. **Mark NSW built** (`built: true`, `builtBy: "NSW"` on its cells) in the change that publishes its first cells.
-   *Done for the pilots (section 4.6) and 70 more cells (sections 4.7, 4.8, 4.11 and 4.12), 30 Dec 2026.* The app's
+   *Done for the pilots (section 4.6) and 71 more cells (sections 4.7, 4.8 and 4.11 to 4.13), 30 Dec 2026.* The app's
    grid, outline and welcome line ("Victoria and New South Wales"), the "not loaded yet" file names and the download
    page follow from the catalogue. Still shared code (rule 3 of core 9.4):
    - the globe window in `scripts/build_world.py` 82: today `box(136, -44, 154, -31)`, but NSW reaches 28.2°S,
@@ -1471,9 +1585,12 @@ cells are built (section 6, step 7).
 Answered on 30 Dec 2026 (check 6): the dense cells (3.5) are no problem. `S31E152`, with the most water lines, is
 6,751,304 bytes, and its fullest map tile is 51 KB (section 4.12). The largest file is still Victoria's `S38E145`.
 
+Answered on 30 Dec 2026 (check 8): Lord Howe Island has the state's own heights (section 4.13).
+
 Still open:
 
-8. **The terrain of Lord Howe Island** (section 4.12).
+9. **The walking time on cliffs:** the app gives 69 hours for the way up Mount Gower (section 4.13). A lowest walking
+   speed would cure it. That is the app, so shared code, and the owner's decision.
 
 ## 8. Counts of each cell
 

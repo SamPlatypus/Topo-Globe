@@ -14,7 +14,7 @@ This file is the shared core. The other two documents are:
 |---|---|---|
 | `CLAUDE.md` (repository root) | the short brief every build session reads first | in use |
 | `docs/states/VIC.md` | Victoria: catalogue, Vicmap Hydro, border cells, outages, build history, limits | built: 40 cells published |
-| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; 72 of its 83 new cells published, 30 Dec 2026 |
+| `docs/states/NSW.md` | New South Wales: source facts, cells, border cells, session plan, open checks | survey, adapter and catalogue done, 29 Dec 2026; 73 of its 83 new cells published, 30 Dec 2026 |
 
 **Reading order for a build session:** `CLAUDE.md`, then this file, then `docs/states/<STATE>.md`.
 
@@ -114,7 +114,8 @@ commit.
    - Waterways come from the state hydrography.
    - Roads, paths and walker POIs come from OpenStreetMap.
    - The sea comes from the OSM coastline.
-   - Terrain comes from Copernicus GLO-30.
+   - Terrain comes from Copernicus GLO-30. Only Lord Howe Island has its state's own heights, because Copernicus is
+     wrong there (6.2).
 3. **One 1° cell = one file = one id.** **[built]** Cells align with the Copernicus tiles and are named by their
    south-west corner. The phone stores regions by id, so a second file with the same id replaces the first
    (`src/main.ts` 308–314). So a cell is built once, from every source that covers it, whatever states it touches
@@ -206,13 +207,15 @@ states share is in section 12.
   than that in a cell does not share it (the sliver rule, 12.2). The land is measured on the official boundary (12.2)
   in every cell with New South Wales land, and still on the Natural Earth 1:10m state outlines in Victoria's other 25
   cells (`landSource`). The catalogue has 123 cells: Victoria's 40, all built, and 83 of New South Wales, listed on
-  29 Dec 2026, 72 of them built on 30 Dec 2026. New South Wales has 97 in all, because it shares 14 of Victoria's.
+  29 Dec 2026, 73 of them built on 30 Dec 2026. New South Wales has 97 in all, because it shares 14 of Victoria's.
 - `name` is written by hand from local landmarks: towns, parks, ranges. The longest today is 37 characters.
 - `land` is each state's land area in the cell, in km². The 40 Victorian cells list the other state's land too
   (`docs/states/VIC.md` section 5), for example `S36E146`: VIC 52, NSW 10,014.
 - `file` is the file name; `builtBy` is the state session that built the cell (`null` until it is built).
 - `include` (optional) names states that share the cell whatever their land: the owner's exceptions to the rule.
   The only one is Lord Howe Island (`S32E159`, 16 km² of NSW), by the owner's decision of 29 Dec 2026.
+- `heights` (optional) names the source of the cell's terrain where that is not Copernicus. The script is
+  `pipeline/heights_<source>.py` (6.2). Only Lord Howe Island has it, by the owner's decision of 30 Dec 2026.
 - A state or territory with land in a listed cell needs a state entry, even if it has no water source yet (`hydro: null`):
   South Australia, Queensland, the ACT and Jervis Bay Territory today.
 - `states[].hydro` names the state's hydro adapter (13.4); `built` makes the app and the page show the state.
@@ -225,7 +228,7 @@ Who reads the catalogue:
 | Reader | What for |
 |---|---|
 | `pipeline/catalogue.py` | the Python reader: `ids`, `neighbours`, `file`, `check`; the sliver rule (`states_in`) and the sources of a cell (`hydro_sources`) |
-| `pipeline/build_region.py` | the cell's name, file name and water sources, and whether it needs a zones file |
+| `pipeline/build_region.py` | the cell's name, file name and water sources, whether it needs a zones file, and where its terrain comes from |
 | `.github/workflows/regions.yml` | the cells behind `regions: all` or a state code, and their published neighbours |
 | `src/shared/catalogue.ts` → `src/main.ts` | the cell grid and the state outlines on the globe, the "not loaded yet" sheet, flying to a cell, the welcome line |
 | `pipeline/encode_region.ts` | which state credits a file carries (12.2, rule 6) |
@@ -240,13 +243,15 @@ Who reads the catalogue:
 | Copernicus DEM GLO-30 | `https://copernicus-dem-30m.s3.amazonaws.com` (public COGs) | `prepare_dem.py`: the tile plus its S, E and SE neighbours; 5 tries, backoff 2–32 s; cached in `work/cop` | Copernicus WorldDEM-30 credit (verbatim in `credits.ts`); heights on the EGM2008 geoid | 403/404 means no tile (open ocean): a missing neighbour repeats the cell's own edge row or column; a cell without its own tile is refused ("all ocean") |
 | OpenStreetMap | Geofabrik `australia-latest.osm.pbf`; mirror `download.openstreetmap.fr/extracts/oceania/australia-latest.osm.pbf` | CI: 3 rounds of Geofabrik then the mirror; a stall (< 256 kB/s for 3 min) or 40 min ends an attempt. Per cell: `osmium extract -b W-0.05,S-0.05,E+0.05,N+0.05 --strategy complete_ways` | ODbL 1.0, "© OpenStreetMap contributors"; region files are a derived database under the ODbL | both mirrors down: the build stops with an error. On 23 Dec 2026 Geofabrik served 984,478,734 bytes (data of 22 Dec, 21:21 UTC) and the mirror 1,086,195,370 bytes (23 Dec, 01:11 UTC); `S39E144` built from either had identical sections |
 | State hydrography **[VIC]** | one source per state, described in its state file. Victoria: Vicmap Hydro from the DataVic WFS | the state's adapter (`hydro_vicmap.py`, which runs `fetch_vicmap.py`) | the state's credit, with a "Changes:" statement | no cache and no fallback: an outage stops the build (R4) |
+| State heights **[NSW]**, for Lord Howe Island alone | NSW Elevation and Depth theme (`portal.spatial.nsw.gov.au`, `NSW_Elevation_and_Depth_Theme_multiCRS/FeatureServer`): layer 0, spot heights, and layer 2, 10 m contours | `heights_nswelevation.py`, with the download code of NSW's water adapter (`hydro_nswhydro.py`) | CC BY 4.0, named in New South Wales's credit | no cache and no fallback: an outage stops the build (R4) |
 | Natural Earth | bundled `src/assets/world.json`, built by `scripts/build_world.py` | 110m world; 10m land, state borders and big lakes inside the south-east Australia window `box(136, -44, 154, -31)` | public domain | – |
 | WMM2025 | bundled `src/shared/geo/wmm2025.ts` | – | public domain (NOAA NCEI, BGS) | valid to the end of 2029 |
 
 **Dates and provenance.** **[built]**
 
-- `meta.sources` in every file records the Copernicus product, the hydro fetch date and the OSM replication
-  timestamp. The timestamp is read with `osmium fileinfo -g header.option.osmosis_replication_timestamp`.
+- `meta.sources` in every file records the Copernicus product (Lord Howe Island: the state's heights, under
+  `nswelevation`), the hydro fetch date and the OSM replication timestamp. The timestamp is read with
+  `osmium fileinfo -g header.option.osmosis_replication_timestamp`.
 - `meta.created` records the build time.
 - `regions-index.json` repeats these for each file.
 - So two builds from the same data still differ in their header bytes. Compare their sections, not their file
@@ -288,7 +293,8 @@ tiles, AWS open data)") but no version.
 0. **Plan** **[step 2]**: the cell's name, file name and water sources come from the catalogue. The sources are
    the states that share the cell (≥ 15 km²) and have a hydro adapter. With two or more, the zones file
    `pipeline/zones/<ID>.geojson` must exist, or the build stops (12.2).
-1. DEM → `work/<ID>/<ID>.f32`.
+1. DEM → `work/<ID>/<ID>.f32`. A cell with `heights` in the catalogue gets it after step 4 instead, because the sea in
+   its vectors is the coast of its terrain (6.2).
 2. Hydro → `work/<ID>/<ID>_<source>_*` through each source's adapter (13.4). Vicmap's bbox is ±0.005°, so
    features crossing the edge are clipped exactly at it.
 3. OSM → `work/<ID>/<ID>.osm.pbf`, with a bbox of ±0.05° and `complete_ways`. Without `osmium` on the PATH the whole
@@ -310,6 +316,17 @@ tiles, AWS open data)") but no version.
   column of the tile to the east, and the corner post of the south-east tile.
 - A missing neighbour (ocean) repeats the cell's own last row or column.
 - Non-finite samples become 0 m, with a warning.
+
+**A state's own heights instead: `pipeline/heights_nswelevation.py`** **[NSW]**. The owner agreed to this on 30 Dec
+2026, for Lord Howe Island (`S32E159`) alone. Copernicus has its highest mountain, Mount Gower (875 m), at 113 m.
+
+- **What it reads:** the state's 10 m contours and spot heights, and the coast that the map draws (0 m).
+- **What it makes:** the same 3601 × 3601 grid. The points are joined into triangles, and each post on land gets the
+  height of its triangle. The post nearest to a summit gets the summit's spot height. The sea is 0 m, and no land is
+  below it.
+- **When a cell may use it:** only with sea along all four edges. Where two cells meet on land, both must read the same
+  Copernicus tiles (11.1). The script stops the build if land touches an edge.
+- The checks and the numbers are in `docs/states/NSW.md` section 4.13.
 
 ### 6.3 OSM brick: roads, paths, POIs, coastline, OSM water **[built]**
 
@@ -711,7 +728,7 @@ How to ship a change to published cells:
 
 | Gate | Where | Pass |
 |---|---|---|
-| Pipeline unit tests | `pipeline/test_*.py` (107 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (17): NSW's mapping, download and cells. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
+| Pipeline unit tests | `pipeline/test_*.py` (118 tests). `test_prepare_vectors.py` (54): edge joins, links, nudging, sea, water classes, salt, lakes, salt ponds. `test_hydro.py` (23): the adapter interface, Vicmap's mapping, the salt and dry marks, shared cells, strips at the sea. `test_hydro_nswhydro.py` (17): NSW's mapping, download and cells. `test_heights_nswelevation.py` (11): Lord Howe Island's terrain. `test_zones.py` (13): zones, the catalogue, the sliver rule and its exceptions, the zones-file rule | all pass; CI runs them before any build and on pull requests |
 | App unit tests | `tests/unit/*.test.ts` (47 tests: codecs, container, geodesy, MGA2020, WMM2025, contours, Tobler, A*, tiles, style, edge matching) | all pass |
 | Encoder self-check | `encode_region.ts` | DEM error ≤ 1 m; every chunk decodes with its counts |
 | Edge joins | `npx tsx tools/checks/edge-joins.mts A.topo B.topo` | `NOT joined 0` in both directions, against every built neighbour |
@@ -749,7 +766,7 @@ The rules below make a cell a brick: built once, it fits its neighbours, whoever
 
 | Content | How the two sides meet | Holds when | What can still differ |
 |---|---|---|---|
-| Terrain | Each grid carries the closing row and column from the neighbour tiles (6.2), so both files hold the same edge posts. | Both cells read the same Copernicus product. | A new product version between two builds (section 5, DEM version). |
+| Terrain | Each grid carries the closing row and column from the neighbour tiles (6.2), so both files hold the same edge posts. | Both cells read the same Copernicus product. A cell with its state's own heights has sea along all its edges (6.2). | A new product version between two builds (section 5, DEM version). |
 | Roads, tracks, paths | A way crossing the edge is kept to its first node outside. The nodes either side are never simplified away, claim their grid points first in node-id order, and are never nudged out of their cell (6.3). So both files hold the same two vertices. | Both OSM extracts have the same nodes there. | OSM edits near the edge between the two builds (R3). |
 | Link pieces | A link piece that reaches the edge is left out on both sides (`edge_links`). | always | – |
 | Water lines | Clipped exactly at the edge. The cut point is an end point, and the simplification keeps end points. | Both sides use the same source. | Source edits between builds; different sources on either side of a state border (section 12). |
@@ -980,7 +997,7 @@ states, not once for each.
 | 1 | this repository | Docs: this core, `docs/states/VIC.md`, the New South Wales starter, `CLAUDE.md` | done, 29 Dec 2026 |
 | 2 | this repository, when the owner asks | Code: the publishing rules (9.4), the national catalogue (12.4), the hydro adapter interface with Vicmap as the first adapter (13.4), the border method (12.2), edge matching (11.3) and the golden test (section 10). **Proof:** sample Victorian cells built before and after, from the same saved inputs, give byte-identical vectors JSON. | built, 29 Dec 2026: the 5 golden cells byte-identical. The owner created the release `golden-v1` with the saved inputs the same day; the golden test passes from it (5 of 5 identical, 17 s with the download) |
 | 3 | the owner | Starts the New South Wales session, with this repository attached. | done, 29 Dec 2026 |
-| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published and merged the same day (pull request #2), the next 24 published and merged the same day (pull request #3), 13 more published and merged the same day (pull request #5), 13 on the coast published the same day (pull request #6) |
+| 4 | the New South Wales session | Survey → adapter → two pilot cells (one inland, one coastal) → the NSW-only cells → the 14 cells shared with Victoria, once → pull request. Plan: `docs/states/NSW.md` section 6. | survey, adapter and catalogue done, 29 Dec 2026; the two pilot cells published and merged (pull request #1), 30 Dec 2026; the first 20 inland cells published and merged the same day (pull request #2), the next 24 published and merged the same day (pull request #3), 13 more published and merged the same day (pull request #5), 13 on the coast published and merged the same day (pull request #6), and Lord Howe Island, with the state's own heights, published the same day |
 | 5 | one session per state | The same steps, one state at a time. | – |
 
 A state session that finds step 2 not built stops, and asks the owner before it builds any cell (`CLAUDE.md`). Step 2
@@ -1215,6 +1232,8 @@ does not have them.
   - Keep a background check that repeats the counts every few minutes.
   - The state's notice pages and its outage history are in its state file (`docs/states/VIC.md` section 6).
 - **Copernicus:** 403/404 are read as ocean. Other errors are retried 5 times, then stop the build.
+- **NSW's heights** (Lord Howe Island): 6 tries for each query, as for NSW's water, then the build stops. An empty
+  answer stops it too.
 
 ### R5. Roll back a cell
 
@@ -1386,6 +1405,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `pipeline/hydro_vicmap.py` **[VIC]** | Victoria's adapter: Vicmap's classes and names into the fixed classes |
 | `pipeline/fetch_vicmap.py` **[VIC]** | Vicmap Hydro WFS → raw GeoJSON |
 | `pipeline/hydro_nswhydro.py` **[NSW]** | New South Wales's adapter: downloads NSW Hydrography and maps it into the fixed classes |
+| `pipeline/heights_nswelevation.py` **[NSW]** | the state's contours and spot heights → 3601² grid, for Lord Howe Island alone (6.2) |
 | `pipeline/prepare_vectors.py` | OSM and hydro → vectors JSON |
 | `pipeline/vecgeom.py` | shared geometry: the coordinate grid, metres per degree, simplification |
 | `pipeline/edgematch.ts`, `pipeline/edge_match.ts` | edge matching: the rules, and the command (11.3) |
@@ -1393,7 +1413,7 @@ node tools/checks/region-check.mjs work/checks/geelong spec.json
 | `pipeline/golden.py`, `pipeline/golden.json` | the golden test and its expected hashes (section 10) |
 | `pipeline/encode_region.ts` | vectors + DEM → `.topo`, self-check |
 | `pipeline/region_index.mjs` | index and merge |
-| `pipeline/test_prepare_vectors.py`, `test_hydro.py`, `test_zones.py` | pipeline unit tests |
+| `pipeline/test_prepare_vectors.py`, `test_hydro.py`, `test_hydro_nswhydro.py`, `test_heights_nswelevation.py`, `test_zones.py` | pipeline unit tests |
 | `pipeline/requirements.txt` | numpy 2.5.4, rasterio 1.5.2, shapely 2.2.0, osmium 4.3.2 |
 | `pipeline/RELEASE_NOTES.md` | release text |
 | `src/shared/regionfile.ts`, `demcodec.ts`, `vectorcodec.ts`, `rangecoder.ts`, `intcoder.ts`, `crc32.ts` | format and codecs (shared by encoder and app) |
