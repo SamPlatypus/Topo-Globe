@@ -1492,7 +1492,8 @@ South Wales are built. Only the 14 cells shared with Victoria are left (section 
 bytes.
 
 **The run:** Regions run #63 (53264396826) from this branch at commit `f99a2de`, 07:10 to 07:21 UTC. The OSM download
-took 1 min 3 s, the 10 cells 8 min 27 s, and the whole run 11 min 17 s.
+took 1 min 3 s (from the mirror in France, because Geofabrik did not answer), the 10 cells 8 min 27 s, and the whole run
+11 min 17 s.
 
 - **Before the build:** 118 pipeline tests passed, and the golden test gave 5 of 5 cells identical.
 - **NSW's service:** every layer of every cell came with the count of section 8, at the first try.
