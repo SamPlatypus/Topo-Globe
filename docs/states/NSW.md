@@ -24,7 +24,7 @@ The New South Wales session completes it, with the same layout as `docs/states/V
 
 | | |
 |---|---|
-| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11). Their marks are on the default branch (pull request #5) and in the public app 0.1.34 since the same day. The 13 cells of the coast were published that day too (section 4.12). Their marks are on the default branch (pull request #6) and in the public app 0.1.36 since the same day. Lord Howe Island (`S32E159`) was the last of that day, with the state's own heights (section 4.13): 73 of the 83 new cells are built, 10 are left. Its change and its mark go into the default branch with pull request #7. New South Wales is the next state after Victoria, by the owner's choice. Next: the cells shared with Victoria, Queensland, the ACT and Jervis Bay (section 6, steps 7 and 8), when the owner says so |
+| Status | survey, adapter and catalogue done, the land strips at the sea closed (section 4.5), and the two pilot cells published and marked as built (30 Dec 2026, section 4.6). All of this is on the default branch and in the public app 0.1.27 since the same day (pull request #1). The first 20 inland cells were published on 30 Dec 2026 too (section 4.7). Their marks are on the default branch (pull request #2) and in the public app 0.1.29 since the same day. The next 24 inland cells were published that day as well (section 4.8). Their marks are on the default branch (pull request #3) and in the public app 0.1.31 since the same day. The dry swamps and the links of rivers were added to the adapter later that day (pull request #4), and the 35 published cells they change were replaced (section 4.9). 13 more cells, from Moree and Armidale to Goulburn and the Blue Mountains, were published the same day (section 4.11). Their marks are on the default branch (pull request #5) and in the public app 0.1.34 since the same day. The 13 cells of the coast were published that day too (section 4.12). Their marks are on the default branch (pull request #6) and in the public app 0.1.36 since the same day. Lord Howe Island (`S32E159`) was the last of that day, with the state's own heights (section 4.13): 73 of the 83 new cells are built, 10 are left. Its change and its mark are on the default branch (pull request #7) and in the public app 0.1.38 since 2 Jan 2027. New South Wales is the next state after Victoria, by the owner's choice. Next: the cells shared with Victoria, Queensland, the ACT and Jervis Bay (section 6, steps 7 and 8), when the owner says so |
 | Step 2 of the state sequence (core 13.1) | built. Checked by this session on 29 Dec 2026: `pipeline/hydro.py`, `src/shared/catalogue.json` and `pipeline/golden.py` are on the default branch (`ba839c4`), the release `golden-v1` exists, and the golden test gives 5 of 5 cells identical |
 | Cells | 97: every cell with at least 15 km² of NSW land on the official boundary (section 2), Lord Howe Island among them |
 | Of which | 70 NSW only, and Lord Howe Island; 14 shared with Victoria (already published as `vic_` files); 7 shared with Queensland; 2 holding a strip of South Australia; 2 holding the ACT; 1 holding Jervis Bay Territory |
@@ -1380,8 +1380,8 @@ published the same day. With it, all 73 cells of section 6, step 6 are built.
 - **Shared code:** `build_region.py` runs that script for a cell with the mark, and names the source in the file.
   `catalogue.py` checks that the script exists. `prepare_dem.py`, which section 4.12 names for the change, is as it was.
 - The state's credit now names the source: in the file, in the app, on the download page and in the release's text
-  (`pipeline/RELEASE_NOTES.md`). The file has it already. The app and the page get it with the App run after the merge
-  of this change, and GitHub's release text when the owner pastes it in.
+  (`pipeline/RELEASE_NOTES.md`). The file, the app and the page have it. GitHub's release text gets it when the owner
+  pastes it in.
 
 **The source** is the NSW Elevation and Depth theme, from the same portal and with the same terms as NSW Hydrography
 (section 3.8). The cell has 1,447 contours, from 10 to 870 m, every 10 m, and 495 spot heights. 309 of the spot heights
@@ -1468,13 +1468,18 @@ are unchanged. The browser check passed, 18 of 18.
 
 **The Android check of that run failed** after 6 of its 18 checks. The emulated phone's own launcher stopped responding,
 and its message lay over the file picker, so the tap on the region file never arrived. The app is not the cause: its web
-files are the same as in 0.1.36, where all 18 passed. The download page shows the failure for 0.1.37 until the next App
-run.
+files are the same as in 0.1.36, where all 18 passed. In the next App run, #38 (below), all 18 passed again.
 
 `S32E159` carries `builtBy: "NSW"` in the catalogue now. It has 113 built cells: Victoria's 40 and 73 of New South
 Wales. With the mark, 118 pipeline tests, the golden test (5 of 5 cells identical), 47 app tests, the type check and the
-browser done-check (18 of 18) pass, and the app's globe shows all 113 cells. The change and the mark go into the default
-branch with pull request #7, and into the app with the App run after its merge.
+browser done-check (18 of 18) pass, and the app's globe shows all 113 cells. The owner merged the change and the mark
+into the default branch with pull request #7 (2 Jan 2027, 06:14 UTC, `5018d1c`). The golden test, started by hand on the
+pull request's last commit, gave 5 of 5 cells identical.
+
+**The app with the mark** is 0.1.38 (4,709,658 bytes; browser 18 of 18, Android 18 of 18), made by App run #38
+(53258851238), started by hand after the merge, 06:15 to 06:24 UTC. Its globe shows all 113 built cells, and its credits
+and the download page name the source of Lord Howe Island's heights. The app inside the public APK is the same as this
+branch's local build. The page's 113 rows are unchanged.
 
 ## 5. Border specifics
 
